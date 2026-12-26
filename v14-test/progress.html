@@ -2,37 +2,46 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>假期班 · 记进度</title>
 <!-- Big C, 24-Dec-2026. RELATED: README.txt · Progress.gs. Test address only (publish.py). No pupil name in this file: names come from Drive after the PIN. -->
 <style>
-  :root { --board:#14231d; --slate:#1b2f27; --line:#3a5648; --chalk:#f0efe6; --dust:#b4c2b7; --go:#f3d25a; --done:#7fd3a0; --bad:#ff9d6b; }
-  * { box-sizing:border-box; } [hidden] { display:none !important; }
-  body { margin:0; background:var(--board); color:var(--chalk); font:18px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif; }
-  main { max-width:560px; margin:0 auto; padding:12px 14px 56px; }
-  h1 { font-size:24px; line-height:1.3; margin:0; text-align:center; flex:1; }
-  h2 { font-size:18px; font-weight:600; color:var(--dust); margin:22px 0 0; }
-  p { margin:6px 0; } .sub { color:var(--dust); font-size:16px; } .warn { color:var(--bad); font-weight:600; }
-  .top { display:flex; align-items:center; gap:8px; }
-  button, input { font:inherit; min-height:54px; border-radius:10px; border:1.5px solid var(--line); background:var(--slate); color:var(--chalk); padding:6px 10px; }
-  button { cursor:pointer; touch-action:manipulation; } button:focus-visible, input:focus-visible { outline:3px solid var(--go); outline-offset:2px; }
-  button:disabled { opacity:.45; } .nav { width:54px; font-size:24px; }
-  .pupil { border-bottom:1px solid var(--line); padding:12px 0 14px; }
-  .name { font-size:22px; font-weight:700; overflow-wrap:anywhere; }
-  .paper { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:40px; } .paper span { min-width:0; overflow-wrap:anywhere; }
-  .link { flex:none; background:none; border:0; color:var(--go); text-decoration:underline; padding:6px 4px; }
-  .four { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:6px; } .four button { font-weight:700; padding:6px 0; }
-  .saved { display:flex; justify-content:space-between; align-items:center; gap:10px; } .saved b { color:var(--done); font-size:20px; } .saved.no b { color:var(--go); } .saved span { min-width:0; overflow-wrap:anywhere; }
+  /* the look JR chose on 26-Dec 15:23 (精修): one white block per class, a thin line between pupils, bold only for the name and 做完. Colours follow the phone.
+     Plain variables, so an older phone also gets them. */
+  :root { color-scheme:light dark; --bg:#f3f5f5; --card:#fff; --ink:#16181c; --mute:#5a6066; --line:#e3e7e8; --acc:#0b5d63; --accink:#0b5d63; --tint:#e4f0f0; --ok:#e3f3ec; --okink:#145c3a; --no:#f0f2f3; --warn:#fff1e6; --warnink:#9a3a00; }
+  @media (prefers-color-scheme:dark) { :root { --bg:#0b0d0f; --card:#16191c; --ink:#eef0f2; --mute:#a9b0b6; --line:#272c30; --accink:#5cc6cc; --tint:#13302f; --ok:#13291f; --okink:#7fd9a8; --no:#202427; --warn:#3a2312; --warnink:#ffb27a; } }
+  * { box-sizing:border-box; min-width:0; } [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.45 system-ui,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif; }
+  header, main { max-width:560px; margin:0 auto; } main { padding:4px 12px calc(40px + env(safe-area-inset-bottom)); }
+  header { position:sticky; top:0; z-index:2; background:var(--bg); padding:calc(8px + env(safe-area-inset-top)) 12px 10px; }
+  h1 { font-size:20px; font-weight:500; line-height:1.2; margin:0; text-align:center; } h2 { font-size:15px; font-weight:500; color:var(--mute); margin:16px 6px 6px; }
+  p { margin:6px 0; } .sub { color:var(--mute); font-size:15px; } main > .sub { padding:0 6px; } .warn { background:var(--warn); color:var(--warnink); border-radius:14px; padding:10px 14px; margin:8px 0 10px; font-size:17px; overflow-wrap:anywhere; }
+  .top { display:grid; grid-template-columns:54px minmax(0,1fr) 54px; align-items:center; gap:8px; }
+  .count { display:flex; align-items:center; gap:10px; margin-top:8px; font-size:15px; color:var(--mute); } .count.say { justify-content:center; text-align:center; } .bar { flex:1; height:6px; border-radius:3px; background:var(--line); overflow:hidden; } .bar i { display:block; height:100%; width:0; background:var(--accink); }
+  button, input { font:inherit; min-height:54px; border-radius:12px; border:0; background:var(--no); color:var(--ink); padding:6px 12px; } input { border:1px solid var(--mute); background:var(--card); }
+  button { cursor:pointer; touch-action:manipulation; } button:focus-visible, input:focus-visible { outline:3px solid var(--accink); outline-offset:-3px; }
+  button:disabled { opacity:.45; } .nav { font-size:24px; padding:0; background:none; color:var(--accink); }
+  .grp { background:var(--card); border-radius:18px; overflow:hidden; } .grp > * { padding:14px 16px; } .grp > * + * { border-top:1px solid var(--line); }
+  .name { font-size:20px; font-weight:700; line-height:1.25; overflow-wrap:anywhere; }
+  .paper { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin:2px 0 12px; } .paper b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-weight:400; font-size:16px; color:var(--mute); overflow-wrap:anywhere; }
+  .chip, .link { flex:none; background:none; color:var(--accink); padding:6px 4px; } .end { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 12px; margin-top:6px; }
+  .four { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; } .four button { padding:6px; } .two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  button.go { background:var(--acc); color:#fff; font-weight:700; font-size:19px; min-height:56px; border-radius:14px; } .four .go { grid-column:1/-1; } .more { background:var(--tint); color:var(--accink); font-weight:500; }
+  .saved { display:flex; align-items:center; gap:6px; border-radius:12px; padding:4px 4px 4px 12px; margin-top:8px; background:var(--ok); color:var(--okink); } .saved.no { background:none; color:var(--mute); }
+  .saved > span { flex:1; } .saved b { font-weight:500; } .saved .sub { color:inherit; line-height:1.35; overflow-wrap:anywhere; } .saved button { flex:none; min-width:56px; background:none; color:inherit; text-decoration:underline; text-underline-offset:3px; }
+  /* a pupil who is done = one line: the name, what was saved, 改. Several papers stand under each other beside the name. */
+  .grp > .done { display:grid; grid-template-columns:6em minmax(0,1fr); column-gap:10px; align-items:center; padding:6px 6px 6px 16px; } .done.ok { background:var(--ok); } .done .name { font-size:18px; } .done .saved { background:none; padding:0; margin:0; } .done .saved + .saved { margin-top:12px; } .done .end { margin:-6px 8px 0 0; }
   .wide { display:block; width:100%; text-align:left; margin-top:8px; }
-  .faces { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:8px; } .faces button { padding:4px; } .faces img { display:block; width:100%; border-radius:4px; margin-bottom:2px; }
+  .faces { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; } .faces button { padding:4px; font-size:20px; font-weight:500; } .faces img, .faces i { display:block; width:100%; border-radius:8px; margin-bottom:2px; background:#fff; } .faces i { aspect-ratio:1/1.41; background:var(--line); }
 </style>
 </head>
-<body><main>
+<body><header>
 <div class="top"><button class="nav" id="prev" aria-label="前一堂">‹</button><h1 id="day">假期班</h1><button class="nav" id="next" aria-label="后一堂">›</button></div>
-<p class="sub" id="info" style="text-align:center"></p>
+<div class="count say" id="count"><span id="info"></span><span class="bar" id="bar" hidden><i id="fill"></i></span><span id="frac" hidden></span></div>
+</header><main>
 <p class="warn" id="msg" role="status" hidden></p>
-<form id="pinBox" hidden><p>密码（跟扫描网页一样）</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="密码" style="width:160px"> <button>进去</button></form>
+<form id="pinBox" hidden><p>密码（跟扫描网页一样）</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="密码" style="width:160px"> <button class="go">进去</button></form>
 <div id="list"></div>
 <p class="sub" id="foot"></p>
 </main>
@@ -75,7 +84,7 @@
     if (!rec.req && loadedOn !== phoneDate()) { load('已经是新的一天，刚才那一下没有记。看清楚日子再按。'); return; }
     rec.req = rec.req || newReq(); busy[key] = true; delete bad[key]; draw();
     call(fn, [rec]).then(function (v) { take(v); msg(''); open[key] = ''; delete pick[key]; }, function (e) {
-      bad[key] = { why: why(e), again: function () { send(key, fn, rec); } };
+      bad[key] = { why: why(e), rec: rec, again: function () { send(key, fn, rec); } };
       if (e.message === '密码不对。') lock(e.message);
     }).then(function () { delete busy[key]; draw(); });
   }
@@ -84,16 +93,19 @@
     box.setAttribute('data-name', name); box.appendChild(el('div', name, 'name'));
     var dayOf = day, press = function (st, p, face) { send(key, 'press', { date: dayOf, cls: c.id, name: name, status: st, paper_id: p ? p.id : '', paper: p ? label(p) : '', faces: p ? p.faces : 0, face: face || 0 }); };
     if (busy[key]) { box.appendChild(el('p', '存着…', 'sub')); return box; }
-    if (bad[key]) { box.appendChild(el('p', '没存到（' + bad[key].why + '）', 'warn')); box.appendChild(btn('再存一次', bad[key].again)); box.appendChild(btn('不要了', function () { delete bad[key]; load(); }, 'link')); return box; }
+    if (bad[key]) { var w = el('div', null, 'warn'), r0 = bad[key].rec, two = el('div', null, 'two'); w.appendChild(el('b', '没存到（' + bad[key].why + '）')); w.appendChild(el('div', said(r0) + (r0.paper ? ' · ' + r0.paper : ''))); box.appendChild(w);
+      two.appendChild(btn('再存一次', bad[key].again, 'go')); two.appendChild(btn('不要了', function () { delete bad[key]; load(); }, 'quiet')); box.appendChild(two); return box; }
     if (s.absent && !o) {
-      var a = el('div', null, 'saved no'); a.appendChild(el('b', '没来')); a.appendChild(btn('改', function () { open[key] = 'four'; draw(); }, 'link')); box.appendChild(a); return box;
+      box.className = 'pupil done'; var a = el('div', null, 'saved no'); var at = el('span'); at.appendChild(el('b', '没来')); a.appendChild(at); a.appendChild(btn('改', function () { open[key] = 'four'; draw(); })); box.appendChild(a); return box;
     }
+    var recs = el('div'); if ((!o || o === 'more') && ids.length) box.appendChild(recs);
+    if (ids.length && !o) box.className = 'pupil done' + (ids.every(function (id) { return s.papers[id].status !== '没做'; }) ? ' ok' : '');
     if (!o || o === 'more') ids.forEach(function (id) {
       var r = s.papers[id], a = el('div', null, 'saved' + (r.status === '没做' ? ' no' : '')), t = el('span'); t.appendChild(el('b', (r.status === '没做' ? '' : '✔ ') + said(r))); t.appendChild(el('div', r.paper, 'sub')); a.appendChild(t);
-      a.appendChild(btn('改', function () { pick[key] = id; open[key] = 'four'; draw(); }, 'link')); box.appendChild(a);
+      a.appendChild(btn('改', function () { pick[key] = id; open[key] = 'four'; draw(); })); recs.appendChild(a);
     });
     var left = P.filter(function (p) { return ids.indexOf(p.id) < 0; });
-    if (ids.length && !o) { if (left.length) box.appendChild(btn('再记另一份卷', function () { pick[key] = left[0].id; open[key] = 'more'; draw(); }, 'link')); return box; }
+    if (ids.length && !o) { if (left.length) { var e2 = el('div', null, 'end'); e2.appendChild(btn('再记另一份卷', function () { pick[key] = left[0].id; open[key] = 'more'; draw(); }, 'link')); recs.appendChild(e2); } return box; }
     var p = P.filter(function (x) { return x.id === pick[key]; })[0] || (pick[key] && s.papers[pick[key]] ? { id: pick[key], name: s.papers[pick[key]].paper, faces: s.papers[pick[key]].faces, date: day } : null) || left[0] || P[0];
     if (o === 'papers') {
       var mine = ids.length ? left : P;
@@ -103,36 +115,39 @@
     }
     var line = el('div', null, 'paper');
     if (p) {
-      var last = lastTime(c, name, p.id), t = el('span', label(p) + (p.faces ? ' · ' + p.faces + ' 面' : '')); if (p.date < day) t.appendChild(el('div', show(p.date).split(' ')[0] + ' 的卷' + (last ? '，上次 ' + last : ''), 'sub')); line.appendChild(t);
-      if (P.length > 1 && !s.papers[p.id]) line.appendChild(btn('换卷', function () { open[key] = 'papers'; draw(); }, 'link'));
+      var last = lastTime(c, name, p.id), t = el('span'); t.appendChild(el('b', label(p))); t.appendChild(el('div', (p.faces ? p.faces + ' 面 · ' : '') + show(p.date).split(' ')[0] + ' 的卷' + (last ? '，上次 ' + last : ''), 'sub')); line.appendChild(t);
+      if (P.length > 1 && !s.papers[p.id]) line.appendChild(btn('换卷', function () { open[key] = 'papers'; draw(); }, 'chip'));
     } else line.appendChild(el('span', '单子上还没有这一班的卷，只能按「没来」。', 'warn'));
     box.appendChild(line);
     if (o === 'faces' && p) {
       box.appendChild(el('p', '做到第几面？按最后做完的那一面', 'sub')); var g = el('div', null, 'faces');
-      for (var n = 1; n <= (p.faces || 12); n++) (function (n) { var b = btn('', function () { press('做到', p, n); }); b.setAttribute('aria-label', '第 ' + n + ' 面'); var u = (pics[p.id] || {})[n]; if (u) { var i = el('img'); i.src = u; i.alt = ''; b.appendChild(i); } b.appendChild(el('span', '' + n)); g.appendChild(b); })(n);
-      box.appendChild(g); box.appendChild(btn('回去', function () { open[key] = 'four'; draw(); }, 'link')); return box;
+      for (var n = 1; n <= (p.faces || 12); n++) (function (n) { var b = btn('', function () { press('做到', p, n); }); b.setAttribute('aria-label', '第 ' + n + ' 面'); var u = (pics[p.id] || {})[n]; if (u) { var i = el('img'); i.src = u; i.alt = ''; b.appendChild(i); } else if ((pics[p.id] || {}).wait) b.appendChild(el('i')); b.appendChild(el('span', '' + n)); g.appendChild(b); })(n);
+      box.appendChild(g); var e3 = el('div', null, 'end'); e3.appendChild(btn('回去', function () { open[key] = 'four'; draw(); }, 'link')); box.appendChild(e3); return box;
     }
     var four = el('div', null, 'four');
-    [['做完', function () { press('做完', p); }], ['第几面', function () { open[key] = 'faces'; pick[key] = p.id; if (!pics[p.id]) { pics[p.id] = {}; call('thumbs', [p.id]).then(function (x) { pics[p.id] = x; draw(); }, function () { delete pics[p.id]; }); } draw(); }], ['没做', function () { press('没做', p); }], ['没来', function () { press('没来'); }]]
-      .forEach(function (x, i) { var b = btn(x[0], x[1]); b.disabled = !p && i < 3; four.appendChild(b); });
+    [['做完', function () { press('做完', p); }], ['第几面', function () { open[key] = 'faces'; pick[key] = p.id; if (!pics[p.id]) { pics[p.id] = { wait: true }; call('thumbs', [p.id]).then(function (x) { pics[p.id] = x; draw(); }, function () { delete pics[p.id]; draw(); }); } draw(); }], ['没做', function () { press('没做', p); }], ['没来', function () { press('没来'); }]]
+      .forEach(function (x, i) { var b = btn(x[0], x[1], ['go', 'more', 'quiet', 'quiet'][i]); b.disabled = !p && i < 3; four.appendChild(b); });
     box.appendChild(four);
     if (o) {
+      var end = el('div', null, 'end');
       if (o === 'four' && p && s.papers[p.id] && P.length > 1) box.appendChild(el('p', '选错卷：先清掉，再选对的那一份。', 'sub'));
-      if (o === 'four' && (s.absent || (p && s.papers[p.id]))) box.appendChild(btn('清掉这个记录', function () { press('清掉', s.absent ? null : p); }, 'link'));
-      box.appendChild(btn('不改了', function () { open[key] = ''; delete pick[key]; draw(); }, 'link'));
+      if (o === 'four' && (s.absent || (p && s.papers[p.id]))) end.appendChild(btn('清掉这个记录', function () { press('清掉', s.absent ? null : p); }, 'link'));
+      end.appendChild(btn('不改了', function () { open[key] = ''; delete pick[key]; draw(); }, 'link')); box.appendChild(end);
     }
     return box;
   }
   function addBox(c) {
-    var key = 'who|' + c.id, have = D.people[c.id], box = el('div'), all = [].concat.apply([], c.grades.map(function (g) { return D.names[g] || []; })).concat(c.students).filter(function (n, i, L) { return L.indexOf(n) === i; });
+    var key = 'who|' + c.id, have = D.people[c.id], box = el('div', null, 'ask'), all = [].concat.apply([], c.grades.map(function (g) { return D.names[g] || []; })).concat(c.students).filter(function (n, i, L) { return L.indexOf(n) === i; });
     if (busy[key]) { box.appendChild(el('p', '存着…', 'sub')); return box; }
     if (bad[key]) { box.appendChild(el('p', '没存到（' + bad[key].why + '）', 'warn')); box.appendChild(btn('再存一次', bad[key].again)); return box; }
-    if (have.length && !open.who) return box;
+    if (have.length && !open.who) return null;
     box.appendChild(el('p', have.length ? '点名字：加上或拿掉' : '来的是哪一位？点一次，以后会记得', 'sub'));
     all.forEach(function (n) { var on = have.indexOf(n) >= 0; box.appendChild(btn((on ? '✔ ' : '') + n, function () { send(key, 'who', { cls: c.id, name: n, on: !on }); }, 'wide')); });
     if (!all.length) box.appendChild(el('p', '名单还没读到。', 'warn'));
     return box;
   }
+  // the line under the date: a sentence, and with a class also how many are done
+  function count(t, done, all) { $('info').textContent = t; $('bar').hidden = $('frac').hidden = !all; $('count').className = all ? 'count' : 'count say'; if (all) { $('fill').style.width = 100 * done / all + '%'; $('frac').textContent = done + '/' + all; } }
   function draw() {
     if (!D) return;
     var on = D.days.filter(function (d) { return d.on && d.date <= D.today; }).map(function (d) { return d.date; }), i = on.indexOf(day), T = D.days.filter(function (d) { return d.date === day; })[0];
@@ -140,24 +155,24 @@
     var L = $('list'), y = window.scrollY; L.textContent = '';
     if (!T || !T.on) {
       var nx = D.days.filter(function (d) { return d.on && d.date > day; })[0];
-      $('info').textContent = (T ? T.why : '假期班完了') + (nx ? '。下一堂 ' + show(nx.date) : ''); $('foot').textContent = on.length ? '按左上角 ‹ 可以看、补记前一堂。' : ''; return;
+      count((T ? T.why : '假期班完了') + (nx ? '。下一堂 ' + show(nx.date) : '')); $('foot').textContent = on.length ? '按左上角 ‹ 可以看、补记前一堂。' : ''; return;
     }
     var all = 0, left = 0;
     // a day with its own `classes` shows only those; a class with `days` shows on no other day (JR 26-Dec: only four brothers today)
-    D.classes.filter(function (c) { return T.classes ? T.classes.indexOf(c.id) >= 0 : !c.days; }).forEach(function (c) { L.appendChild(el('h2', c.name)); D.people[c.id].forEach(function (n) { all++; var s = (D.state[day] || {})[c.id + '|' + n]; if (!s || (!s.absent && !Object.keys(s.papers).length)) left++; L.appendChild(row(c, n)); }); L.appendChild(addBox(c)); });
+    D.classes.filter(function (c) { return T.classes ? T.classes.indexOf(c.id) >= 0 : !c.days; }).forEach(function (c) { var G = el('section', null, 'grp'), add; L.appendChild(el('h2', c.name)); L.appendChild(G); D.people[c.id].forEach(function (n) { all++; var s = (D.state[day] || {})[c.id + '|' + n]; if (!s || (!s.absent && !Object.keys(s.papers).length)) left++; G.appendChild(row(c, n)); }); if ((add = addBox(c))) G.appendChild(add); });
     L.appendChild(btn(open.who ? '名字好了' : '加人 / 拿掉', function () { open.who = !open.who; draw(); }, 'link'));
-    $('info').textContent = '假期班' + (T.time ? ' ' + T.time : '') + ' · ' + (all ? (left ? '还有 ' + left + ' 位没记' : '全部记了') : '');
-    $('foot').textContent = D.list_at.slice(0, 10) < day ? '卷单是 ' + D.list_at.slice(5, 16).replace('T', ' ') + ' 的。今天的新卷可能还没进来。' : '卷单更新：' + D.list_at.slice(5, 16).replace('T', ' ');
+    count(all ? (left ? '还有 ' + left + ' 位没记' : '全部记了') : '', all - left, all);
+    $('foot').textContent = (T.time ? '上课 ' + T.time + '。' : '') + (D.list_at.slice(0, 10) < day ? '卷单是 ' + D.list_at.slice(5, 16).replace('T', ' ') + ' 的。今天的新卷可能还没进来。' : '卷单更新：' + D.list_at.slice(5, 16).replace('T', ' '));
     window.scrollTo(0, y);
   }
   function go(step) {
     var on = D.days.filter(function (d) { return d.on && d.date <= D.today; }).map(function (d) { return d.date; }).concat(D.today).filter(function (d, i, L) { return L.indexOf(d) === i; }).sort();
     var m = step < 0 ? on.filter(function (d) { return d < day; }).pop() : on.filter(function (d) { return d > day; })[0]; if (m) { day = m; draw(); window.scrollTo(0, 0); }
   }
-  function lock(t) { D = null; $('list').textContent = ''; $('info').textContent = $('foot').textContent = ''; $('pinBox').hidden = false; msg(t); }
+  function lock(t) { D = null; $('list').textContent = ''; count(''); $('foot').textContent = ''; $('pinBox').hidden = false; msg(t); }
   function load(note) {
     if (!pin) { lock(''); return; }
-    if (!D) $('info').textContent = '拿着…';
+    if (!D) count('拿着…');
     call('load').then(function (v) { var old = D && D.today; if (D && v.n < D.n && v.today === old) return;
       D = v; loadedOn = phoneDate(); $('pinBox').hidden = true;
       if (v.today !== old) { day = v.today; open = {}; pick = {}; window.scrollTo(0, 0); var lost = Object.keys(bad).filter(function (k) { return /^\d{4}-/.test(k) && k.slice(0, 10) !== day; })[0]; note = (note || '') + (lost ? show(lost.slice(0, 10)).split(' ')[0] + ' 还有没存到的，按左上角 ‹ 回去再存一次。' : ''); }
