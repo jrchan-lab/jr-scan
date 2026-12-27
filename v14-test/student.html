@@ -133,16 +133,16 @@
       '<p class="sub">「没有记录」= 没有人按，不等于没做。' + (old.length ? dm(old[0]) + ' 到 ' + dm(old[old.length - 1]) + ' 有上课，那时手机还没开始记，补记了的才会列出来。' : '') + '</p>';
     return part('do', '做到哪里', lead, more, '看每份卷、每一堂');
   }
-  // D.weak = { at, from, who: {'class|name': 'p1' or '?'}, pupils: {p1: { papers, more, check, items: [{sub, skill, day, paper, seen}] }} }; null = not connected, 'wait' / 'bad' = being fetched / did not come. The names of the skills are a fixed list in Progress.gs; no marks, no marker's words.
+  // D.weak = { at, from, unclear: papers that are on nobody's card, who: {'class|name': 'p1' or '?'}, pupils: {p1: { papers, more, check, items: [{sub, skill, day, paper, seen}] }} }; null = not connected, 'wait' / 'bad' = being fetched / did not come. The names of the skills are a fixed list in Progress.gs; no marks, no marker's words.
   function weak(p) {
-    var K = D.weak, T = '建议再练', say = function (t) { return part('weak', T, '<p class="mute">' + t + '</p>'); };
+    var K = D.weak, T = '建议再练', un = K && K.unclear ? '全中心另有 ' + K.unclear + ' 份卷不清楚是谁、哪一天或哪份卷，没有放上任何人的卡。' : '', say = function (t) { return part('weak', T, '<p class="mute">' + t + '</p>' + (un ? '<p class="sub">' + un + '</p>' : '')); };
     if (!K) return say('还没接上改卷记录，所以先空着。空着不等于全部都会。'); if (K === 'wait') return say('加载中…'); if (K === 'bad') return say('没加载到。按上面的「再加载」。');
     var ids = []; p.cls.forEach(function (c) { var i = K.who[c + '|' + p.name]; if (i && ids.indexOf(i) < 0) ids.push(i); });   // one pupil in two classes = one id = counted once
     if (!ids.length) return say('还没整理到这一位，所以不知道。'); if (p.twice || ids.length > 1 || ids[0] === '?') return say('名单上分不清是哪一位，所以先不放。');
     var x = K.pupils[ids[0]], W = x.items.slice(), till = dm(K.from) + ' 到 ' + dm(K.at), left = x.check ? '另有 ' + x.check + ' 样待核对，还没有列。' : '';
     if (!x.papers) return say(till + '：没有改好的卷，所以不知道。'); if (!W.length) return say(till + '：改过 ' + x.papers + ' 份卷，' + (x.check ? '有 ' + x.check + ' 样待核对，还没有列。不等于全部都会。' : '没有要列的。'));
     W.sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; }); var one = function (w) { return '<div class="wk"><b>' + esc(w.sub + ' · ' + w.skill) + '</b><small>' + dm(w.day) + ' 的结果 · ' + (w.paper ? dm(w.paper) + ' 的卷 · ' : '') + (w.seen ? '有人工复核' : '未记录人工复核') + '</small></div>'; };
-    var foot = '<p class="sub">' + till + '，改过 ' + x.papers + ' 份卷。' + (x.more ? '每科只列最新 3 样，另外还有 ' + x.more + ' 样没列。' : '') + '错一题也可能列在这里；后来同一种题做对，或满 30 天，才会拿掉。电脑改的，可能有错。</p>';
+    var foot = '<p class="sub">' + till + '，改过 ' + x.papers + ' 份卷。' + (x.more ? '每科只列最新 3 样，另外还有 ' + x.more + ' 样没列。' : '') + '错一题也可能列在这里；后来同一种题做对，或满 30 天，才会拿掉。电脑改的，可能有错。' + un + '</p>';
     return part('weak', T, W.slice(0, 2).map(one).join('') + (left ? '<p class="sub">' + left + '</p>' : ''), W.slice(2).map(one).join('') + foot, W.length > 2 ? '看另外 ' + (W.length - 2) + ' 样' : '怎样看这些');
   }
   function drawOne() {
