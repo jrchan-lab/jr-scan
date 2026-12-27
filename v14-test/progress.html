@@ -58,9 +58,10 @@
   .bigrow { display:grid; grid-template-columns:1fr 1.4fr; gap:8px; margin-top:10px; } .bigrow button { min-height:52px; font-size:17px; margin:0; } .bigrow .b-main { padding:0 8px; }
   .clsh { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:16px 0 8px 4px; } .clsh h2 { margin:0; flex:1; } .clsh span { flex:1; font-size:15px; color:var(--mute); } .clsh span b { color:var(--ink); } .clsh button { flex:none; font-size:15px; }
   .ph { display:flex; align-items:center; gap:8px; min-height:44px; margin:0; font-size:14px; line-height:1.3; color:var(--mute); } .ph span { flex:1; } .ph button { min-height:40px; padding:0 12px; font-size:14px; }
-  .thumb i { display:flex; align-items:center; justify-content:center; height:100%; font-style:normal; font-weight:400; font-size:12px; line-height:1.3; text-align:center; color:var(--ink); }
-  .thumb { flex:none; display:block; width:44px; aspect-ratio:1/1.41; border-radius:4px; background:var(--line); overflow:hidden; } .thumb img { display:block; width:100%; height:100%; object-fit:contain; background:#fff; }
-  .fg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; } .fc { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:64px; background:var(--no); color:var(--ink); border:0; border-radius:12px; padding:6px; font-size:18px; font-weight:700; } .fc .thumb { width:100%; }
+  .fg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; } .fc { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:64px; background:var(--no); color:var(--ink); border:0; border-radius:12px; padding:6px; font-size:18px; font-weight:700; } 
+  /* 做到第几面: the top of each face as wide as the card (press = see it large, nothing is recorded), and under it the button that chooses that face */
+  .fr { margin-top:14px; background:var(--no); border-radius:14px; padding:6px; } .ph + .fr { margin-top:2px; } .fpb { position:relative; display:block; width:100%; padding:0; border:0; background:none; color:var(--ink); } button.fpb { cursor:zoom-in; } .fp { position:relative; display:flex; align-items:center; justify-content:center; aspect-ratio:800/286; border-radius:10px; overflow:hidden; background:var(--line); font-size:14px; } .fpb.none .fp { background:none; border:1.5px dashed var(--mute); color:var(--mute); }
+  .fp img { position:absolute; left:0; top:0; width:100%; background:#fff; } .fp img.old { height:100%; object-fit:cover; object-position:top; } .fr .fc { width:100%; min-height:48px; margin-top:6px; background:none; border:1.5px solid var(--accink); color:var(--accink); }
 </style>
 </head>
 <body><header>
@@ -207,25 +208,31 @@
   /* the card in the middle */
   // Pictures. The top of page 1 of all papers comes in ONE answer (tops, small server of 27-Dec). A paper that is not in it, or an older small server: its old small pictures (thumbs),
   // three papers at a time, the open card first; one takes several seconds. A cell always says which it is: 加载中 · 没有图 · 没加载到 (JR 26-Dec 23:09: it was only blank).
-  var tops = {}, topNow = {}, bigs = {}, picQ = [], picNow = {}, picBad = {};
+  // 做到第几面 (JR 27-Dec 09:26「一样看不清楚」): the tops of all faces are ONE tall picture, <paper>-tops (make_pics.py); without it the old small pictures, cut at the top.
+  var STRIP = 800 / 286, strips = {}, tops = {}, topNow = {}, bigs = {}, picQ = [], picNow = {}, picBad = {};
   var ZM = '<span class="zm" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg></span>';
   function topOf(id) { return tops[id] || (pics[id] || {})[1] || ''; }
-  function state(id, face) { return (face ? (pics[id] || {})[1] : topOf(id)) ? 'ok' : pics[id] ? 'none' : picBad[id] ? 'bad' : 'wait'; }
+  function state(id, face) {
+    if (face && strips[id]) return 'ok'; if (face && D.version && strips[id] === undefined) return picBad[id + '-tops'] ? 'bad' : 'wait';
+    return (face ? (pics[id] || {})[1] : topOf(id)) ? 'ok' : pics[id] ? 'none' : picBad[id] ? 'bad' : 'wait';
+  }
   var SAY = { none: '没有图', bad: '没加载到', wait: '加载中…' };
-  function picIn(id, n) { var x = pics[id]; return x && x[n] ? '<img alt="" src="' + x[n] + '">' : '<i>' + (x ? '没有<br>图' : picBad[id] ? '没加<br>载到' : '加载<br>中…') + '</i>'; }
-  function thumb(id, n) { return '<span class="thumb" data-pic="' + esc(id + '/' + n) + '">' + picIn(id, n) + '</span>'; }
+  function faceBox(id, n, N) {
+    var s = state(id, true), old = (pics[id] || {})[n], at = '" data-pic="' + esc(id + '/' + n + '/' + N) + '"'; if (s === 'none' || (s === 'ok' && !strips[id] && !old)) return '<span class="fpb none' + at + '><span class="fp">没有图</span></span>';
+    return '<button type="button" class="fpb' + at + ' data-lookf="' + n + '" aria-label="看大图：第 ' + n + ' 面"><span class="fp">' + (s !== 'ok' ? SAY[s] : strips[id] ? '<img alt="" src="' + strips[id] + '" style="height:' + N * 100 + '%;top:-' + (n - 1) * 100 + '%">' : '<img class="old" alt="" src="' + old + '">') + '</span>' + ZM + '</button>';
+  }
   function topBox(x) {
     var s = state(x.id), at = '" data-top="' + esc(x.id) + '"'; if (s === 'none') return '<span class="pgb none' + at + '><span>没有图</span></span>';
     return '<button type="button" class="pgb' + at + ' data-look="' + esc(x.id) + '" aria-label="看大图：' + esc(x.short) + '"><span>' + (s === 'ok' ? '<img alt="" src="' + topOf(x.id) + '">' : SAY[s]) + '</span>' + ZM + '</button>';
   }
   function picNote() {
     var N = over.need, F = over.kind === 'face', has = function (s) { return N.filter(function (id) { return state(id, F) === s; }); }, bads = has('bad'), wait = has('wait').length;
-    return bads.length ? '<span>' + (F ? '图' : bads.length + ' 份的图') + '没加载到：' + esc(picBad[bads[0]]) + '。照样可以选。</span><button type="button" class="b-act" data-again="1">再加载一次</button>'
-      : wait ? '<span>图片加载中' + (N.length > 1 ? '（还有 ' + wait + ' 份）' : '') + '。不用等，可以先选。</span>' : F ? '' : has('none').length === N.length ? '' : '<span>按图看大的；按卷名就选那一份。</span>';
+    return bads.length ? '<span>' + (F ? '图' : bads.length + ' 份的图') + '没加载到：' + esc(picBad[bads[0]] || picBad[bads[0] + '-tops']) + '。照样可以选。</span><button type="button" class="b-act" data-again="1">再加载一次</button>'
+      : wait ? '<span>图片加载中' + (N.length > 1 ? '（还有 ' + wait + ' 份）' : '') + '。不用等，可以先选。</span>' : has('none').length === N.length ? (F ? '<span>选最后做完的那一面。</span>' : '') : F ? '<span>选最后做完的那一面。按图看大的。</span>' : '<span>按图看大的；按卷名就选那一份。</span>';
   }
   function paintPics(id) {
     if (!over || !over.need) return; var ph = over.el.querySelector('.ph'); if (ph) ph.innerHTML = picNote();
-    over.el.querySelectorAll('[data-pic]').forEach(function (e) { var a = e.getAttribute('data-pic').split('/'); if (a[0] === id) e.innerHTML = picIn(id, a[1]); });
+    over.el.querySelectorAll('[data-pic]').forEach(function (e) { var a = e.getAttribute('data-pic').split('/'); if (a[0] === id) e.outerHTML = faceBox(id, +a[1], +a[2]); });
     over.el.querySelectorAll('[data-top]').forEach(function (e) { var x = over.list[e.getAttribute('data-top')]; if (x.id === id) e.outerHTML = topBox(x); });
   }
   function askTops(ids, first) {
@@ -235,40 +242,47 @@
     call('tops', [ids]).then(function (x) { ids.forEach(function (id) { if (x[id]) tops[id] = x[id]; }); }, function () {}).then(function () { ids.forEach(function (id) { delete topNow[id]; paintPics(id); }); askPics(ids.filter(function (id) { return !tops[id]; }), first); });
   }
   function askPics(ids, first) {
-    ids = ids.filter(function (id, i) { return !pics[id] && !picNow[id] && ids.indexOf(id) === i; }); ids.forEach(function (id) { delete picBad[id]; });
+    ids = ids.filter(function (id, i) { return (/-tops$/.test(id) ? strips[id.slice(0, -5)] === undefined : !pics[id]) && !picNow[id] && ids.indexOf(id) === i; }); ids.forEach(function (id) { delete picBad[id]; });
     var rest = picQ.filter(function (id) { return ids.indexOf(id) < 0; }); picQ = first ? ids.concat(rest) : rest.concat(ids);
     while (Object.keys(picNow).length < 3 && picQ.length) getPic(picQ.shift());
   }
   function picWhy(e) { return e.name === 'AbortError' ? '等了 40 秒还没到' : why(e); }
   // one more try by itself when the line broke; not when the small server said no, not after 40 seconds
   function twice(fn, a) { return call(fn, a).catch(function (e) { if (e.said || e.name === 'AbortError') throw e; return new Promise(function (r) { setTimeout(r, 800); }).then(function () { return call(fn, a); }); }); }
+  function askFaces(ids, first) { askPics(ids.filter(function (id) { return !strips[id]; }).map(function (id) { return D.version && strips[id] === undefined && !(pics[id] && !Object.keys(pics[id]).length) ? id + '-tops' : id; }), first); }
+  // the tall picture must hold as many faces as the list says; a paper printed anew with other faces falls back to the old pictures
+  function fits(u, id) {
+    var p = D.papers.filter(function (x) { return x.id === id; })[0]; if (!u || !p) return Promise.resolve(false);
+    return new Promise(function (r) { var i = new Image(); i.onload = function () { r(Math.abs(i.naturalHeight / i.naturalWidth * STRIP - p.faces) < 0.1); }; i.onerror = function () { r(false); }; i.src = u; });
+  }
   function getPic(id) {
-    picNow[id] = true;
+    picNow[id] = true; var base = id.slice(0, -5), more = [];
+    if (/-tops$/.test(id)) return void twice('big', [id]).then(function (u) { return fits(u, base).then(function (y) { strips[base] = y ? u : ''; if (!y) more = [base]; }); }, function (e) { picBad[id] = picWhy(e); }).then(function () { delete picNow[id]; paintPics(base); askPics(more, true); });
     twice('thumbs', [id]).then(function (x) { pics[id] = x; }, function (e) { picBad[id] = picWhy(e); }).then(function () { delete picNow[id]; paintPics(id); askPics([]); });
   }
   // on opening the page or another day: the top of every paper the cards can hold (older small server: the first three of a class), and all the faces of the paper on each card
   function earlyPics() {
     D.papers.forEach(function (p) { if (!p.faces && !pics[p.id]) pics[p.id] = {}; });   // no faces in the list = the program made no pictures (复习卷)
-    var a = [], b = []; Object.keys(cards).forEach(function (k) { var v = view(k); if (v.p) a.push(v.p.id); (D.version ? v.P : v.P.slice(0, 3)).forEach(function (p) { b.push(p.id); }); }); askPics(a); askTops(a.concat(b));
+    var a = [], b = []; Object.keys(cards).forEach(function (k) { var v = view(k); if (v.p) a.push(v.p.id); (D.version ? v.P : v.P.slice(0, 3)).forEach(function (p) { b.push(p.id); }); }); askFaces(a.filter(function (id) { return !pics[id]; })); askTops(a.concat(b));
   }
 
-  /* page 1 of a paper, large. Only looking: nothing is recorded. */
+  /* one page of a paper, large (n: from 做到第几面; none: page 1, from 换卷). Only looking: nothing is recorded. */
   function closeBig() { if (big) { big.el.remove(); big = null; } }
   function drawBig() {
-    if (!big) return; var id = big.x.id, u = bigs[id], old = u === '' ? topOf(id) && (pics[id] || {})[1] : '', wait = u === undefined || (u === '' && !pics[id] && !picBad[id]);
-    big.el.querySelector('.bigsc').innerHTML = u || old ? (u ? '' : '<p class="sub">这是旧的小图，清楚的那张还没有。</p>') + '<img alt="第 1 面" src="' + (u || old) + '">'
+    if (!big) return; var id = big.x.id, u = bigs[big.pic], old = u === '' ? (pics[id] || {})[big.n || 1] : '', wait = u === undefined || (u === '' && !pics[id] && !picBad[id]);
+    big.el.querySelector('.bigsc').innerHTML = u || old ? (u ? '' : '<p class="sub">这是旧的小图，清楚的那张还没有。</p>') + '<img alt="第 ' + (big.n || 1) + ' 面" src="' + (u || old) + '">'
       : '<div class="bigpg">' + (wait && !big.bad ? '大图加载中…' : '<span>大图没加载到' + (big.bad ? '：' + esc(big.bad) : '') + '</span><button type="button" class="b-act" data-bigagain="1">再加载一次</button>') + '</div>';
   }
   function getBig() {
-    var id = big.x.id, mine = big; big.bad = ''; if (bigs[id] === '' && !(pics[id] || {})[1]) delete bigs[id]; drawBig(); if (bigs[id]) return;
+    var id = big.x.id, pic = big.pic, mine = big; big.bad = ''; if (bigs[pic] === '' && !(pics[id] || {})[big.n || 1]) delete bigs[pic]; drawBig(); if (bigs[pic]) return;
     var old = function () { return pics[id] ? null : twice('thumbs', [id]).then(function (x) { pics[id] = x; paintPics(id); }); };
-    (D.version ? twice('big', [id]) : Promise.resolve('')).then(function (u) { bigs[id] = u; return u ? null : old(); }).catch(function (e) { mine.bad = picWhy(e); }).then(function () { if (big === mine) drawBig(); });
+    (D.version ? twice('big', [pic]) : Promise.resolve('')).then(function (u) { bigs[pic] = u; return u ? null : old(); }).catch(function (e) { mine.bad = picWhy(e); }).then(function () { if (big === mine) drawBig(); });
   }
-  function openBig(x, choose) {
+  function openBig(x, choose, n) {
     closeBig(); var e = document.createElement('div'); e.className = 'ov2';
-    e.innerHTML = '<div class="bigv" role="dialog" aria-modal="true" aria-label="大图"><h3>' + esc(x.short) + ' · 第 1 面</h3><div class="bigsc"></div><div class="bigrow"><button type="button" class="b-act" data-back="1">回去</button><button type="button" class="b-main" data-take="1">选这份</button></div></div>';
-    document.body.appendChild(e); big = { x: x, el: e, bad: '' }; getBig();
-    e.onclick = function (ev) { if (ev.target === e || ev.target.closest('[data-back]')) return closeBig(); if (ev.target.closest('[data-bigagain]')) return getBig(); if (ev.target.closest('[data-take]')) { closeBig(); choose(x.id); } };
+    e.innerHTML = '<div class="bigv" role="dialog" aria-modal="true" aria-label="大图"><h3>' + esc(x.short) + ' · 第 ' + (n || 1) + ' 面</h3><div class="bigsc"></div><div class="bigrow"><button type="button" class="b-act" data-back="1">回去</button><button type="button" class="b-main" data-take="1">' + (n ? '选第 ' + n + ' 面' : '选这份') + '</button></div></div>';
+    document.body.appendChild(e); big = { x: x, el: e, bad: '', n: n, pic: n > 1 ? x.id + '-p' + n : x.id }; getBig();
+    e.onclick = function (ev) { if (ev.target === e || ev.target.closest('[data-back]')) return closeBig(); if (ev.target.closest('[data-bigagain]')) return getBig(); if (ev.target.closest('[data-take]')) { closeBig(); choose(n || x.id); } };
   }
 
   /* who is pressing: asked once on this phone; a press that was waiting goes on by itself */
@@ -285,8 +299,8 @@
   function openOver(key, kind) {
     closeOver(); var v = view(key), p = v.p, t = '', need = [], list = {};
     if (kind === 'face') {
-      for (var n = 1; n <= (p.faces || 12); n++) t += '<button type="button" class="fc" data-face="' + n + '" aria-label="第 ' + n + ' 面">' + (p.faces ? thumb(p.id, n) : '') + n + '</button>';
-      t = '<h3>做到第几面？</h3><p class="sub">按最后做完的那一面</p>' + (p.faces ? '<p class="ph"></p>' : '') + '<div class="fg">' + t + '</div>'; if (p.faces) need = [p.id];
+      for (var n = 1; n <= (p.faces || 12); n++) { var b = '<button type="button" class="fc" data-face="' + n + '" aria-label="选第 ' + n + ' 面">' + (p.faces ? '第 ' + n + ' 面' : n) + '</button>'; t += p.faces ? '<div class="fr">' + faceBox(p.id, n, p.faces) + b + '</div>' : b; }
+      t = '<h3>做到第几面？</h3>' + (p.faces ? '<p class="ph"></p>' + t : '<p class="sub">按最后做完的那一面</p><div class="fg">' + t + '</div>'); if (p.faces) need = [p.id];
     } else {
       var L = v.P.concat(v.ids.filter(function (id) { return !v.P.some(function (x) { return x.id === id; }); }).map(v.find)).filter(function (x) { return kind === 'more' ? x.id !== p.id : !v.s.papers[x.id]; });
       t = '<h3>' + (kind === 'more' ? '再记哪一份？' : '手上是哪一份？') + '</h3><p class="ph"></p>' + L.map(function (x) {
@@ -295,14 +309,15 @@
       }).join('');
     }
     var e = document.createElement('div'); e.className = 'ov'; e.innerHTML = '<div class="ovc" role="dialog" aria-modal="true" aria-label="选择">' + t + '<button type="button" class="b-act big" data-x="1">回去</button></div>';
-    document.body.appendChild(e); over = { key: key, kind: kind, el: e, need: need, list: list }; var ask = function () { (kind === 'face' ? askPics : askTops)(need.slice(), true); need.forEach(paintPics); }; ask();
+    document.body.appendChild(e); over = { key: key, kind: kind, el: e, need: need, list: list }; var ask = function () { (kind === 'face' ? askFaces : askTops)(need.slice(), true); need.forEach(paintPics); }; ask();
     var choose = function (id) { closeOver(); var was = pick[key]; pick[key] = id; if (kind === 'pick' && !v.adding) { turn++; setUndo(key, { local: true, wasPick: was }); } update(key); };
+    var chooseFace = function (n) { closeOver(); press(key, '做到', n); };
     e.onclick = function (ev) {
       if (ev.target === e || ev.target.closest('[data-x]')) return closeOver();
       if (ev.target.closest('[data-again]')) return ask();
       var g = ev.target.closest('[data-look]'); if (g) return openBig(list[g.getAttribute('data-look')], choose);
-      var f = ev.target.closest('[data-face]'), x = ev.target.closest('[data-paper]'); if (!f && !x) return; if (x) return choose(x.getAttribute('data-paper')); closeOver();
-      press(key, '做到', +f.getAttribute('data-face'));
+      var h = ev.target.closest('[data-lookf]'); if (h) return openBig(p, chooseFace, +h.getAttribute('data-lookf'));
+      var f = ev.target.closest('[data-face]'), x = ev.target.closest('[data-paper]'); if (!f && !x) return; if (x) return choose(x.getAttribute('data-paper')); chooseFace(+f.getAttribute('data-face'));
     };
   }
   $('list').onclick = function (ev) {
