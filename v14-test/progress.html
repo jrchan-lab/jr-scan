@@ -64,7 +64,7 @@
   .fg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; } .fc { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:64px; background:var(--no); color:var(--ink); border:0; border-radius:12px; padding:6px; font-size:18px; font-weight:700; } 
   /* 做到第几面 (JR 27-Dec 11:06: like a gallery): three in a row; the picture = the title of that face (press = see it large, nothing is recorded), under it the button that chooses it */
   .ov.gal { padding:8px; } .gal .ovc { max-width:436px; max-height:100%; padding:10px; } .fh { display:flex; align-items:center; gap:8px; } .fh h3 { flex:1; margin:0; } .fgal { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-  .fr { background:var(--no); border-radius:12px; padding:3px; } .fpb { position:relative; display:block; width:100%; padding:0; border:0; background:none; color:var(--ink); } button.fpb { cursor:zoom-in; } .fpb .zm { width:22px; height:22px; right:3px; bottom:3px; box-shadow:none; opacity:.8; } .fp { position:relative; display:flex; align-items:center; justify-content:center; aspect-ratio:363/240; border-radius:9px; overflow:hidden; background:var(--line); font-size:13px; } .fpb.none .fp { background:none; border:1.5px dashed var(--mute); color:var(--mute); }
+  .fr { background:var(--no); border-radius:12px; padding:3px; } .fpb { position:relative; display:block; width:100%; padding:0; border:0; background:none; color:var(--ink); } button.fpb { cursor:zoom-in; } .fp { position:relative; display:flex; align-items:center; justify-content:center; aspect-ratio:363/240; border-radius:9px; overflow:hidden; background:var(--line); font-size:13px; } .fpb.none .fp { background:none; border:1.5px dashed var(--mute); color:var(--mute); }
   .fp img { position:absolute; left:0; top:0; width:100%; background:#fff; } .fp img.old { height:100%; object-fit:cover; object-position:top; } .fr .fc { width:100%; min-height:44px; margin-top:4px; padding:0; border-radius:9px; font-size:17px; white-space:nowrap; background:none; border:1.5px solid var(--accink); color:var(--accink); }
 </style>
 </head>
@@ -223,7 +223,7 @@
   var SAY = { none: '没有图', bad: '没加载到', wait: '加载中…' };
   function faceBox(id, n, N) {
     var s = state(id, true), old = (pics[id] || {})[n], at = '" data-pic="' + esc(id + '/' + n + '/' + N) + '"'; if (s === 'none' || (s === 'ok' && !strips[id] && !old)) return '<span class="fpb none' + at + '><span class="fp">没有图</span></span>';
-    return '<button type="button" class="fpb' + at + ' data-lookf="' + n + '" aria-label="看大图：第 ' + n + ' 面"><span class="fp">' + (s !== 'ok' ? SAY[s] : strips[id] ? '<img alt="" src="' + strips[id] + '" style="height:' + N * 100 + '%;top:-' + (n - 1) * 100 + '%">' : '<img class="old" alt="" src="' + old + '">') + '</span>' + ZM + '</button>';
+    return '<button type="button" class="fpb' + at + ' data-lookf="' + n + '" aria-label="看大图：第 ' + n + ' 面"><span class="fp">' + (s !== 'ok' ? SAY[s] : strips[id] ? '<img alt="" src="' + strips[id] + '" style="height:' + N * 100 + '%;top:-' + (n - 1) * 100 + '%">' : '<img class="old" alt="" src="' + old + '">') + '</span></button>';
   }
   function topBox(x) {
     var s = state(x.id), at = '" data-top="' + esc(x.id) + '"'; if (s === 'none') return '<span class="pgb none' + at + '><span>没有图</span></span>';
@@ -282,7 +282,7 @@
   function drawBig() {
     if (!big) return; big.el.querySelectorAll('.sl').forEach(function (e, i) { var h = Math.abs(i + 1 - big.n) < 2 ? slide(i + 1) : '<div class="bigpg"></div>'; if (e.was !== h) { e.innerHTML = h; e.was = h; } });
     var q = function (s) { return big.el.querySelector(s); }; if (!big.face) return; q('.bigh b').textContent = '第 ' + big.n + ' 面（共 ' + big.N + ' 面）';
-    q('[data-take]').textContent = '做到第 ' + big.n + ' 面'; q('[data-go="-1"]').disabled = big.n < 2; q('[data-go="1"]').disabled = big.n >= big.N;
+    q('[data-take]').textContent = '做到第 ' + big.n + ' 面'; var to = big.want || big.n; q('[data-go="-1"]').disabled = to < 2; q('[data-go="1"]').disabled = to >= big.N;
   }
   function getBig(k, again) {
     var mine = big, id = big.x.id, pic = picOf(k); if (k < 1 || k > big.N || big.now[k] || bigs[pic] || (big.bad[k] !== undefined && !again)) return Promise.resolve();
@@ -294,13 +294,26 @@
   function openBig(x, choose, n) {
     closeBig(); var e = document.createElement('div'), N = n ? x.faces : 1, s = '', go = function (d, t, a) { return '<button type="button" data-go="' + d + '" aria-label="' + a + '">' + t + '</button>'; }; e.className = 'ov2'; for (var i = 0; i < N; i++) s += '<div class="sl"></div>';
     e.innerHTML = '<div class="bigv" role="dialog" aria-modal="true" aria-label="大图">' + (n ? '<div class="bigh">' + go(-1, '‹', '上一面') + '<h3><small>' + esc(x.short) + '</small><b></b></h3>' + go(1, '›', '下一面') + '</div>' : '<h3>' + esc(x.short) + ' · 第 1 面</h3>') + '<div class="bigsc">' + s + '</div><div class="bigrow"><button type="button" class="b-act" data-back="1">回去</button><button type="button" class="b-main" data-take="1">选这份</button></div></div>';
-    document.body.appendChild(e); big = { x: x, el: e, face: !!n, N: N, n: n || 1, bad: {}, now: {} }; var sc = e.querySelector('.bigsc'), take = e.querySelector('[data-take]'); drawBig(); sc.scrollLeft = (big.n - 1) * sc.clientWidth; showBig(big.n);
-    // while the pages are still moving the yellow button is off: it can never record the face that is just leaving
-    sc.onscroll = function () { if (!big || big.el !== e || !sc.clientWidth) return; var at = sc.scrollLeft / sc.clientWidth, k = Math.min(N, Math.max(1, Math.round(at) + 1)); take.disabled = Math.abs(at - k + 1) > 0.03; if (k !== big.n) showBig(k); };
+    document.body.appendChild(e); big = { x: x, el: e, face: !!n, N: N, n: n || 1, bad: {}, now: {}, want: 0 }; var sc = e.querySelector('.bigsc'), take = e.querySelector('[data-take]'), finger = false, timer = 0, since = 0;
+    // off(k): how far face k is from its place on the screen, in pixels. The yellow button is locked from the first touch or ‹ › until the pages lie still with one face exactly in place, and the press looks once more:
+    // the face on the screen = the face on the button = the face that is recorded (小V 27-Dec: pressed in the first 2 pixels, face 1 was recorded instead of 2)
+    var off = function (k) { return sc.children[k - 1].getBoundingClientRect().left - sc.getBoundingClientRect().left; };
+    var near = function () { var b = 1; for (var k = 2; k <= N; k++) if (Math.abs(off(k)) < Math.abs(off(b))) b = k; return b; };
+    var lock = function () { if (!take.disabled) since = Date.now(); take.disabled = true; clearTimeout(timer); timer = setTimeout(rest, 180); };
+    var rest = function () {
+      if (!big || big.el !== e || finger) return; var k = near(), late = Date.now() - since > 1500; if (k !== big.n) showBig(k);
+      if (big.want && k !== big.want) { if (!late) return lock(); k = big.want; } big.want = 0; drawBig();
+      if (Math.abs(off(k)) >= 1) { sc.scrollTo({ left: sc.scrollLeft + off(k), behavior: 'auto' }); return lock(); } take.disabled = false;
+    };
+    drawBig(); if (n > 1) sc.scrollLeft += off(n); showBig(big.n);
+    if (n) {
+      sc.onscroll = function () { if (!big || big.el !== e) return; lock(); var k = near(); if (k !== big.n) showBig(k); };
+      sc.ontouchstart = function () { finger = true; big.want = 0; lock(); }; sc.ontouchend = sc.ontouchcancel = function (ev) { finger = ev.touches.length > 0; lock(); };
+    }
     e.onclick = function (ev) {
       if (ev.target === e || ev.target.closest('[data-back]')) return closeBig(); var a = ev.target.closest('[data-bigagain]'), g = ev.target.closest('[data-go]'); if (a) return void getBig(+a.getAttribute('data-bigagain'), true);
-      if (g) return sc.scrollTo({ left: (big.n - 1 + +g.getAttribute('data-go')) * sc.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      if (ev.target.closest('[data-take]')) { var k = big.n; closeBig(); choose(n ? k : x.id); }
+      if (g) { big.want = Math.min(N, Math.max(1, (big.want || big.n) + +g.getAttribute('data-go'))); lock(); drawBig(); return sc.scrollTo({ left: sc.scrollLeft + off(big.want), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+      if (!ev.target.closest('[data-take]')) return; var k = big.n; if (n && (finger || big.want || k !== near() || Math.abs(off(k)) >= 1 || take.textContent !== '做到第 ' + k + ' 面')) return lock(); closeBig(); choose(n ? k : x.id);
     };
   }
 
