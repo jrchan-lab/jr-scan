@@ -142,7 +142,7 @@
     var x = K.pupils[ids[0]], W = x.items.slice(), till = dm(K.from) + ' 到 ' + dm(K.at), left = x.check ? '另有 ' + x.check + ' 样待核对，还没有列。' : '';
     if (!x.papers) return say(till + '：没有改好的卷，所以不知道。'); if (!W.length) return say(till + '：改过 ' + x.papers + ' 份卷，' + (x.check ? '有 ' + x.check + ' 样待核对，还没有列。不等于全部都会。' : '没有要列的。'));
     W.sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; }); var one = function (w) { return '<div class="wk"><b>' + esc(w.sub + ' · ' + w.skill) + '</b><small>' + dm(w.day) + ' 的结果 · ' + (w.paper ? dm(w.paper) + ' 的卷 · ' : '') + (w.seen ? '有人工复核' : '未记录人工复核') + '</small></div>'; };
-    var foot = '<p class="sub">' + till + '，改过 ' + x.papers + ' 份卷。' + (x.more ? '每科只列最新 3 样，另外还有 ' + x.more + ' 样没列。' : '') + '看最近那一次，错一题也可能列在这里。电脑改的，可能有错。</p>';
+    var foot = '<p class="sub">' + till + '，改过 ' + x.papers + ' 份卷。' + (x.more ? '每科只列最新 3 样，另外还有 ' + x.more + ' 样没列。' : '') + '错一题也可能列在这里；后来同一种题做对，或满 30 天，才会拿掉。电脑改的，可能有错。</p>';
     return part('weak', T, W.slice(0, 2).map(one).join('') + (left ? '<p class="sub">' + left + '</p>' : ''), W.slice(2).map(one).join('') + foot, W.length > 2 ? '看另外 ' + (W.length - 2) + ' 样' : '怎样看这些');
   }
   function drawOne() {
@@ -187,7 +187,7 @@
     var put = function (d, who, id, x) { var o = st[A + d] = st[A + d] || {}, k = o[who] = o[who] || { absent: false, papers: {} }; if (id) k.papers[id] = x; else k.absent = true; };
     put('28', 'a|假学生一', 'CUTI-S5-20261228', r('做到', 2, 4, '数学应用题', '1')); put('29', 'a|假学生一', 'CUTI-S5-20261228', r('做完', 0, 4, '数学应用题', '2')); put('29', 'a|假学生一', 'CUTI-S5-20261229', r('做到', 1, 4, '英文和华文', '3')); put('30', 'a|假学生一', 'CUTI-S5-20261229', r('做到', 3, 4, '英文和华文', '4')); put('28', 'a|假学生二', 'CUTI-S5-20261228', r('没做', 0, 4, '数学应用题', '5')); put('30', 'a|假学生二');
     return { today: A + '30', days: ['28', '29', '30'].map(function (d) { return { date: A + d, on: true }; }), classes: [{ id: 'a', name: '五年级（假的）', grades: ['S5'], papers: '' }], people: { a: ['假学生一', '假学生二', '假学生三'] }, papers: [], state: st,
-      weak: { at: A + '30', from: A + '01', who: { 'a|假学生一': 'p1', 'a|假学生二': 'p2', 'a|假学生三': 'p3' }, pupils: { p1: { papers: 3, more: 2, check: 1, items: [w('英文', '比较级（-er / more）', '30', '29', false), w('数学', '解决问题（整数）', '28', '28', true), w('华文', '标点符号', '24', '24', false)] }, p2: { papers: 1, more: 0, check: 0, items: [] }, p3: { papers: 0, more: 0, check: 0, items: [] } } } };
+      weak: { at: A + '30', from: A + '01', who: { 'a|假学生一': 'p1', 'a|假学生二': 'p2', 'a|假学生三': 'p3' }, pupils: { p1: { papers: 3, more: 2, check: 1, items: [w('英文', '比较级', '30', '29', false), w('数学', '解决问题（整数）', '28', '28', true), w('华文', '标点符号', '24', '24', false)] }, p2: { papers: 1, more: 0, check: 0, items: [] }, p3: { papers: 0, more: 0, check: 0, items: [] } } } };
   })();
   clean(); load();
 })();
