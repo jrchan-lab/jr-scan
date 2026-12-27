@@ -36,7 +36,9 @@
   .st { flex:none; width:6.8em; display:inline-flex; align-items:center; justify-content:center; gap:5px; font-size:13px; font-weight:500; border-radius:8px; padding:4px 0; white-space:nowrap; } .st svg { width:13px; height:13px; flex:none; }
   .st.ok { background:var(--ok); color:var(--okink); } .st.wait { background:var(--wait); color:var(--waitink); } .st.mute { background:var(--no); color:var(--mute); } .st.bad { color:var(--bad); box-shadow:inset 0 0 0 1px var(--bad); }
   .r2 { display:flex; align-items:center; gap:8px; min-height:44px; border-top:1px solid var(--line); margin-top:4px; padding-top:4px; } .r2 .b-act { flex:none; width:6.2em; padding:0; min-height:40px; }
-  .pw { flex:1; display:flex; flex-direction:column; justify-content:center; line-height:1.25; } .pn, .pf { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .pn { font-size:15px; padding-bottom:3px; margin-bottom:-3px; } .pf { font-size:12.5px; color:var(--mute); } .pf.bad { color:var(--bad); } @media (max-width:340px) { .pf.bad { font-size:11.5px; line-height:15.625px; } }
+  .pw { flex:1; display:flex; flex-direction:column; justify-content:center; line-height:1.25; } .pf { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* a paper name is never cut: the unseen names of this class keep the place, so another paper does not move the card */
+  .pn { display:grid; align-items:center; font-size:15px; } .pn > span { grid-area:1/1; overflow-wrap:anywhere; } .gh { visibility:hidden; } .pf { font-size:12.5px; color:var(--mute); } .pf.bad { color:var(--bad); } @media (max-width:340px) { .pf.bad { font-size:11.5px; line-height:15.625px; } }
   .g4 { display:grid; grid-template-columns:1.25fr 1.12fr 1fr 1fr; gap:6px; margin-top:9px; } .g4 button { position:relative; min-height:50px; font-size:15px; font-weight:500; line-height:1.15; padding:0 2px; border:2px solid transparent; border-radius:12px; white-space:nowrap; } .g4 button[data-a=做完] { font-size:17px; font-weight:700; }
   .g4 button.on { background:none; border-color:var(--accink); color:var(--accink); } .ck { position:absolute; top:-7px; right:-4px; width:17px; height:17px; padding:3px; border-radius:50%; background:var(--accink); color:var(--card); box-shadow:0 0 0 2px var(--card); }
   .r4 { display:flex; justify-content:space-between; align-items:center; min-height:44px; margin-top:10px; } .r4 > * { padding:0; } .r4 > :first-child { width:6.2em; } .r4 > :last-child { width:106px; }
@@ -100,15 +102,21 @@
     if (L.length && L.every(function (x) { return /^(数学|华文|英文|马来文|科学|历史|地理)$/.test(x); })) base += ' · ' + (L.length > 2 ? '三四五六七'[L.length - 3] + '科' : L.join('·'));
     return base.replace(/^Peralihan (?=.)/, '');
   }
+  // JR 27-Dec 08:18: the paper's own date stands in front of its name (two papers were both 英文和华文, one of them called 备用). Only what is shown: the saved name stays label().
+  // The date is the one in the paper's number (= printed on it); a number dated later than the day the paper was used (UPLBM Set 3: 28-Dec, used 26-Dec) → that day.
+  var NAMED = { 'CUTI-S5-20261223': '英文和华文' };   // its file is called 备用-正面和背面整份, which does not say what is in it
+  function about(id, t) { return NAMED[id] || t.replace(/^(加印|备用) · /, ''); }
+  function ownDay(id, used) { var m = /(20\d\d)(\d\d)(\d\d)/.exec(id), d = m ? m[1] + '-' + m[2] + '-' + m[3] : ''; return d && (!used || d <= used) ? d : used; }
+  function shown1(id, used, t) { return dm(ownDay(id, used)) + ' ' + t; }
   // the papers this class holds on `day`: 两兄弟 by their own prefix, the others by grade; the interview paper is nobody's; one row per paper
   function papers(c) {
     var seen = {}, P = D.papers.filter(function (p) {
       if (p.date > day || seen[p.id]) return false;
       var g = p.cls.match(/[SF]\d/g) || [], mine = c.papers ? p.id.indexOf(c.papers) === 0 : !/^(JX|INT)-/.test(p.id) && g.some(function (x) { return c.grades.indexOf(x) >= 0; });
       return mine && (seen[p.id] = true);
-    }).map(function (p) { return { id: p.id, date: p.date, faces: p.faces, full: label(p), short: short(label(p)) }; });
-    // two papers of one class with the same short name: the date tells them apart
-    var same = P.map(function (p) { return P.filter(function (x) { return x.short === p.short; }).length > 1; }); P.forEach(function (p, i) { if (same[i]) p.short += ' · ' + dm(p.date); });
+    }).map(function (p) { return { id: p.id, date: p.date, faces: p.faces, full: label(p), about: about(p.id, label(p)), short: shown1(p.id, p.date, short(about(p.id, label(p)))) }; });
+    // still the same (same day, same short name): the longer name, and if that is the same too, the paper's number
+    var same = P.map(function (p) { return P.filter(function (x) { return x.short === p.short; }).length > 1; }); P.forEach(function (p, i) { if (same[i]) p.short = shown1(p.id, p.date, P.some(function (x) { return x !== p && x.about === p.about; }) ? p.about + ' · ' + p.id : p.about); });
     return P;
   }
   function said(r) { return r.status === '做到' ? '第 ' + r.face + ' 面' : r.status; }
@@ -126,7 +134,7 @@
   function view(key) {
     var k = cards[key], P = papers(k.c), s = (D.state[k.day] || {})[k.c.id + '|' + k.name] || { absent: false, at: '', papers: {} }, ids = Object.keys(s.papers);
     ids.sort(function (a, b) { return s.papers[a].at < s.papers[b].at ? -1 : s.papers[a].at > s.papers[b].at ? 1 : 0; });
-    var find = function (id) { var x = P.filter(function (p) { return p.id === id; })[0], r = s.papers[id]; return x || (r ? { id: id, date: '', faces: r.faces, full: r.paper, short: short(r.paper) } : null); };
+    var find = function (id) { var x = P.filter(function (p) { return p.id === id; })[0], r = s.papers[id]; return x || (r ? { id: id, date: '', faces: r.faces, full: r.paper, about: about(id, r.paper), short: shown1(id, k.day, short(about(id, r.paper))) } : null); };
     var p = find(pick[key]) || find(ids[ids.length - 1]) || P[0] || null, r = s.absent ? { status: '没来' } : (p && s.papers[p.id]) || null;
     return { k: k, P: P, s: s, ids: ids, find: find, p: p, r: r, adding: !r && ids.length > 0 };
   }
@@ -146,7 +154,7 @@
     var left = !busy[key] && ((undo && undo.key === key) || (f && !f.job.undo)) ? act('撤回', '撤回') : slot('撤回');
     var right = f && !busy[key] ? act('再存', '再存一次') : v.adding ? act('先不记', '先不记') : r ? act('清掉', armed === key ? '再按一次清掉' : TRASH + '清掉记录', 'b-clr' + (armed === key ? ' arm' : '')) : slot('清掉记录', 'b-clr');
     return '<div class="r1"><span class="nm">' + esc(v.k.name) + '</span><span class="st ' + tag[0] + '">' + tag[1] + '</span></div>' +
-      '<div class="r2"><span class="pw"><span class="pn">' + esc(p ? p.short : '还没有卷') + '</span><span class="pf' + (f && !busy[key] ? ' bad' : '') + '">' + (esc(line) || '&nbsp;') + '</span></span>' + side + '</div>' +
+      '<div class="r2"><span class="pw"><span class="pn"><span>' + esc(p ? p.short : '还没有卷') + '</span>' + v.P.concat(p || []).map(function (x) { return '<span class="gh" aria-hidden="true">' + esc(x.short) + '</span>'; }).join('') + '</span><span class="pf' + (f && !busy[key] ? ' bad' : '') + '">' + (esc(line) || '&nbsp;') + '</span></span>' + side + '</div>' +
       '<div class="g4">' + four + '</div><div class="r4">' + left + right + '</div>';
   }
   // redraws only the cards that really changed, and keeps the pressed one where it was on the screen
@@ -282,8 +290,8 @@
     } else {
       var L = v.P.concat(v.ids.filter(function (id) { return !v.P.some(function (x) { return x.id === id; }); }).map(v.find)).filter(function (x) { return kind === 'more' ? x.id !== p.id : !v.s.papers[x.id]; });
       t = '<h3>' + (kind === 'more' ? '再记哪一份？' : '手上是哪一份？') + '</h3><p class="ph"></p>' + L.map(function (x) {
-        var r = v.s.papers[x.id], last = lastTime(v.k, x.id), notes = [r ? '✔ 已记：' + said(r) + '（按了可以改）' : '', x.short.replace(/\s/g, '').indexOf(x.full.replace(/\s/g, '')) === 0 ? '' : x.full, x.date ? dm(x.date) + ' 的卷' : '', last ? '上次 ' + last : ''].filter(Boolean); need.push(x.id); list[x.id] = x;
-        return '<div class="pick' + (x.id === p.id && !v.adding ? ' on' : '') + '">' + topBox(x) + '<button type="button" class="pkt" data-paper="' + esc(x.id) + '" aria-pressed="' + (x.id === p.id && !v.adding) + '"><b>' + esc(x.short + (x.faces ? ' · ' + x.faces + '\u00a0面' : '')) + '</b><small>' + esc(notes.join(' · ')) + '</small></button></div>';
+        var r = v.s.papers[x.id], last = lastTime(v.k, x.id), notes = [x.faces ? x.faces + ' 面' : '', r ? '✔ 已记：' + said(r) + '（按了可以改）' : '', x.short.replace(/\s/g, '').indexOf(x.about.replace(/\s/g, '')) > 0 ? '' : x.about, last ? '上次 ' + last : ''].filter(Boolean); need.push(x.id); list[x.id] = x;
+        return '<div class="pick' + (x.id === p.id && !v.adding ? ' on' : '') + '">' + topBox(x) + '<button type="button" class="pkt" data-paper="' + esc(x.id) + '" aria-pressed="' + (x.id === p.id && !v.adding) + '"><b>' + esc(x.short) + '</b><small>' + esc(notes.join(' · ')) + '</small></button></div>';
       }).join('');
     }
     var e = document.createElement('div'); e.className = 'ov'; e.innerHTML = '<div class="ovc" role="dialog" aria-modal="true" aria-label="选择">' + t + '<button type="button" class="b-act big" data-x="1">回去</button></div>';
