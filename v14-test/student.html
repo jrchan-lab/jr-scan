@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#14231d">
 <title>假期班 · 学生卡</title>
-<!-- Big C, 27-Dec-2026. JR 27-Dec 13:40 and 13:59: first all the names, one name = that pupil's card: 做到哪里, 还不会什么. READ ONLY: it only calls `load`, the same as 记进度 (Page.html), and `weak`; it never writes.
+<!-- Big C, 27-Dec-2026. JR 27-Dec 13:40 and 13:59: first all the names, one name = that pupil's card: 做到哪里, 建议再练. READ ONLY: it only calls `load`, the same as 记进度 (Page.html), and `weak`; it never writes.
      RELATED: README.txt · Progress.gs · Page.html (the colours and the lines under "same as Page.html" are copies; test_student.py compares them). Test address only (publish.py --page student).
-     No pupil name in this file: names come from Drive after the PIN. 还不会什么 comes from `weak` (make_weak.py) after the PIN; a small server without it = 「还没接上」. No marks, no answers anywhere. -->
+     No pupil name in this file: names come from Drive after the PIN. 建议再练 comes from `weak` (make_weak.py) after the PIN; a small server without it = 「还没接上」. No marks, no answers anywhere. -->
 <style>
   /* same as Page.html */
   :root { color-scheme:dark; --bg:#14231d; --card:#1b2f27; --ink:#f0efe6; --mute:#b9c2b3; --line:#2c4438; --acc:#f3d25a; --onacc:#1a1a12; --accink:#f3d25a; --tint:#2a3b2a; --no:#233a30; --ok:#1f3d2c; --okink:#7fd3a0; --wait:#3d2b1b; --waitink:#f08c4a; --bad:#ef7d7d; --onbad:#1a1a12; --press:rgba(255,255,255,.12); --head:"Noto Serif SC","Songti SC",serif; }
@@ -133,15 +133,17 @@
       '<p class="sub">「没有记录」= 没有人按，不等于没做。' + (old.length ? dm(old[0]) + ' 到 ' + dm(old[old.length - 1]) + ' 有上课，那时手机还没开始记，补记了的才会列出来。' : '') + '</p>';
     return part('do', '做到哪里', lead, more, '看每份卷、每一堂');
   }
-  // D.weak = { at, days, pupils: {'class|name': { papers, more, items: [{sub, skill, day, paper, seen}] }} }; null = not connected, 'wait' / 'bad' = being fetched / did not come. No marks in it, on purpose.
+  // D.weak = { at, from, who: {'class|name': 'p1' or '?'}, pupils: {p1: { papers, more, check, items: [{sub, skill, day, paper, seen}] }} }; null = not connected, 'wait' / 'bad' = being fetched / did not come. The names of the skills are a fixed list in Progress.gs; no marks, no marker's words.
   function weak(p) {
-    var K = D.weak, say = function (t) { return part('weak', '还不会什么', '<p class="mute">' + t + '</p>'); };
+    var K = D.weak, T = '建议再练', say = function (t) { return part('weak', T, '<p class="mute">' + t + '</p>'); };
     if (!K) return say('还没接上改卷记录，所以先空着。空着不等于全部都会。'); if (K === 'wait') return say('加载中…'); if (K === 'bad') return say('没加载到。按上面的「再加载」。');
-    var W = [], n = 0, more = 0, has = false; p.cls.forEach(function (c) { var x = K.pupils[c + '|' + p.name]; if (x) { has = true; W = W.concat(x.items); n += x.papers; more += x.more; } });
-    var till = '最近 ' + K.days + ' 天，整理到 ' + dm(K.at.slice(0, 10)); if (!has) return say('还没整理到这一位，所以不知道。'); if (!n) return say(till + '：没有改好的卷，所以不知道。'); if (!W.length) return say(till + '：改过 ' + n + ' 份卷，没有找到。');
-    W.sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; }); var one = function (w) { return '<div class="wk"><b>' + esc(w.sub + ' · ' + w.skill) + '</b><small>' + dm(w.day) + ' 的结果 · ' + esc(w.paper) + ' · ' + (w.seen ? '有人看过' : '还没有人看过') + '</small></div>'; };
-    var foot = '<p class="sub">' + till + '，改过 ' + n + ' 份卷。' + (more ? '每科只列最新 3 样，另外还有 ' + more + ' 样没列。' : '') + '电脑改的，可能有错。同一样东西，每份卷的叫法不同，后来会了的可能还留着。</p>';
-    return part('weak', '还不会什么', W.slice(0, 2).map(one).join(''), W.slice(2).map(one).join('') + foot, W.length > 2 ? '看另外 ' + (W.length - 2) + ' 样' : '怎样看这些');
+    var ids = []; p.cls.forEach(function (c) { var i = K.who[c + '|' + p.name]; if (i && ids.indexOf(i) < 0) ids.push(i); });   // one pupil in two classes = one id = counted once
+    if (!ids.length) return say('还没整理到这一位，所以不知道。'); if (p.twice || ids.length > 1 || ids[0] === '?') return say('名单上分不清是哪一位，所以先不放。');
+    var x = K.pupils[ids[0]], W = x.items.slice(), till = dm(K.from) + ' 到 ' + dm(K.at), left = x.check ? '另有 ' + x.check + ' 样待核对，还没有列。' : '';
+    if (!x.papers) return say(till + '：没有改好的卷，所以不知道。'); if (!W.length) return say(till + '：改过 ' + x.papers + ' 份卷，' + (x.check ? '有 ' + x.check + ' 样待核对，还没有列。不等于全部都会。' : '没有要列的。'));
+    W.sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; }); var one = function (w) { return '<div class="wk"><b>' + esc(w.sub + ' · ' + w.skill) + '</b><small>' + dm(w.day) + ' 的结果 · ' + (w.paper ? dm(w.paper) + ' 的卷 · ' : '') + (w.seen ? '有人工复核' : '未记录人工复核') + '</small></div>'; };
+    var foot = '<p class="sub">' + till + '，改过 ' + x.papers + ' 份卷。' + (x.more ? '每科只列最新 3 样，另外还有 ' + x.more + ' 样没列。' : '') + '看最近那一次，错一题也可能列在这里。电脑改的，可能有错。</p>';
+    return part('weak', T, W.slice(0, 2).map(one).join('') + (left ? '<p class="sub">' + left + '</p>' : ''), W.slice(2).map(one).join('') + foot, W.length > 2 ? '看另外 ' + (W.length - 2) + ' 样' : '怎样看这些');
   }
   function drawOne() {
     var p = pupils().filter(function (x) { return x.id === sel; })[0]; $('wrap').className = p ? 'wrap one' : 'wrap';
@@ -166,7 +168,7 @@
   // after the list is on the screen; v = the list it was asked for: when the page was locked or loaded again meanwhile, the answer is dropped
   function weakNow(v) {
     ask('weak').then(function (w) { return w; }, function (e) { if (e.message === '密码不对。') { if (D === v) lock(e.message); return undefined; } return e.message === '不认识这个操作。' ? null : 'bad'; }).then(function (w) {
-      if (w === undefined || D !== v) return; if (w === 'bad' && v.weak.pupils) { msg('「还不会什么」没加载到新的，画面上是刚才的。'); return; } v.weak = w; if (sel) draw();
+      if (w === undefined || D !== v) return; if (w === 'bad' && v.weak.pupils) { msg('「建议再练」没加载到新的，画面上是刚才的。'); return; } v.weak = w; if (sel) draw();
     });
   }
   $('again').onclick = function () { load(); };
@@ -181,11 +183,11 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden && D && Date.now() - at > 30000) load(); });
   // made-up pupils, to try the card without any real record
   var DEMO = (function () {
-    var A = '2026-12-', r = function (st, face, faces, paper, at) { return { status: st, face: face, faces: faces, paper: paper, at: at }; }, w = function (sub, skill, d, paper, seen) { return { sub: sub, skill: skill, day: A + d, paper: paper, seen: seen }; }, st = {};
+    var A = '2026-12-', r = function (st, face, faces, paper, at) { return { status: st, face: face, faces: faces, paper: paper, at: at }; }, w = function (sub, skill, d, paper, seen) { return { sub: sub, skill: skill, day: A + d, paper: A + paper, seen: seen }; }, st = {};
     var put = function (d, who, id, x) { var o = st[A + d] = st[A + d] || {}, k = o[who] = o[who] || { absent: false, papers: {} }; if (id) k.papers[id] = x; else k.absent = true; };
     put('28', 'a|假学生一', 'CUTI-S5-20261228', r('做到', 2, 4, '数学应用题', '1')); put('29', 'a|假学生一', 'CUTI-S5-20261228', r('做完', 0, 4, '数学应用题', '2')); put('29', 'a|假学生一', 'CUTI-S5-20261229', r('做到', 1, 4, '英文和华文', '3')); put('30', 'a|假学生一', 'CUTI-S5-20261229', r('做到', 3, 4, '英文和华文', '4')); put('28', 'a|假学生二', 'CUTI-S5-20261228', r('没做', 0, 4, '数学应用题', '5')); put('30', 'a|假学生二');
     return { today: A + '30', days: ['28', '29', '30'].map(function (d) { return { date: A + d, on: true }; }), classes: [{ id: 'a', name: '五年级（假的）', grades: ['S5'], papers: '' }], people: { a: ['假学生一', '假学生二', '假学生三'] }, papers: [], state: st,
-      weak: { at: A + '30T21:00:00', days: 30, pupils: { 'a|假学生一': { papers: 3, more: 2, items: [w('英文', '-er 和 more 分不清', '30', '29/12 的英文卷', false), w('数学', '两步应用题', '28', '28/12 的数学卷', true), w('华文', '写段落时漏标点', '24', '24/12 的华文卷', false)] }, 'a|假学生二': { papers: 1, more: 0, items: [] }, 'a|假学生三': { papers: 0, more: 0, items: [] } } } };
+      weak: { at: A + '30', from: A + '01', who: { 'a|假学生一': 'p1', 'a|假学生二': 'p2', 'a|假学生三': 'p3' }, pupils: { p1: { papers: 3, more: 2, check: 1, items: [w('英文', '比较级（-er / more）', '30', '29', false), w('数学', '解决问题（整数）', '28', '28', true), w('华文', '标点符号', '24', '24', false)] }, p2: { papers: 1, more: 0, check: 0, items: [] }, p3: { papers: 0, more: 0, check: 0, items: [] } } } };
   })();
   clean(); load();
 })();
