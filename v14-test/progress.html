@@ -53,9 +53,10 @@
   .pgb img { display:block; width:100%; height:100%; object-fit:cover; object-position:top; background:#fff; } .zm { position:absolute; right:4px; bottom:4px; width:24px; height:24px; border-radius:50%; background:var(--ink); color:var(--bg); display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px var(--card); }
   .pkt { flex:1; display:flex; flex-direction:column; justify-content:center; gap:2px; text-align:start; background:none; border:0; border-radius:8px; color:var(--ink); padding:4px 2px; min-height:64px; } .pkt b { font-weight:500; font-size:16px; line-height:1.25; overflow-wrap:anywhere; } .pkt small { color:var(--mute); font-size:13.5px; line-height:1.35; overflow-wrap:anywhere; }
   /* page 1, large, above the card of papers: the two buttons stay on the screen, only the page scrolls */
-  .ov2 { position:fixed; inset:0; z-index:22; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:12px; } .bigv { background:var(--card); border-radius:18px; padding:12px; width:100%; max-width:436px; max-height:92vh; display:flex; flex-direction:column; } .bigv h3 { font-size:17px; }
-  /* every face is a slide: swipe left and right as in a phone gallery; two fingers = the browser's own zoom */
-  .bigsc { flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior:contain; border-radius:6px; scrollbar-width:none; } .bigsc::-webkit-scrollbar { display:none; } .sl { flex:0 0 100%; min-width:0; overflow-y:auto; scroll-snap-align:start; scroll-snap-stop:always; }
+  .ov2 { touch-action:none; position:fixed; inset:0; z-index:22; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:12px; } .bigv { background:var(--card); border-radius:18px; padding:12px; width:100%; max-width:436px; max-height:92vh; display:flex; flex-direction:column; } .bigv h3 { font-size:17px; }
+  /* every face is a slide: swipe left and right as in a phone gallery. Two taps or two fingers = larger (JR 27-Dec 12:38): done here, not by the browser, so the buttons stay on the screen; the large page then moves inside its slide only */
+  .bigsc { flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior:contain; border-radius:6px; scrollbar-width:none; } .bigsc::-webkit-scrollbar { display:none; } .bigsc, .bigsc * { touch-action:pan-x pan-y; } .bigsc.zoomed, .bigsc.zoomed * { touch-action:none; } .bigsc.zoomed { overflow:hidden; flex:none; } .zoomed .sl { overflow:hidden; } .bigsc img { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; max-width:none; }
+  .sl { flex:0 0 100%; min-width:0; overflow-y:auto; scroll-snap-align:start; scroll-snap-stop:always; }
   .bigpg { display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center; aspect-ratio:1/1.414; background:var(--line); } .bigsc img { display:block; width:100%; height:auto; background:#fff; } .bigv .sub { margin:0 0 6px; font-size:14px; }
   .bigh { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .bigh h3 { flex:1; margin:0; text-align:center; line-height:1.3; } .bigh small { display:block; font-size:13.5px; font-weight:400; color:var(--mute); overflow-wrap:anywhere; } .bigh button { flex:none; width:48px; height:48px; border:0; border-radius:50%; background:var(--no); color:var(--ink); font-size:24px; line-height:1; } .bigh button:disabled { opacity:.25; }
   .bigrow { display:grid; grid-template-columns:1fr 1.4fr; gap:8px; margin-top:10px; } .bigrow button { min-height:52px; font-size:17px; margin:0; } .bigrow .b-main { padding:0 8px; }
@@ -213,7 +214,7 @@
   // Pictures. The top of page 1 of all papers comes in ONE answer (tops, small server of 27-Dec). A paper that is not in it, or an older small server: its old small pictures (thumbs),
   // three papers at a time, the open card first; one takes several seconds. A cell always says which it is: 加载中 · 没有图 · 没加载到 (JR 26-Dec 23:09: it was only blank).
   // 做到第几面 (JR 27-Dec 09:26「一样看不清楚」): the titles of all faces are ONE tall picture, <paper>-cells (make_pics.py); without it the old small pictures, cut at the top.
-  var CELL = 363 / 240, strips = {}, tops = {}, topNow = {}, bigs = {}, picQ = [], picNow = {}, picBad = {};
+  var CELL = 363 / 240, strips = {}, tops = {}, topNow = {}, bigs = {}, xs = {}, picQ = [], picNow = {}, picBad = {};
   var ZM = '<span class="zm" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg></span>';
   function topOf(id) { return tops[id] || (pics[id] || {})[1] || ''; }
   function state(id, face) {
@@ -232,7 +233,7 @@
   function picNote() {
     var N = over.need, F = over.kind === 'face', has = function (s) { return N.filter(function (id) { return state(id, F) === s; }); }, bads = has('bad'), wait = has('wait').length;
     return bads.length ? '<span>' + (F ? '图' : bads.length + ' 份的图') + '没加载到：' + esc(picBad[bads[0]] || picBad[bads[0] + '-cells']) + '。照样可以选。</span><button type="button" class="b-act" data-again="1">再加载一次</button>'
-      : wait ? '<span>图片加载中' + (N.length > 1 ? '（还有 ' + wait + ' 份）' : '') + '。不用等，可以先选。</span>' : has('none').length === N.length ? (F ? '<span>选最后做完的那一面。</span>' : '') : F ? '<span>选最后做完的那一面。按图看大的。</span>' : '<span>按图看大的；按卷名就选那一份。</span>';
+      : wait ? '<span>图片加载中' + (N.length > 1 ? '（还有 ' + wait + ' 份）' : '') + '。不用等，可以先选。</span>' : has('none').length === N.length ? (F ? '<span>选最后做完的那一面。</span>' : '') : F ? '<span>选最后做完的那一面。按图看大的，再按两下放大。</span>' : '<span>按图看大的；按卷名就选那一份。</span>';
   }
   function paintPics(id) {
     if (!over || !over.need) return; var ph = over.el.querySelector('.ph'); if (ph) ph.innerHTML = picNote();
@@ -290,11 +291,11 @@
     var old = function () { return pics[id] ? null : twice('thumbs', [id]).then(function (x) { pics[id] = x; paintPics(id); }); };
     return (D.version ? twice('big', [pic]) : Promise.resolve('')).then(function (u) { bigs[pic] = u; return u ? null : old(); }).then(function () { if (!bigs[pic] && !(pics[id] || {})[k]) mine.bad[k] = ''; }, function (e) { mine.bad[k] = picWhy(e); }).then(function () { delete mine.now[k]; if (big === mine) drawBig(); });
   }
-  function showBig(k) { var mine = big; big.n = k; drawBig(); getBig(k).then(function () { if (big === mine && big.n === k) { getBig(k + 1); getBig(k - 1); } }); }
+  function showBig(k) { var mine = big; if (k !== big.n) big.zoom(1); big.n = k; drawBig(); getBig(k).then(function () { if (big === mine && big.n === k) { getBig(k + 1); getBig(k - 1); } }); }
   function openBig(x, choose, n) {
     closeBig(); var e = document.createElement('div'), N = n ? x.faces : 1, s = '', go = function (d, t, a) { return '<button type="button" data-go="' + d + '" aria-label="' + a + '">' + t + '</button>'; }; e.className = 'ov2'; for (var i = 0; i < N; i++) s += '<div class="sl"></div>';
     e.innerHTML = '<div class="bigv" role="dialog" aria-modal="true" aria-label="大图">' + (n ? '<div class="bigh">' + go(-1, '‹', '上一面') + '<h3><small>' + esc(x.short) + '</small><b></b></h3>' + go(1, '›', '下一面') + '</div>' : '<h3>' + esc(x.short) + ' · 第 1 面</h3>') + '<div class="bigsc">' + s + '</div><div class="bigrow"><button type="button" class="b-act" data-back="1">回去</button><button type="button" class="b-main" data-take="1">选这份</button></div></div>';
-    document.body.appendChild(e); big = { x: x, el: e, face: !!n, N: N, n: n || 1, bad: {}, now: {}, want: 0 }; var sc = e.querySelector('.bigsc'), take = e.querySelector('[data-take]'), finger = false, timer = 0, since = 0;
+    document.body.appendChild(e); big = { x: x, el: e, face: !!n, N: N, n: n || 1, bad: {}, now: {}, want: 0, z: 1, zoom: function () {} }; var sc = e.querySelector('.bigsc'), take = e.querySelector('[data-take]'), finger = false, timer = 0, since = 0;
     // off(k): how far face k is from its place on the screen, in pixels. The yellow button is locked from the first touch or ‹ › until the pages lie still with one face exactly in place, and the press looks once more:
     // the face on the screen = the face on the button = the face that is recorded (小V 27-Dec: pressed in the first 2 pixels, face 1 was recorded instead of 2)
     var off = function (k) { return sc.children[k - 1].getBoundingClientRect().left - sc.getBoundingClientRect().left; };
@@ -305,14 +306,50 @@
       if (big.want && k !== big.want) { if (!late) return lock(); k = big.want; } big.want = 0; drawBig();
       if (Math.abs(off(k)) >= 1) { sc.scrollTo({ left: sc.scrollLeft + off(k), behavior: 'auto' }); return lock(); } take.disabled = false;
     };
+    // larger or back: the place under the finger (x, y) stays under it. The page moves inside its slide (scrollLeft, scrollTop), so it cannot leave the paper or reach the next face
+    big.zoom = function (z, x, y, slow) {
+      var s = sc.children[big.n - 1], im = s.querySelector('img'), was = big.z; if (z < 1.15) z = 1; if (z > 3) z = 3; if (!im || z === was) return; if (was === 1) { if (Math.abs(off(big.n)) >= 1) return; sc.style.height = sc.getBoundingClientRect().height + 'px'; }
+      var r = im.getBoundingClientRect(), in1 = function (v) { return Math.min(1, Math.max(0, v || 0)); }, fx = in1((x - r.left) / r.width), fy = in1((y - r.top) / r.height); big.z = z;
+      sc.classList.toggle('zoomed', z > 1); im.style.width = z > 1 ? z * 100 + '%' : ''; if (z === 1) sc.style.height = '';
+      var b = s.getBoundingClientRect(); s.scrollLeft = z > 1 ? fx * im.offsetWidth - (x - b.left) : 0; s.scrollTop = z > 1 ? im.offsetTop - s.offsetTop + fy * im.offsetHeight - (y - b.top) : 0;
+      if (slow && im.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) im.animate([{ transform: 'scale(' + was / z + ')', transformOrigin: fx * 100 + '% ' + fy * 100 + '%' }, { transform: 'none', transformOrigin: fx * 100 + '% ' + fy * 100 + '%' }], { duration: 160, easing: 'ease-out' });
+      if (z > 1) sharp(im, picOf(big.n));
+    };
+    // the picture twice as large comes only when it is needed; until then (or when there is none) the one that is there
+    var sharp = function (im, pic) {
+      var put = function (u) { if (!u || !im.isConnected || !big || big.el !== e || big.z === 1) return; var t = new Image(); t.onload = function () { if (im.isConnected && im.getAttribute('data-x') !== '1') { im.setAttribute('data-x', '1'); im.src = u; } }; t.src = u; };
+      if (im.getAttribute('data-x') || !D.version || !bigs[pic]) return; if (xs.pic === pic) return put(xs.u); if (xs.now === pic) return; xs.now = pic;
+      twice('big', [pic + '-x']).then(function (u) { xs = { pic: pic, u: u }; put(u); }, function () { if (xs.now === pic) xs.now = ''; });
+    };
+    // One finger. Larger: we move the page ourselves. Whole: the browser swipes to the next face, but a finger that pulls where there is nothing (past the first or last face, up or down) is stopped here:
+    // left to itself the browser takes it as 上一页 or 重新整理 and leaves the page (seen in the test, 27-Dec; overscroll-behavior did not stop it).
+    var one = null, glide = 0, drag = function (ev, t) {
+      var s = sc.children[big.n - 1], dx = t.clientX - one.x, dy = t.clientY - one.y, now = Date.now();
+      if (big.z > 1) { ev.preventDefault(); s.scrollLeft -= dx; s.scrollTop -= dy; var ms = Math.max(1, now - one.at); one = { x: t.clientX, y: t.clientY, at: now, vx: dx / ms, vy: dy / ms }; return; }
+      if (one.stop === undefined && Math.hypot(dx, dy) > 1) one.stop = Math.abs(dy) > Math.abs(dx) ? s.scrollHeight <= s.clientHeight + 1 || (dy > 0 && s.scrollTop <= 0) : (dx > 0 && sc.scrollLeft <= 1) || (dx < 0 && sc.scrollLeft >= sc.scrollWidth - sc.clientWidth - 1); if (one.stop && ev.cancelable) ev.preventDefault();
+    };
+    var slide2 = function () {      // the page runs on a little when the finger leaves
+      if (!one || big.z === 1 || !one.vx && !one.vy || Date.now() - one.at > 60) return; var s = sc.children[big.n - 1], vx = one.vx, vy = one.vy, t0 = 0;
+      var go = function (t) { if (!big || big.el !== e || big.z === 1) return; var ms = t0 ? Math.min(40, t - t0) : 16; t0 = t; s.scrollLeft -= vx * ms; s.scrollTop -= vy * ms; var k = Math.pow(0.995, ms); vx *= k; vy *= k; if (Math.hypot(vx, vy) > 0.04) glide = requestAnimationFrame(go); }; glide = requestAnimationFrame(go);
+    };
+    var tap = null, two = null, gap = function (t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); };
+    // two fingers count anywhere on this screen (one of them easily lands beside the picture); one finger only on the picture
+    e.addEventListener('touchstart', function (ev) { var t = ev.touches, on = sc.contains(ev.target); cancelAnimationFrame(glide); one = on && t.length === 1 ? { x: t[0].clientX, y: t[0].clientY, at: Date.now() } : null; if (t.length === 2) { ev.preventDefault(); tap = null; two = { d: gap(t), z: big.z }; } else if (!on) tap = null; else if (t.length === 1) { var o = tap; tap = { x: t[0].clientX, y: t[0].clientY, at: Date.now() }; tap.twice = !!o && o.done && tap.at - o.done < 320 && Math.hypot(tap.x - o.x, tap.y - o.y) < 40; } }, { passive: false });
+    e.addEventListener('touchmove', function (ev) { var t = ev.touches; if (two && t.length === 2) { ev.preventDefault(); big.zoom(Math.max(1.16, two.z * gap(t) / two.d), (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); return; } if (one && t.length === 1) drag(ev, t[0]); if (tap && t.length === 1 && Math.hypot(t[0].clientX - tap.x, t[0].clientY - tap.y) > 12) tap = null; }, { passive: false });
+    e.addEventListener('touchend', function (ev) {
+      if (!ev.touches.length) { slide2(); one = null; }
+      if (two) { if (ev.touches.length < 2) { two = null; if (big.z < 1.25) big.zoom(1); } return; } if (!tap || ev.touches.length) return; if (Date.now() - tap.at > 350) { tap = null; return; }
+      if (tap.twice) { ev.preventDefault(); big.zoom(big.z > 1 ? 1 : 2.5, tap.x, tap.y, true); tap = null; } else tap.done = Date.now();
+    }, { passive: false });
+    e.addEventListener('touchcancel', function () { tap = two = one = null; }); var mouse = true; sc.addEventListener('pointerdown', function (ev) { mouse = ev.pointerType === 'mouse'; }); sc.addEventListener('dblclick', function (ev) { if (mouse) big.zoom(big.z > 1 ? 1 : 2.5, ev.clientX, ev.clientY, true); });
     drawBig(); if (n > 1) sc.scrollLeft += off(n); showBig(big.n);
     if (n) {
       sc.onscroll = function () { if (!big || big.el !== e) return; lock(); var k = near(); if (k !== big.n) showBig(k); };
-      sc.ontouchstart = function () { finger = true; big.want = 0; lock(); }; sc.ontouchend = sc.ontouchcancel = function (ev) { finger = ev.touches.length > 0; lock(); };
+      sc.ontouchstart = function () { finger = true; big.want = 0; lock(); }; e.ontouchend = e.ontouchcancel = function (ev) { if (finger) { finger = ev.touches.length > 0; lock(); } };
     }
     e.onclick = function (ev) {
       if (ev.target === e || ev.target.closest('[data-back]')) return closeBig(); var a = ev.target.closest('[data-bigagain]'), g = ev.target.closest('[data-go]'); if (a) return void getBig(+a.getAttribute('data-bigagain'), true);
-      if (g) { big.want = Math.min(N, Math.max(1, (big.want || big.n) + +g.getAttribute('data-go'))); lock(); drawBig(); return sc.scrollTo({ left: sc.scrollLeft + off(big.want), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+      if (g) { big.zoom(1); big.want = Math.min(N, Math.max(1, (big.want || big.n) + +g.getAttribute('data-go'))); lock(); drawBig(); return sc.scrollTo({ left: sc.scrollLeft + off(big.want), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
       if (!ev.target.closest('[data-take]')) return; var k = big.n; if (n && (finger || big.want || k !== near() || Math.abs(off(k)) >= 1 || take.textContent !== '做到第 ' + k + ' 面')) return lock(); closeBig(); choose(n ? k : x.id);
     };
   }
