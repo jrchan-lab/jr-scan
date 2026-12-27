@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#14231d">
 <title>假期班 · 学生卡</title>
-<!-- Big C, 27-Dec-2026. JR 27-Dec 13:40 and 13:59: first all the names, one name = that pupil's card: 做到哪里, 还不会什么. READ ONLY: the one call is `load`, the same as 记进度 (Page.html); it never writes.
+<!-- Big C, 27-Dec-2026. JR 27-Dec 13:40 and 13:59: first all the names, one name = that pupil's card: 做到哪里, 还不会什么. READ ONLY: it only calls `load`, the same as 记进度 (Page.html), and `weak`; it never writes.
      RELATED: README.txt · Progress.gs · Page.html (the colours and the lines under "same as Page.html" are copies; test_student.py compares them). Test address only (publish.py --page student).
-     No pupil name in this file: names come from Drive after the PIN. 还不会什么 of real pupils is NOT connected: JR's card of 26-Nov says marks stay off the internet. Only the made-up pupils (DEMO) show it. No marks anywhere. -->
+     No pupil name in this file: names come from Drive after the PIN. 还不会什么 comes from `weak` (make_weak.py) after the PIN; a small server without it = 「还没接上」. No marks, no answers anywhere. -->
 <style>
   /* same as Page.html */
   :root { color-scheme:dark; --bg:#14231d; --card:#1b2f27; --ink:#f0efe6; --mute:#b9c2b3; --line:#2c4438; --acc:#f3d25a; --onacc:#1a1a12; --accink:#f3d25a; --tint:#2a3b2a; --no:#233a30; --ok:#1f3d2c; --okink:#7fd3a0; --wait:#3d2b1b; --waitink:#f08c4a; --bad:#ef7d7d; --onbad:#1a1a12; --press:rgba(255,255,255,.12); --head:"Noto Serif SC","Songti SC",serif; }
@@ -71,12 +71,12 @@
   function said(r) { return r.status === '做到' ? '第 ' + r.face + ' 面' : r.status; }
   /* this page */
   function msg(t) { $('msg').hidden = !t; $('msg').textContent = t || ''; }
-  // the only call of this page
-  function ask() {
+  // the only way out of this page
+  function ask(fn) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 40000), bad = function (m) { var e = new Error(m); e.said = true; return e; };
-    return fetch(EXEC_URL, { method: 'POST', redirect: 'follow', signal: c.signal, body: JSON.stringify({ fn: 'load', args: [pin] }) }).then(function (r) { return r.text(); }).then(function (x) {
+    return fetch(EXEC_URL, { method: 'POST', redirect: 'follow', signal: c.signal, body: JSON.stringify({ fn: fn, args: [pin] }) }).then(function (r) { return r.text(); }).then(function (x) {
       clearTimeout(t); var j; try { j = JSON.parse(x); } catch (e) { throw bad('Google 那边没有答好'); } if (!j.ok) throw bad(j.error);
-      var v = j.result; if (!v || !v.state || !v.people || !Array.isArray(v.classes) || !Array.isArray(v.days) || !Array.isArray(v.papers) || !v.today) throw bad('读到的资料不完整'); return v;
+      var v = j.result; if (fn === 'weak') { if (v && (!v.pupils || !v.at)) throw bad('读到的资料不完整'); return v; } if (!v || !v.state || !v.people || !Array.isArray(v.classes) || !Array.isArray(v.days) || !Array.isArray(v.papers) || !v.today) throw bad('读到的资料不完整'); return v;
     }, function (e) { clearTimeout(t); throw e; });
   }
   /* every pupil once. The same name in classes of the same grade and kind (中一 has one for 26-Dec only) is the same pupil; in another class it is another pupil. */
@@ -133,12 +133,15 @@
       '<p class="sub">「没有记录」= 没有人按，不等于没做。' + (old.length ? dm(old[0]) + ' 到 ' + dm(old[old.length - 1]) + ' 有上课，那时手机还没开始记，补记了的才会列出来。' : '') + '</p>';
     return part('do', '做到哪里', lead, more, '看每份卷、每一堂');
   }
-  // D.weak = {'class|name': [{sub, skill, day, paper, seen}]}, only in DEMO. No marks in it, on purpose.
+  // D.weak = { at, days, pupils: {'class|name': { papers, more, items: [{sub, skill, day, paper, seen}] }} }; null = not connected, 'wait' / 'bad' = being fetched / did not come. No marks in it, on purpose.
   function weak(p) {
-    if (!D.weak) return part('weak', '还不会什么', '<p class="mute">还没接上改卷记录，所以先空着。空着不等于全部都会。</p>');
-    var W = null; p.cls.forEach(function (c) { var x = D.weak[c + '|' + p.name]; if (x) W = (W || []).concat(x); }); if (!W) return part('weak', '还不会什么', '<p class="mute">最近没有改好的卷，所以不知道。</p>'); if (!W.length) return part('weak', '还不会什么', '<p class="mute">最近改过的卷里没有找到。</p>');
-    W.sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; }); var one = function (w) { return '<div class="wk"><b>' + esc(w.sub + ' · ' + w.skill) + '</b><small>' + dm(w.day) + ' 改的 · ' + (w.seen ? '有人看过' : '还没有人看过') + '</small><small>从「' + esc(w.paper) + '」来</small></div>'; };
-    return part('weak', '还不会什么', W.slice(0, 2).map(one).join(''), W.length > 2 ? W.slice(2).map(one).join('') : '', '看另外 ' + (W.length - 2) + ' 样');
+    var K = D.weak, say = function (t) { return part('weak', '还不会什么', '<p class="mute">' + t + '</p>'); };
+    if (!K) return say('还没接上改卷记录，所以先空着。空着不等于全部都会。'); if (K === 'wait') return say('加载中…'); if (K === 'bad') return say('没加载到。按上面的「再加载」。');
+    var W = [], n = 0, more = 0, has = false; p.cls.forEach(function (c) { var x = K.pupils[c + '|' + p.name]; if (x) { has = true; W = W.concat(x.items); n += x.papers; more += x.more; } });
+    var till = '最近 ' + K.days + ' 天，整理到 ' + dm(K.at.slice(0, 10)); if (!has) return say('还没整理到这一位，所以不知道。'); if (!n) return say(till + '：没有改好的卷，所以不知道。'); if (!W.length) return say(till + '：改过 ' + n + ' 份卷，没有找到。');
+    W.sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; }); var one = function (w) { return '<div class="wk"><b>' + esc(w.sub + ' · ' + w.skill) + '</b><small>' + dm(w.day) + ' 的结果 · ' + esc(w.paper) + ' · ' + (w.seen ? '有人看过' : '还没有人看过') + '</small></div>'; };
+    var foot = '<p class="sub">' + till + '，改过 ' + n + ' 份卷。' + (more ? '每科只列最新 3 样，另外还有 ' + more + ' 样没列。' : '') + '电脑改的，可能有错。同一样东西，每份卷的叫法不同，后来会了的可能还留着。</p>';
+    return part('weak', '还不会什么', W.slice(0, 2).map(one).join(''), W.slice(2).map(one).join('') + foot, W.length > 2 ? '看另外 ' + (W.length - 2) + ' 样' : '怎样看这些');
   }
   function drawOne() {
     var p = pupils().filter(function (x) { return x.id === sel; })[0]; $('wrap').className = p ? 'wrap one' : 'wrap';
@@ -155,10 +158,16 @@
   function lock(t) { D = null; sel = ''; opened = {}; pin = ''; demo = false; $('fake').hidden = true; $('demo').textContent = '看假学生的样子'; clean(); $('wrap').className = 'wrap'; $('left').textContent = $('right').textContent = $('info').textContent = ''; $('again').hidden = true; $('pinBox').hidden = false; msg(t); }
   function load(fresh) {
     if (!pin) { lock(''); return; } if (asking || demo) return; asking = true; $('again').disabled = true; if (!D) $('info').textContent = '加载中…';
-    ask().then(function (v) { if (fresh) try { localStorage.setItem('jrScanPin', pin); } catch (x) {} if (demo) return; D = v; at = Date.now(); $('pinBox').hidden = true; msg(''); draw(); }).catch(function (e) {
+    ask('load').then(function (v) { if (fresh) try { localStorage.setItem('jrScanPin', pin); } catch (x) {} if (demo) return; v.weak = D && D.weak && D.weak.pupils ? D.weak : 'wait'; D = v; weakNow(v); at = Date.now(); $('pinBox').hidden = true; msg(''); draw(); }).catch(function (e) {
       if (e.message === '密码不对。') return lock(e.message); var w = e.said ? e.message.replace(/。$/, '') : '没有网络';
       if (!D) $('info').textContent = ''; $('again').hidden = false; msg((D ? '没加载到新的（' : '没加载到（') + w + '）。' + (D ? '画面上是刚才的。' : '按「再加载」。'));
     }).then(function () { asking = false; $('again').disabled = false; });
+  }
+  // after the list is on the screen; v = the list it was asked for: when the page was locked or loaded again meanwhile, the answer is dropped
+  function weakNow(v) {
+    ask('weak').then(function (w) { return w; }, function (e) { if (e.message === '密码不对。') { if (D === v) lock(e.message); return undefined; } return e.message === '不认识这个操作。' ? null : 'bad'; }).then(function (w) {
+      if (w === undefined || D !== v) return; if (w === 'bad' && v.weak.pupils) { msg('「还不会什么」没加载到新的，画面上是刚才的。'); return; } v.weak = w; if (sel) draw();
+    });
   }
   $('again').onclick = function () { load(); };
   $('pinBox').onsubmit = function (e) { e.preventDefault(); pin = $('pin').value.trim(); $('pin').value = ''; if (pin) load(true); };
@@ -176,7 +185,7 @@
     var put = function (d, who, id, x) { var o = st[A + d] = st[A + d] || {}, k = o[who] = o[who] || { absent: false, papers: {} }; if (id) k.papers[id] = x; else k.absent = true; };
     put('28', 'a|假学生一', 'CUTI-S5-20261228', r('做到', 2, 4, '数学应用题', '1')); put('29', 'a|假学生一', 'CUTI-S5-20261228', r('做完', 0, 4, '数学应用题', '2')); put('29', 'a|假学生一', 'CUTI-S5-20261229', r('做到', 1, 4, '英文和华文', '3')); put('30', 'a|假学生一', 'CUTI-S5-20261229', r('做到', 3, 4, '英文和华文', '4')); put('28', 'a|假学生二', 'CUTI-S5-20261228', r('没做', 0, 4, '数学应用题', '5')); put('30', 'a|假学生二');
     return { today: A + '30', days: ['28', '29', '30'].map(function (d) { return { date: A + d, on: true }; }), classes: [{ id: 'a', name: '五年级（假的）', grades: ['S5'], papers: '' }], people: { a: ['假学生一', '假学生二', '假学生三'] }, papers: [], state: st,
-      weak: { 'a|假学生一': [w('英文', '-er 和 more 分不清', '30', '29/12 英文和华文', false), w('数学', '两步应用题', '28', '28/12 数学应用题', true), w('华文', '写段落时漏标点', '24', '24/12 英文和华文', false)], 'a|假学生二': [] } };
+      weak: { at: A + '30T21:00:00', days: 30, pupils: { 'a|假学生一': { papers: 3, more: 2, items: [w('英文', '-er 和 more 分不清', '30', '29/12 的英文卷', false), w('数学', '两步应用题', '28', '28/12 的数学卷', true), w('华文', '写段落时漏标点', '24', '24/12 的华文卷', false)] }, 'a|假学生二': { papers: 1, more: 0, items: [] }, 'a|假学生三': { papers: 0, more: 0, items: [] } } } };
   })();
   clean(); load();
 })();
