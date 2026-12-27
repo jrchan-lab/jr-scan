@@ -36,7 +36,7 @@
   .st { flex:none; width:6.8em; display:inline-flex; align-items:center; justify-content:center; gap:5px; font-size:13px; font-weight:500; border-radius:8px; padding:4px 0; white-space:nowrap; } .st svg { width:13px; height:13px; flex:none; }
   .st.ok { background:var(--ok); color:var(--okink); } .st.wait { background:var(--wait); color:var(--waitink); } .st.mute { background:var(--no); color:var(--mute); } .st.bad { color:var(--bad); box-shadow:inset 0 0 0 1px var(--bad); }
   .r2 { display:flex; align-items:center; gap:8px; min-height:44px; border-top:1px solid var(--line); margin-top:4px; padding-top:4px; } .r2 .b-act { flex:none; width:6.2em; padding:0; min-height:40px; }
-  .pw { flex:1; display:flex; flex-direction:column; justify-content:center; line-height:1.25; } .pn, .pf { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .pn { font-size:15px; padding-bottom:3px; margin-bottom:-3px; } .pf { font-size:12.5px; color:var(--mute); } .pf.bad { color:var(--bad); }
+  .pw { flex:1; display:flex; flex-direction:column; justify-content:center; line-height:1.25; } .pn, .pf { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .pn { font-size:15px; padding-bottom:3px; margin-bottom:-3px; } .pf { font-size:12.5px; color:var(--mute); } .pf.bad { color:var(--bad); } @media (max-width:340px) { .pf.bad { font-size:11.5px; line-height:15.625px; } }
   .g4 { display:grid; grid-template-columns:1.25fr 1.12fr 1fr 1fr; gap:6px; margin-top:9px; } .g4 button { position:relative; min-height:50px; font-size:15px; font-weight:500; line-height:1.15; padding:0 2px; border:2px solid transparent; border-radius:12px; white-space:nowrap; } .g4 button[data-a=做完] { font-size:17px; font-weight:700; }
   .g4 button.on { background:none; border-color:var(--accink); color:var(--accink); } .ck { position:absolute; top:-7px; right:-4px; width:17px; height:17px; padding:3px; border-radius:50%; background:var(--accink); color:var(--card); box-shadow:0 0 0 2px var(--card); }
   .r4 { display:flex; justify-content:space-between; align-items:center; min-height:44px; margin-top:10px; } .r4 > * { padding:0; } .r4 > :first-child { width:6.2em; } .r4 > :last-child { width:106px; }
@@ -44,7 +44,17 @@
   .who { display:block; width:100%; text-align:left; border-radius:12px; min-height:52px; padding:6px 14px; margin-top:8px; overflow-wrap:anywhere; }
   /* the card in the middle: choose a paper or a face */
   .ov { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; } .ovc { background:var(--card); border-radius:18px; padding:14px; width:100%; max-width:380px; max-height:85vh; overflow:auto; overscroll-behavior:contain; }
-  .pick { display:flex; gap:10px; align-items:center; width:100%; text-align:start; background:var(--no); color:var(--ink); border:2px solid transparent; border-radius:12px; padding:8px 10px; margin-top:8px; min-height:64px; } .pick[aria-pressed=true] { border-color:var(--accink); } .pick > :last-child { flex:1; } .pick b { display:block; font-weight:500; font-size:16px; line-height:1.3; } .pick small { display:block; color:var(--mute); font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+  /* one paper: left = the top of its first page (press = see it large, nothing is recorded), right = its name (press = choose it) */
+  .pick { display:flex; gap:10px; align-items:stretch; background:var(--no); border:2px solid transparent; border-radius:12px; padding:6px; margin-top:8px; } .pick.on { border-color:var(--accink); }
+  .pgb { flex:none; position:relative; width:112px; height:84px; padding:0; border:0; background:none; border-radius:8px; color:var(--ink); } button.pgb { cursor:zoom-in; }
+  .pgb > span:first-child { display:flex; align-items:center; justify-content:center; width:100%; height:100%; border-radius:8px; overflow:hidden; background:var(--line); font-size:13px; } .pgb.none > span:first-child { background:none; border:1.5px dashed var(--mute); color:var(--mute); }
+  .pgb img { display:block; width:100%; height:100%; object-fit:cover; object-position:top; background:#fff; } .zm { position:absolute; right:4px; bottom:4px; width:24px; height:24px; border-radius:50%; background:var(--ink); color:var(--bg); display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px var(--card); }
+  .pkt { flex:1; display:flex; flex-direction:column; justify-content:center; gap:2px; text-align:start; background:none; border:0; border-radius:8px; color:var(--ink); padding:4px 2px; min-height:64px; } .pkt b { font-weight:500; font-size:16px; line-height:1.25; overflow-wrap:anywhere; } .pkt small { color:var(--mute); font-size:13.5px; line-height:1.35; overflow-wrap:anywhere; }
+  /* page 1, large, above the card of papers: the two buttons stay on the screen, only the page scrolls */
+  .ov2 { position:fixed; inset:0; z-index:22; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:12px; } .bigv { background:var(--card); border-radius:18px; padding:12px; width:100%; max-width:436px; max-height:92vh; display:flex; flex-direction:column; } .bigv h3 { font-size:17px; }
+  .bigsc { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; border-radius:6px; } .bigpg { display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center; aspect-ratio:1/1.414; background:var(--line); } .bigsc img { display:block; width:100%; height:auto; background:#fff; } .bigv .sub { margin:0 0 6px; font-size:14px; }
+  .bigrow { display:grid; grid-template-columns:1fr 1.4fr; gap:8px; margin-top:10px; } .bigrow button { min-height:52px; font-size:17px; margin:0; } .bigrow .b-main { padding:0 8px; }
+  .clsh { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:16px 0 8px 4px; } .clsh h2 { margin:0; flex:1; } .clsh span { flex:1; font-size:15px; color:var(--mute); } .clsh span b { color:var(--ink); } .clsh button { flex:none; font-size:15px; }
   .ph { display:flex; align-items:center; gap:8px; min-height:44px; margin:0; font-size:14px; line-height:1.3; color:var(--mute); } .ph span { flex:1; } .ph button { min-height:40px; padding:0 12px; font-size:14px; }
   .thumb i { display:flex; align-items:center; justify-content:center; height:100%; font-style:normal; font-weight:400; font-size:12px; line-height:1.3; text-align:center; color:var(--ink); }
   .thumb { flex:none; display:block; width:44px; aspect-ratio:1/1.41; border-radius:4px; background:var(--line); overflow:hidden; } .thumb img { display:block; width:100%; height:100%; object-fit:contain; background:#fff; }
@@ -63,10 +73,11 @@
 <script>
 (function () {
   var EXEC_URL = 'https://script.google.com/macros/s/AKfycbxA_NggJZBCPqzixf3DngLUq-YYba53YO1z6xXlRoVtxFhc2T3CQB2gzS2N1SJ9m1StNQ/exec';
-  var $ = function (id) { return document.getElementById(id); }, D = null, day = '', pin = '', loadedOn = '', whoOpen = false;
+  var ME = ['Jr', '妈妈'];   // who presses on this phone (JR 27-Dec 00:34); kept on the phone, sent with every press
+  var $ = function (id) { return document.getElementById(id); }, D = null, day = '', pin = '', loadedOn = '', whoOpen = {}, me = '';
   // per card (key = day|class|name): pick = the paper on the card · busy · bad = a press that is not saved yet · shown = the HTML on the screen
-  var cards = {}, shown = {}, pick = {}, busy = {}, bad = {}, pics = {}, over = null, armed = '', armTimer = 0, undo = null, undoTimer = 0, turn = 0;
-  try { pin = localStorage.getItem('jrScanPin') || ''; } catch (e) {}
+  var cards = {}, shown = {}, pick = {}, busy = {}, bad = {}, pics = {}, over = null, big = null, armed = '', armTimer = 0, undo = null, undoTimer = 0, turn = 0;
+  try { pin = localStorage.getItem('jrScanPin') || ''; me = localStorage.getItem('jrProgressMe') || ''; } catch (e) {} if (ME.indexOf(me) < 0) me = '';
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function msg(t) { $('msg').hidden = !t; $('msg').textContent = t || ''; $('msg').className = D ? 'warn over' : 'warn'; }
   function call(fn, args) {
@@ -74,7 +85,7 @@
     return fetch(EXEC_URL, { method: 'POST', redirect: 'follow', signal: c.signal, body: JSON.stringify({ fn: fn, args: [pin].concat(args || []) }) })
       .then(function (r) { return r.json(); }).then(function (j) { clearTimeout(t); if (!j.ok) { var e = new Error(j.error); e.said = true; throw e; } return j.result; }, function (e) { clearTimeout(t); throw e; });
   }
-  function why(e) { return e.said ? e.message : '网络不通'; }
+  function why(e) { return e.said ? e.message : '没有网络'; }
   function show(iso) { var a = iso.split('-'); return +a[2] + '/' + +a[1] + ' 星期' + '日一二三四五六'[new Date(+a[0], a[1] - 1, +a[2]).getDay()]; }
   function dm(iso) { return show(iso).split(' ')[0]; }
   function clock(iso) { var h = +iso.slice(11, 13); return iso ? dm(iso.slice(0, 10)) + ' ' + (h % 12 || 12) + iso.slice(13, 16) + (h < 12 ? ' AM' : ' PM') : ''; }   // 26/12 3:59 PM
@@ -122,10 +133,11 @@
   var TICK = function (cls) { return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; };
   var TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   function html(key) {
-    var v = view(key), r = v.r, p = v.p, f = bad[key], faces = p ? (p.faces ? p.faces + ' 面' : '没写几面') : '';
+    var v = view(key), r = v.r, p = v.p, f = bad[key];
     var act = function (a, t, cls) { return '<button type="button" class="' + (cls || 'b-act') + '" data-a="' + a + '">' + t + '</button>'; }, slot = function (t, cls) { return '<span class="' + (cls || 'b-act') + ' slot" aria-hidden="true">' + t + '</span>'; };
-    var tag = busy[key] ? ['mute', '存着…'] : f ? ['bad', '没存到'] : v.adding ? ['wait', '已记 ' + v.ids.length + ' 份'] : !r ? ['wait', '● 还没记'] : r.status === '做完' || r.status === '做到' ? ['ok', TICK('') + '<span>' + said(r) + '</span>'] : ['mute', r.status];
-    var line = f && !busy[key] ? (f.job.undo ? '撤回' : f.job.recs[0].status === '清掉' ? '清掉' : '「' + said(f.job.recs[0]) + '」') + '没存到 · ' + (f.said ? '看下面那句' : '网络不通') : !p ? '只能按「没来」' : (r ? '已记 ' + (v.ids.length > 1 ? v.ids.length + ' 份' : '') : '要记').trim() + ' · ' + faces;
+    var tag = busy[key] ? ['mute', '保存中…'] : f ? ['bad', '没保存到'] : v.adding ? ['wait', '已记 ' + v.ids.length + ' 份'] : !r ? ['wait', '● 还没记'] : r.status === '做完' || r.status === '做到' ? ['ok', TICK('') + '<span>' + said(r) + '</span>'] : ['mute', r.status];
+    var last = p ? lastTime(v.k, p.id).replace(/^\S+ /, '') : '';
+    var line = f && !busy[key] ? (f.job.undo ? '撤回' : f.job.recs[0].status === '清掉' ? '清掉' : '「' + said(f.job.recs[0]) + '」') + '没保存到 · ' + (f.said ? '看下面那句' : '没有网络') : !p ? '只能按「没来」' : [v.adding ? '要记' : '', p.faces ? p.faces + ' 面' : '', last ? '上次' + last : ''].filter(Boolean).join(' · ');
     var side = !p ? slot('换卷') : !r ? act('换卷', '换卷') : r.status === '没来' || v.P.concat(v.ids).filter(function (x) { return (x.id || x) !== p.id; }).length === 0 ? slot('再记一份') : act('再记', '再记一份');
     var four = ['做完', '第几面', '没做', '没来'].map(function (a, i) {
       var on = !!r && (r.status === '做到' ? '第几面' : r.status) === a;
@@ -134,7 +146,7 @@
     var left = !busy[key] && ((undo && undo.key === key) || (f && !f.job.undo)) ? act('撤回', '撤回') : slot('撤回');
     var right = f && !busy[key] ? act('再存', '再存一次') : v.adding ? act('先不记', '先不记') : r ? act('清掉', armed === key ? '再按一次清掉' : TRASH + '清掉记录', 'b-clr' + (armed === key ? ' arm' : '')) : slot('清掉记录', 'b-clr');
     return '<div class="r1"><span class="nm">' + esc(v.k.name) + '</span><span class="st ' + tag[0] + '">' + tag[1] + '</span></div>' +
-      '<div class="r2"><span class="pw"><span class="pn">' + esc(p ? p.short : '还没有卷') + '</span><span class="pf' + (f && !busy[key] ? ' bad' : '') + '">' + esc(line) + '</span></span>' + side + '</div>' +
+      '<div class="r2"><span class="pw"><span class="pn">' + esc(p ? p.short : '还没有卷') + '</span><span class="pf' + (f && !busy[key] ? ' bad' : '') + '">' + (esc(line) || '&nbsp;') + '</span></span>' + side + '</div>' +
       '<div class="g4">' + four + '</div><div class="r4">' + left + right + '</div>';
   }
   // redraws only the cards that really changed, and keeps the pressed one where it was on the screen
@@ -156,7 +168,7 @@
   function disarm() { clearTimeout(armTimer); armed = ''; }
   // the presses that bring Drive back to `was` after `rec`: only what that press changed. The old lines stay in the file, the last one counts.
   function backTo(k, was, rec) {
-    var one = function (st, id, r) { return { date: k.day, cls: k.c.id, name: k.name, status: st, paper_id: id || '', paper: r ? r.paper : '', faces: r ? r.faces : 0, face: r ? r.face || 0 : 0, req: newReq() }; };
+    var one = function (st, id, r) { return { date: k.day, cls: k.c.id, name: k.name, status: st, paper_id: id || '', paper: r ? r.paper : '', faces: r ? r.faces : 0, face: r ? r.face || 0 : 0, by: me, undo: true, req: newReq() }; };
     if (was.absent) return [one('没来')];
     if (!rec.paper_id) { var ids = Object.keys(was.papers).sort(function (a, b) { return was.papers[a].at < was.papers[b].at ? -1 : 1; }); return ids.length ? ids.map(function (id) { return one(was.papers[id].status, id, was.papers[id]); }) : [one('清掉')]; }
     var r = was.papers[rec.paper_id]; return [r ? one(r.status, rec.paper_id, r) : one('清掉', rec.paper_id, rec)];
@@ -169,13 +181,13 @@
     Promise.resolve(next()).then(function () {
       if (job.pick) pick[key] = job.pick; else delete pick[key];
       msg(''); if (!job.undo && mine === turn) setUndo(key, job);
-    }, function (e) { bad[key] = { job: job, said: !!e.said }; if (e.message === '密码不对。') lock(e.message); else if (e.said) msg('没存到：' + e.message); })
+    }, function (e) { bad[key] = { job: job, said: !!e.said }; if (e.message === '密码不对。') lock(e.message); else if (e.said) msg('没保存到：' + e.message); })
       .then(function () { delete busy[key]; if (D && people() !== drawn) draw(key); else update(key); });
   }
   function press(key, st, face) {
-    if (newDay()) return;
+    if (newDay()) return; if (!me) return askMe(function () { press(key, st, face); });
     var v = view(key), k = v.k, p = st === '没来' || v.s.absent && st === '清掉' ? null : v.p;
-    var rec = { date: k.day, cls: k.c.id, name: k.name, status: st, paper_id: p ? p.id : '', paper: p ? p.full : '', faces: p ? p.faces : 0, face: face || 0, req: newReq() };
+    var rec = { date: k.day, cls: k.c.id, name: k.name, status: st, paper_id: p ? p.id : '', paper: p ? p.full : '', faces: p ? p.faces : 0, face: face || 0, by: me, req: newReq() };
     run(key, { recs: [rec], rec: rec, was: JSON.parse(JSON.stringify(v.s)), wasPick: pick[key], pick: v.p ? v.p.id : '' });
   }
   function takeBack(key) {
@@ -185,64 +197,111 @@
   }
 
   /* the card in the middle */
-  // Small pictures. One paper takes the small server several seconds (it reads every page from Drive), so: ask as soon as the page is open, three papers at a time,
-  // the papers of the open card first. A cell always says which it is: still coming · this paper has none · could not be had (JR 26-Dec 23:09: it was only blank).
-  var picQ = [], picNow = {}, picBad = {};
-  function picIn(id, n) { var x = pics[id]; return x && x[n] ? '<img alt="" src="' + x[n] + '">' : '<i>' + (x ? '没有<br>图' : picBad[id] ? '拿不<br>到图' : '还在<br>拿图') + '</i>'; }
+  // Pictures. The top of page 1 of all papers comes in ONE answer (tops, small server of 27-Dec). A paper that is not in it, or an older small server: its old small pictures (thumbs),
+  // three papers at a time, the open card first; one takes several seconds. A cell always says which it is: 加载中 · 没有图 · 没加载到 (JR 26-Dec 23:09: it was only blank).
+  var tops = {}, topNow = {}, bigs = {}, picQ = [], picNow = {}, picBad = {};
+  var ZM = '<span class="zm" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg></span>';
+  function topOf(id) { return tops[id] || (pics[id] || {})[1] || ''; }
+  function state(id, face) { return (face ? (pics[id] || {})[1] : topOf(id)) ? 'ok' : pics[id] ? 'none' : picBad[id] ? 'bad' : 'wait'; }
+  var SAY = { none: '没有图', bad: '没加载到', wait: '加载中…' };
+  function picIn(id, n) { var x = pics[id]; return x && x[n] ? '<img alt="" src="' + x[n] + '">' : '<i>' + (x ? '没有<br>图' : picBad[id] ? '没加<br>载到' : '加载<br>中…') + '</i>'; }
   function thumb(id, n) { return '<span class="thumb" data-pic="' + esc(id + '/' + n) + '">' + picIn(id, n) + '</span>'; }
+  function topBox(x) {
+    var s = state(x.id), at = '" data-top="' + esc(x.id) + '"'; if (s === 'none') return '<span class="pgb none' + at + '><span>没有图</span></span>';
+    return '<button type="button" class="pgb' + at + ' data-look="' + esc(x.id) + '" aria-label="看大图：' + esc(x.short) + '"><span>' + (s === 'ok' ? '<img alt="" src="' + topOf(x.id) + '">' : SAY[s]) + '</span>' + ZM + '</button>';
+  }
   function picNote() {
-    var N = over.need, bads = N.filter(function (id) { return picBad[id]; }), wait = N.filter(function (id) { return !pics[id] && !picBad[id]; }).length, none = N.some(function (id) { return pics[id] && !pics[id][1]; });
-    return bads.length ? '<span>' + (over.kind === 'face' ? '图' : bads.length + ' 份的图') + '拿不到：' + esc(picBad[bads[0]]) + '。照样可以选。</span><button type="button" class="b-act" data-again="1">再拿一次</button>'
-      : wait ? '<span>小图还在拿' + (N.length > 1 ? '（还有 ' + wait + ' 份）' : '') + '。不用等，可以先选。</span>' : none ? '<span>「没有图」= 这份卷没有做过小图。</span>' : '';
+    var N = over.need, F = over.kind === 'face', has = function (s) { return N.filter(function (id) { return state(id, F) === s; }); }, bads = has('bad'), wait = has('wait').length;
+    return bads.length ? '<span>' + (F ? '图' : bads.length + ' 份的图') + '没加载到：' + esc(picBad[bads[0]]) + '。照样可以选。</span><button type="button" class="b-act" data-again="1">再加载一次</button>'
+      : wait ? '<span>图片加载中' + (N.length > 1 ? '（还有 ' + wait + ' 份）' : '') + '。不用等，可以先选。</span>' : F ? '' : has('none').length === N.length ? '' : '<span>按图看大的；按卷名就选那一份。</span>';
   }
   function paintPics(id) {
-    if (!over) return; var ph = over.el.querySelector('.ph'); if (ph) ph.innerHTML = picNote();
+    if (!over || !over.need) return; var ph = over.el.querySelector('.ph'); if (ph) ph.innerHTML = picNote();
     over.el.querySelectorAll('[data-pic]').forEach(function (e) { var a = e.getAttribute('data-pic').split('/'); if (a[0] === id) e.innerHTML = picIn(id, a[1]); });
+    over.el.querySelectorAll('[data-top]').forEach(function (e) { var x = over.list[e.getAttribute('data-top')]; if (x.id === id) e.outerHTML = topBox(x); });
+  }
+  function askTops(ids, first) {
+    ids = ids.filter(function (id, i) { return !topOf(id) && !topNow[id] && ids.indexOf(id) === i && !(pics[id] && !Object.keys(pics[id]).length); });
+    if (!D.version) return askPics(ids, first);
+    if (!ids.length) return; ids.forEach(function (id) { topNow[id] = true; delete picBad[id]; });
+    call('tops', [ids]).then(function (x) { ids.forEach(function (id) { if (x[id]) tops[id] = x[id]; }); }, function () {}).then(function () { ids.forEach(function (id) { delete topNow[id]; paintPics(id); }); askPics(ids.filter(function (id) { return !tops[id]; }), first); });
   }
   function askPics(ids, first) {
     ids = ids.filter(function (id, i) { return !pics[id] && !picNow[id] && ids.indexOf(id) === i; }); ids.forEach(function (id) { delete picBad[id]; });
     var rest = picQ.filter(function (id) { return ids.indexOf(id) < 0; }); picQ = first ? ids.concat(rest) : rest.concat(ids);
     while (Object.keys(picNow).length < 3 && picQ.length) getPic(picQ.shift());
   }
+  function picWhy(e) { return e.name === 'AbortError' ? '等了 40 秒还没到' : why(e); }
+  // one more try by itself when the line broke; not when the small server said no, not after 40 seconds
+  function twice(fn, a) { return call(fn, a).catch(function (e) { if (e.said || e.name === 'AbortError') throw e; return new Promise(function (r) { setTimeout(r, 800); }).then(function () { return call(fn, a); }); }); }
   function getPic(id) {
     picNow[id] = true;
-    var go = function (again) { return call('thumbs', [id]).then(function (x) { pics[id] = x; }, function (e) {
-      if (!again && !e.said && e.name !== 'AbortError') return new Promise(function (r) { setTimeout(r, 800); }).then(function () { return go(true); });
-      picBad[id] = e.name === 'AbortError' ? '等了 40 秒还没到' : why(e); }); };
-    go().then(function () { delete picNow[id]; paintPics(id); askPics([]); });
+    twice('thumbs', [id]).then(function (x) { pics[id] = x; }, function (e) { picBad[id] = picWhy(e); }).then(function () { delete picNow[id]; paintPics(id); askPics([]); });
   }
-  // on opening the page or another day: the paper on each card and the first three of its class; the others when 换卷 is pressed
+  // on opening the page or another day: the top of every paper the cards can hold (older small server: the first three of a class), and all the faces of the paper on each card
   function earlyPics() {
     D.papers.forEach(function (p) { if (!p.faces && !pics[p.id]) pics[p.id] = {}; });   // no faces in the list = the program made no pictures (复习卷)
-    var a = [], b = []; Object.keys(cards).forEach(function (k) { var v = view(k); if (v.p) a.push(v.p.id); v.P.slice(0, 3).forEach(function (p) { b.push(p.id); }); }); askPics(a.concat(b));
+    var a = [], b = []; Object.keys(cards).forEach(function (k) { var v = view(k); if (v.p) a.push(v.p.id); (D.version ? v.P : v.P.slice(0, 3)).forEach(function (p) { b.push(p.id); }); }); askPics(a); askTops(a.concat(b));
   }
-  function closeOver() { if (over) { over.el.remove(); over = null; } }
+
+  /* page 1 of a paper, large. Only looking: nothing is recorded. */
+  function closeBig() { if (big) { big.el.remove(); big = null; } }
+  function drawBig() {
+    if (!big) return; var id = big.x.id, u = bigs[id], old = u === '' ? topOf(id) && (pics[id] || {})[1] : '', wait = u === undefined || (u === '' && !pics[id] && !picBad[id]);
+    big.el.querySelector('.bigsc').innerHTML = u || old ? (u ? '' : '<p class="sub">这是旧的小图，清楚的那张还没有。</p>') + '<img alt="第 1 面" src="' + (u || old) + '">'
+      : '<div class="bigpg">' + (wait && !big.bad ? '大图加载中…' : '<span>大图没加载到' + (big.bad ? '：' + esc(big.bad) : '') + '</span><button type="button" class="b-act" data-bigagain="1">再加载一次</button>') + '</div>';
+  }
+  function getBig() {
+    var id = big.x.id, mine = big; big.bad = ''; if (bigs[id] === '' && !(pics[id] || {})[1]) delete bigs[id]; drawBig(); if (bigs[id]) return;
+    var old = function () { return pics[id] ? null : twice('thumbs', [id]).then(function (x) { pics[id] = x; paintPics(id); }); };
+    (D.version ? twice('big', [id]) : Promise.resolve('')).then(function (u) { bigs[id] = u; return u ? null : old(); }).catch(function (e) { mine.bad = picWhy(e); }).then(function () { if (big === mine) drawBig(); });
+  }
+  function openBig(x, choose) {
+    closeBig(); var e = document.createElement('div'); e.className = 'ov2';
+    e.innerHTML = '<div class="bigv" role="dialog" aria-modal="true" aria-label="大图"><h3>' + esc(x.short) + ' · 第 1 面</h3><div class="bigsc"></div><div class="bigrow"><button type="button" class="b-act" data-back="1">回去</button><button type="button" class="b-main" data-take="1">选这份</button></div></div>';
+    document.body.appendChild(e); big = { x: x, el: e, bad: '' }; getBig();
+    e.onclick = function (ev) { if (ev.target === e || ev.target.closest('[data-back]')) return closeBig(); if (ev.target.closest('[data-bigagain]')) return getBig(); if (ev.target.closest('[data-take]')) { closeBig(); choose(x.id); } };
+  }
+
+  /* who is pressing: asked once on this phone; a press that was waiting goes on by itself */
+  function askMe(then) {
+    closeOver(); var e = document.createElement('div'); e.className = 'ov';
+    e.innerHTML = '<div class="ovc" role="dialog" aria-modal="true" aria-label="谁在按"><h3>这部手机是谁在按？</h3><p class="sub">选一次，这部手机就会记得。</p>' + ME.map(function (m) { return '<button type="button" class="who ' + (m === me ? 'b-sec' : 'b-quiet') + '" data-me="' + m + '">' + (m === me ? '✔ ' : '') + m + '</button>'; }).join('') + (me ? '<button type="button" class="b-act big" data-x="1">回去</button>' : '') + '</div>';
+    document.body.appendChild(e); over = { el: e, kind: 'me' };
+    e.onclick = function (ev) {
+      var b = ev.target.closest('[data-me]'); if (!b) { if (me && (ev.target === e || ev.target.closest('[data-x]'))) closeOver(); return; }
+      me = b.getAttribute('data-me'); try { localStorage.setItem('jrProgressMe', me); } catch (x) {} closeOver(); draw(); if (then) then();
+    };
+  }
+  function closeOver() { closeBig(); if (over) { over.el.remove(); over = null; } }
   function openOver(key, kind) {
-    closeOver(); var v = view(key), p = v.p, t = '', need = [];
+    closeOver(); var v = view(key), p = v.p, t = '', need = [], list = {};
     if (kind === 'face') {
       for (var n = 1; n <= (p.faces || 12); n++) t += '<button type="button" class="fc" data-face="' + n + '" aria-label="第 ' + n + ' 面">' + (p.faces ? thumb(p.id, n) : '') + n + '</button>';
       t = '<h3>做到第几面？</h3><p class="sub">按最后做完的那一面</p>' + (p.faces ? '<p class="ph"></p>' : '') + '<div class="fg">' + t + '</div>'; if (p.faces) need = [p.id];
     } else {
       var L = v.P.concat(v.ids.filter(function (id) { return !v.P.some(function (x) { return x.id === id; }); }).map(v.find)).filter(function (x) { return kind === 'more' ? x.id !== p.id : !v.s.papers[x.id]; });
       t = '<h3>' + (kind === 'more' ? '再记哪一份？' : '手上是哪一份？') + '</h3><p class="ph"></p>' + L.map(function (x) {
-        var r = v.s.papers[x.id], last = lastTime(v.k, x.id), notes = [r ? '✔ 已记：' + said(r) + '（按了可以改）' : '', x.short.replace(/\s/g, '').indexOf(x.full.replace(/\s/g, '')) === 0 ? '' : x.full, x.date ? dm(x.date) + ' 的卷' : '', last ? '上次 ' + last : ''].filter(Boolean); need.push(x.id);
-        return '<button type="button" class="pick" data-paper="' + esc(x.id) + '" aria-pressed="' + (x.id === p.id) + '">' + thumb(x.id, 1) + '<span><b>' + esc(x.short + (x.faces ? ' · ' + x.faces + ' 面' : '')) + '</b><small>' + esc(notes.join(' · ')) + '</small></span></button>';
+        var r = v.s.papers[x.id], last = lastTime(v.k, x.id), notes = [r ? '✔ 已记：' + said(r) + '（按了可以改）' : '', x.short.replace(/\s/g, '').indexOf(x.full.replace(/\s/g, '')) === 0 ? '' : x.full, x.date ? dm(x.date) + ' 的卷' : '', last ? '上次 ' + last : ''].filter(Boolean); need.push(x.id); list[x.id] = x;
+        return '<div class="pick' + (x.id === p.id && !v.adding ? ' on' : '') + '">' + topBox(x) + '<button type="button" class="pkt" data-paper="' + esc(x.id) + '" aria-pressed="' + (x.id === p.id && !v.adding) + '"><b>' + esc(x.short + (x.faces ? ' · ' + x.faces + '\u00a0面' : '')) + '</b><small>' + esc(notes.join(' · ')) + '</small></button></div>';
       }).join('');
     }
     var e = document.createElement('div'); e.className = 'ov'; e.innerHTML = '<div class="ovc" role="dialog" aria-modal="true" aria-label="选择">' + t + '<button type="button" class="b-act big" data-x="1">回去</button></div>';
-    document.body.appendChild(e); over = { key: key, kind: kind, el: e, need: need }; askPics(need, true); need.forEach(paintPics);
+    document.body.appendChild(e); over = { key: key, kind: kind, el: e, need: need, list: list }; var ask = function () { (kind === 'face' ? askPics : askTops)(need.slice(), true); need.forEach(paintPics); }; ask();
+    var choose = function (id) { closeOver(); var was = pick[key]; pick[key] = id; if (kind === 'pick' && !v.adding) { turn++; setUndo(key, { local: true, wasPick: was }); } update(key); };
     e.onclick = function (ev) {
       if (ev.target === e || ev.target.closest('[data-x]')) return closeOver();
-      if (ev.target.closest('[data-again]')) { askPics(need, true); need.forEach(paintPics); return; }
-      var f = ev.target.closest('[data-face]'), x = ev.target.closest('[data-paper]'); if (!f && !x) return; closeOver();
-      if (f) return press(key, '做到', +f.getAttribute('data-face'));
-      var was = pick[key]; pick[key] = x.getAttribute('data-paper'); if (kind === 'pick' && !v.adding) { turn++; setUndo(key, { local: true, wasPick: was }); } update(key);
+      if (ev.target.closest('[data-again]')) return ask();
+      var g = ev.target.closest('[data-look]'); if (g) return openBig(list[g.getAttribute('data-look')], choose);
+      var f = ev.target.closest('[data-face]'), x = ev.target.closest('[data-paper]'); if (!f && !x) return; if (x) return choose(x.getAttribute('data-paper')); closeOver();
+      press(key, '做到', +f.getAttribute('data-face'));
     };
   }
   $('list').onclick = function (ev) {
     var b = ev.target.closest('button'); if (!b) return;
     var w = b.getAttribute('data-who'), a = b.getAttribute('data-a');
-    if (w === 'open') { whoOpen = !whoOpen; draw(); return; }
+    if (b.hasAttribute('data-change')) return askMe();
+    if (w === 'open') { var o = b.getAttribute('data-c'); whoOpen[o] = !whoOpen[o]; draw(); return; }
     if (w !== null) { var cid = b.getAttribute('data-c'); who(cid, w, b.getAttribute('data-on') === '1', w ? null : bad['who|' + cid].rec); return; }
     var box = b.closest('[data-k]'), key = box && box.getAttribute('data-k'); if (!a || !key || busy[key]) return;
     endUndo(key); if (a !== '清掉' || armed !== key) disarm(); turn++;
@@ -257,16 +316,16 @@
 
   /* who is in a class */
   function who(cid, name, on, rec) {
-    var key = 'who|' + cid; if (busy[key] || (!rec && newDay())) return; rec = rec || { cls: cid, name: name, on: on, req: newReq() }; busy[key] = true; delete bad[key]; draw();
+    var key = 'who|' + cid; if (busy[key] || (!rec && newDay())) return; if (!me) return askMe(function () { who(cid, name, on, rec); }); rec = rec || { cls: cid, name: name, on: on, by: me, req: newReq() }; busy[key] = true; delete bad[key]; draw();
     call('who', [rec]).then(function (v) { take(v); msg(''); }, function (e) { bad[key] = { why: why(e), rec: rec }; if (e.message === '密码不对。') lock(e.message); }).then(function () { delete busy[key]; draw(); });
   }
   function whoBox(c) {
     var key = 'who|' + c.id, have = D.people[c.id], all = [].concat.apply([], c.grades.map(function (g) { return D.names[g] || []; })).concat(c.students).filter(function (n, i, L) { return L.indexOf(n) === i; });
     var b = function (n, t, on) { return '<button type="button" class="who b-quiet" data-c="' + esc(c.id) + '" data-who="' + esc(n) + '" data-on="' + (on ? 1 : 0) + '">' + esc(t) + '</button>'; };
-    if (busy[key]) return '<div class="c"><p class="sub">存着…</p></div>';
-    if (bad[key]) return '<div class="c"><p class="warn">没存到（' + esc(bad[key].why) + '）</p>' + b('', '再存一次') + '</div>';
-    if (have.length && !whoOpen) return '';
-    return '<div class="c"><p class="sub">' + (have.length ? '点名字：加上或拿掉' : '来的是哪一位？点一次，以后会记得') + '</p>' + all.map(function (n) { var on = have.indexOf(n) >= 0; return b(n, (on ? '✔ ' : '') + n, !on); }).join('') + (all.length ? '' : '<p class="warn">名单还没读到。</p>') + '</div>';
+    if (busy[key]) return '<div class="c"><p class="sub">保存中…</p></div>';
+    if (bad[key]) return '<div class="c"><p class="warn">没保存到（' + esc(bad[key].why) + '）</p>' + b('', '再存一次') + '</div>';
+    if (have.length && !whoOpen[c.id]) return '';
+    return '<div class="c"><p class="sub">' + (have.length ? '这一班多了谁、少了谁：点名字加上或拿掉，之后每一天都照新的名单。' : '来的是哪一位？点一次，以后会记得') + '</p>' + all.map(function (n) { var on = have.indexOf(n) >= 0; return b(n, (on ? '✔ ' : '') + n, !on); }).join('') + (all.length ? '' : '<p class="warn">名单还没读到。</p>') + '</div>';
   }
 
   /* the whole page: on opening, another day, another pupil in the list */
@@ -286,11 +345,11 @@
       var nx = D.days.filter(function (d) { return d.on && d.date > day; })[0]; L.textContent = '';
       count((T ? T.why : '假期班完了') + (nx ? '。下一堂 ' + show(nx.date) : '')); $('foot').textContent = on.length ? '按左上角 ‹ 可以看、补记前一堂。' : ''; return;
     }
-    L.innerHTML = classes().map(function (c) {
-      return '<h2>' + esc(c.name) + '</h2><section>' + D.people[c.id].map(function (n) { var k = day + '|' + c.id + '|' + n; cards[k] = { c: c, name: n, day: day }; return '<div class="c pupil" data-name="' + esc(n) + '" data-k="' + esc(k) + '"></div>'; }).join('') + whoBox(c) + '</section>';
-    }).join('') + '<button type="button" class="b-act" data-who="open">' + (whoOpen ? '名字好了' : '加人 / 拿掉') + '</button>';
+    L.innerHTML = '<div class="clsh me"><span>这部手机：<b>' + (me || '还没选') + '</b></span><button type="button" class="b-act" data-change="1">' + (me ? '换人' : '选谁按') + '</button></div>' + classes().map(function (c) {
+      return '<div class="clsh"><h2>' + esc(c.name) + '</h2>' + (D.people[c.id].length ? '<button type="button" class="b-act" data-who="open" data-c="' + esc(c.id) + '">' + (whoOpen[c.id] ? '名字好了' : '改名单') + '</button>' : '') + '</div><section>' + D.people[c.id].map(function (n) { var k = day + '|' + c.id + '|' + n; cards[k] = { c: c, name: n, day: day }; return '<div class="c pupil" data-name="' + esc(n) + '" data-k="' + esc(k) + '"></div>'; }).join('') + whoBox(c) + '</section>';
+    }).join('');
     L.querySelectorAll('[data-k]').forEach(function (e) { cards[e.getAttribute('data-k')].el = e; }); update(); head();
-    $('foot').textContent = (T.time ? '上课 ' + lesson(T.time) + '。' : '') + (D.list_at.slice(0, 10) < day ? '卷单是 ' + clock(D.list_at) + ' 的。今天的新卷可能还没进来。' : '卷单更新：' + clock(D.list_at));
+    $('foot').textContent = (T.time ? '上课 ' + lesson(T.time) + '。' : '') + (D.list_at.slice(0, 10) < day ? '卷单是 ' + clock(D.list_at) + ' 的。今天的新卷可能还没进来。' : '卷单更新：' + clock(D.list_at) + '。') + (D.version ? '小程序：' + D.version + '，会记下谁按的。' : '小程序还是旧的，还不会记下谁按的。');
     window.scrollTo(0, y); if (cards[key]) window.scrollBy(0, cards[key].el.getBoundingClientRect().top - top);
   }
   function go(step) {
@@ -298,20 +357,21 @@
     var m = step < 0 ? on.filter(function (d) { return d < day; }).pop() : on.filter(function (d) { return d > day; })[0]; if (m) { endUndo(); disarm(); day = m; draw(); earlyPics(); window.scrollTo(0, 0); }
   }
   function lock(t) { closeOver(); endUndo(); disarm(); D = null; cards = {}; $('list').textContent = ''; count(''); $('foot').textContent = ''; $('pinBox').hidden = false; msg(t); }
+  function firstMe() { if (!me && !over && Object.keys(cards).length) askMe(); }
   function load(note) {
     if (!pin) { lock(''); return; }
-    if (!D) count('拿着…');
+    if (!D) count('加载中…');
     call('load').then(function (v) { var old = D && D.today; if (D && v.n < D.n && v.today === old) return;
       D = v; loadedOn = phoneDate(); $('pinBox').hidden = true;
-      if (v.today !== old) { closeOver(); endUndo(); disarm(); day = v.today; pick = {}; whoOpen = false; window.scrollTo(0, 0); var lost = Object.keys(bad).filter(function (k) { return /^\d{4}-/.test(k) && k.slice(0, 10) !== day; })[0]; note = (note || '') + (lost ? dm(lost.slice(0, 10)) + ' 还有没存到的，按左上角 ‹ 回去再存一次。' : ''); }
+      if (v.today !== old) { closeOver(); endUndo(); disarm(); day = v.today; pick = {}; whoOpen = {}; window.scrollTo(0, 0); var lost = Object.keys(bad).filter(function (k) { return /^\d{4}-/.test(k) && k.slice(0, 10) !== day; })[0]; note = (note || '') + (lost ? dm(lost.slice(0, 10)) + ' 还有没保存到的，按左上角 ‹ 回去再存一次。' : ''); }
       Object.keys(pics).forEach(function (id) { if (!Object.keys(pics[id]).length) delete pics[id]; });   // none last time: ask again, it may have been made since
-      msg(note); draw(); earlyPics(); },
-      function (e) { if (e.message === '密码不对。') { pin = ''; lock(e.message); } else msg((D ? '拿不到新的（' : '打不开（') + why(e) + '）。' + (D ? '画面上是刚才的。' : '等一下再开。')); });
+      msg(note); draw(); earlyPics(); firstMe(); },
+      function (e) { if (e.message === '密码不对。') { pin = ''; lock(e.message); } else msg((D ? '没加载到新的（' : '没加载到（') + why(e) + '）。' + (D ? '画面上是刚才的。' : '等一下再开。')); });
   }
   $('prev').onclick = function () { if (D) go(-1); }; $('next').onclick = function () { if (D) go(1); };
-  $('pinBox').onsubmit = function (e) { e.preventDefault(); pin = $('pin').value.trim(); if (!pin) return; $('pin').value = ''; call('load').then(function (v) { try { localStorage.setItem('jrScanPin', pin); } catch (x) {} D = v; day = v.today; loadedOn = phoneDate(); $('pinBox').hidden = true; msg(''); draw(); earlyPics(); }, function (x) { pin = ''; msg(why(x)); }); };
+  $('pinBox').onsubmit = function (e) { e.preventDefault(); pin = $('pin').value.trim(); if (!pin) return; $('pin').value = ''; call('load').then(function (v) { try { localStorage.setItem('jrScanPin', pin); } catch (x) {} D = v; day = v.today; loadedOn = phoneDate(); $('pinBox').hidden = true; msg(''); draw(); earlyPics(); firstMe(); }, function (x) { pin = ''; msg(why(x)); }); };
   document.addEventListener('visibilitychange', function () { if (!document.hidden && D && (loadedOn !== phoneDate() || !(Object.keys(busy).length || over || undo || armed))) load(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOver(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (big) closeBig(); else if (!over || over.kind !== 'me' || me) closeOver(); } });
   document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('button'); if (b && !b.disabled) b.classList.add('pressing'); });
   ['pointerup', 'pointercancel', 'blur'].forEach(function (t) { window.addEventListener(t, function () { document.querySelectorAll('button.pressing').forEach(function (x) { x.classList.remove('pressing'); }); }, true); });
   load();
