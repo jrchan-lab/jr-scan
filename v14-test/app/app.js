@@ -292,7 +292,19 @@ const GREET = { 1:(n,soon)=> soon ? "下一站，上课" : !n ? "到站，收工
 /* what the big words count: everything with a time, and what is urgent even without one */
 const waiting = () => LIST.near.concat(LIST.rest.filter(urgent));
 const num2 = n => n===2 ? "两" : num(n);
-function greet(){ const g = GREET[Q.get("g")||sget("greet")||1] || GREET[1], s = STOPS.find(x=>x.cls && x.h>nowH()); return g(waiting().length, !!s && s.h-nowH()<2); }
+function greet(){ const k = Q.get("g")||sget("greet")||1, s = STOPS.find(x=>x.cls && x.h>nowH()), soon = !!s && s.h-nowH()<2; if (String(k)==="4") return true4(soon ? s : null); const g = GREET[k] || GREET[1]; return g(waiting().length, soon); }
+/* 丁, a sample (JR, 28-Dec 11:11 PM: 「打招呼好像没有很特别」): the line says the real thing. Only what the list itself knows; a few ways to say it, one a day, so that it does not change at every look. Urgent, broken and held back never come here: words() says those plainly */
+const TRUE4 = {
+  soon: [t=>t+" 上课", t=>t+" 开门"],
+  none: [()=>"都好了，去休息", ()=>"没有等你的事", ()=>"今天清空了"],
+  noneDid: [d=>d+"，都清了", d=>d+"，去休息吧"],
+  oneDid: [d=>d+"，剩一件", d=>d+"，还差一件"],
+  one: [v=>v+"，就收工", v=>"只差"+v],
+  more: [v=>"先"+v, v=>"从"+v+"开始"] };
+function true4(cls){ const w = waiting(), n = w.length, x = w.slice().sort((a,b)=>(Date.parse(a.due)||9e15)-(Date.parse(b.due)||9e15))[0], t = dayNo(new Date()), pick = (L,v,or) => { const F = L.map(f=>f(v)).filter(w=>[...w].length<=8); return F.length ? F[(t+n)%F.length] : or; };   // 8 characters are what a phone has room for; what does not fit is not cut, it is said another way
+  const last = LIST.done.find(y=>ok(y.updated) && dayNo(new Date(y.updated))===t && new RegExp(WHO==="Jr" ? "Jr" : "妈妈").test(y.doneBy||y.on||"")), did = last && ({print:"印好了",look:"看好了"})[last.act], v = x && verb(x);
+  if (cls && n===0) return pick(TRUE4.soon, clock(T0+cls.h*HOUR).replace(/ [AP]M/,"")); if (!n) return did ? pick(TRUE4.noneDid,did) : pick(TRUE4.none);
+  return n===1 ? (did && pick(TRUE4.oneDid,did)) || pick(TRUE4.one,v,"剩一件") : pick(TRUE4.more,v,num2(n)+"件等你"); }
 
 /* ---- the words on top ---- */
 function words(){
@@ -346,7 +358,9 @@ function lamp(state, big){ const n = el("i","lamp "+state+(big?" xl":"")); n.app
 function sysSay(){ const L = lamps(); if (!L.length) return { big:"看不到灯", sub:"灯的资料没有来。「今天」的单照样看得到。" }; const c = s => L.filter(r=>r.state===s).length, bad = c("bad"), you = c("you"), look = c("watch"), none = c("none"), t = L.map(r=>r.x.checked).filter(ok).map(Date.parse), last = t.length ? new Date(Math.max(...t)).toISOString() : "";
   const big = bad ? (bad===1 ? L.find(r=>r.state==="bad").x.name+"坏了" : num2(bad)+"样坏了") : you ? num2(you)+"样等你" : look ? num2(look)+"样要看" : none ? num2(none)+"样没查" : "全部都好";
   const rest = [c("ok") && num2(c("ok"))+"样好", !/没查/.test(big) && none && num2(none)+"样没查"].filter(Boolean).join("，"); return { big, sub: rest+(rest ? "。" : "")+(last ? (dayNo(new Date(last))===dayNo(new Date()) ? "" : short(last)+" ")+clock(last)+" 查的。" : "") }; }
-const LAYOUT = () => Q.get("s")||sget("layout")||"a";
+/* two samples of how a lamp and something urgent look, both of glass: 1 = what is good lies together in one quiet card, 2 = every bead has its own place. "" = as it was */
+const LOOK = () => { const l = Q.has("l") ? Q.get("l") : sget("look"); return /^[12]$/.test(l) ? l : ""; }; document.body.dataset.look = LOOK();
+const LAYOUT = () => LOOK()==="2" ? "a" : Q.get("s")||sget("layout")||"a";
 function drawSystem(){
   data.system = data.system||[]; if (WHO!=="Jr") return drawTop(); data.system.forEach(x=>x.id = String(x.id).split("/").pop());
   const L = lamps(), need = L.filter(r=>r.state!=="ok" && r.state!=="none"), good = L.filter(r=>r.state==="ok"), none = L.filter(r=>r.state==="none"), o = {bad:0,you:1,watch:2}; need.sort((a,b)=>o[a.state]-o[b.state]);
@@ -357,6 +371,8 @@ function drawSystem(){
   const card = (r,i) => [JSON.stringify([...k(r),"card",i]), ()=>{ const b = row(what(r)||r.x.name, r.x.name+" · "+SAYS[r.state], r.state==="you"?"you":"look", ()=>toSheet(to(r)), "lead"); b.insertBefore(lamp(r.state,true), b.querySelector(".rt")); return b; }];
   $("parts").className = "parts "+LAYOUT();
   if (LAYOUT()==="b") { fill($("need"), []); fill($("good"), L.map(tile)); fill($("none"), []); $("goodh").hidden = $("noneh").hidden = true; }   // every part has its own place, always
+  else if (LOOK()==="1") { fill($("need"), need.map(card)); fill($("none"), none.map(tile)); $("goodh").hidden = true; $("noneh").hidden = !none.length;
+    fill($("good"), good.length ? [[JSON.stringify(good.map(r=>r.x.name)), ()=>{ const b = el("button","quiet"), t = el("span","qt"), h = el("span","qb"); b.type = "button"; h.setAttribute("aria-hidden","true"); h.append(lamp("ok")); t.append(el("span","tn",(good.length===L.length ? "全部" : num2(good.length)+"样")+"都好"), el("span","tw",good.map(r=>r.x.name).join("、"))); b.append(h, t, svg(CHEV,"chev")); b.onclick = () => toSheet("good"); return b; }]] : []); }
   else { fill($("need"), need.map(card)); fill($("good"), good.map(tile)); fill($("none"), none.map(tile)); $("goodh").hidden = !good.length; $("noneh").hidden = !none.length; }
   drawTop();
 }
@@ -391,6 +407,7 @@ function contents(s){
   if (kind==="part") { const l = lamps().find(l=>l.x.id===id); if (!l) return null; const {x,state,old} = l, h = el("div","ph"), known = state!=="none", was = !known && old && x.state!=="none" && x.now && x.now!==SAYS.none;   // 没查 says no hour, only what was seen the last time, if ever
     h.append(lamp(state,true), el("span","n",SAYS[state])); return { title:x.name, body:[h, known && el("p",null, state==="you" ? x.need : x.now), state!=="ok" && el("p",null,x.fix || (state==="you" ? "" : "大C 会去看。要你做的时候，会出现在「今天」。")), x.stop && el("p",null,"停了的话："+x.stop), ok(x.checked) && (state!=="none" ? el("p","m",short(x.checked)+" "+clock(x.checked)+" 查的") : was && el("p","m","上次查到："+x.now+"，"+short(x.checked)+" "+clock(x.checked)))].filter(Boolean) }; }
   if (s==="more") { const near = LIST.near.concat(LIST.rest).filter(x=>FOLD.includes(x.id)), b = el("div","rowsin"); if (near.length) { b.append(el("h3","sh","等你")); near.forEach(x=>b.append(waitRow(x,false)[1]())); } if (LIST.work.length) { b.append(el("h3","sh","正在做")); LIST.work.forEach(x=>b.append(workRow(x)[1]())); } return { title:"另外的", body:[b] }; }
+  if (s==="good") { const b = el("div","rowsin"); lamps().filter(r=>r.state==="ok").forEach(r=>{ const w = row(r.x.name, r.x.now, "", ()=>toSheet("part-"+r.x.id), "bd"); w.insertBefore(lamp("ok"), w.firstChild); b.append(w); }); return { title:"好的", body:[b] }; }
   if (s==="install") return { title:"放上主屏幕", body:[howInstall(), el("p","m","放好以后，从主屏幕打开，再打一次密码。")], foot:[button("知道了","main",()=>{ closeInstall(); offSheet(); fit(); })] };
   if (s==="next") { const G = {a:[],b:[],c:[],d:[]}; LIST.mine.forEach(x=>{ const d = away(x), w = byTime(x); G[d==null ? (x.lane==="jan"?"c":"d") : d<2 ? "a" : d<8 ? "b" : "c"].push([d==null ? "" : d<2 ? w : short(x.due||x.day), verb(x), /大C/.test(x.on) ? "" : x.on]); }); return { title:"接下来", body:[...part2("今天和明天",G.a), ...part2("七天内",G.b), ...part2("以后",G.c), ...part2("还没排日子",G.d), !LIST.mine.length && el("p","none","没有。")].filter(Boolean) }; }
   if (s==="done") { const G = [[],[],[]], t = dayNo(new Date()); LIST.done.forEach(x=>{ const n = t-dayNo(new Date(x.updated)); G[Math.min(2,Math.max(0,n))].push([n>1 ? short(x.updated) : clock(x.updated), "✓ "+(x.title||verb(x)), x.doneBy||""]); }); return { title:"做完", body:[...part2("今天",G[0]), ...part2("昨天",G[1]), ...part2("更早",G[2]), !LIST.done.length && el("p","none","最近十四天没有。")].filter(Boolean) }; }
@@ -572,7 +589,7 @@ function shift(v, who){ const d = dayNo(new Date())-dayNo(new Date(v.base+"T12:0
 /* ---- the example ---- nobody's password, nothing asked for but the made-up list. The waiting is put on, so that it looks as it will with the real one */
 let DEMO = null, demoWho = ""; const nap = n => new Promise(r=>setTimeout(r,n));
 async function demo(){
-  ["g","s"].forEach((k,i)=>{ if (Q.get(k)) sset(["greet","layout"][i],Q.get(k)); });
+  ["g","s","l"].forEach((k,i)=>{ if (Q.get(k)) sset(["greet","layout","look"][i],Q.get(k)); });
   DEMO = await fetch("demo.json").then(r=>r.json()).catch(()=>null); if (!DEMO) { $("msg").hidden = false; $("msg").textContent = NONET; setTimeout(()=>location.reload(), 8000); addEventListener("online", ()=>location.reload()); return; }
   window.ZHI = { data:DEMO, draw:demoTake };   // only here, with the made-up list: the tests change it, as a new line in the sheet would
   $("lock").textContent = "换人"; $("lock").onclick = () => { ["demoWho","demoUrgent","zhiBadge","zhiAlarm"].forEach(k=>sset(k,null)); location.replace("./"); }; document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && demoWho && Date.now()-gotAt>20000) demoAgain(); });

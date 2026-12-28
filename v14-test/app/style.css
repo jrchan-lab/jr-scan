@@ -159,7 +159,7 @@ body:has(#door:not([hidden]),#try:not([hidden])) .bar4{display:none}#app:has(#do
 #fresh{display:flex;align-items:center;gap:8px;min-height:44px;margin-right:auto;font-variant-numeric:tabular-nums;text-align:left}#fresh i{flex:none;width:9px;height:9px;border-radius:50%;background:#f3d66e;box-shadow:0 0 7px 1px rgba(243,214,110,.5)}#fresh.late i{background:none;box-shadow:inset 0 0 0 1.5px var(--look)}#fresh.late{color:var(--look)}
 #fresh.busy i{animation:breathe 1.1s ease-in-out infinite alternate}@keyframes breathe{from{box-shadow:0 0 5px 1px rgba(243,214,110,.35);opacity:.6}to{box-shadow:0 0 16px 6px rgba(243,214,110,.6);opacity:1}}
 #lock{min-height:44px;min-width:44px;padding:0 0 0 14px;color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(240,239,230,.4)}
-.read{padding-top:4px;height:8.4rem}.sys .read{height:auto;min-height:7.4rem}.big{font-size:min(clamp(2.75rem,13.4vw,3.5rem),17vw)}.big.long{font-size:min(clamp(2.125rem,10.4vw,2.75rem),12vw)}.sky,.p-stops .sky{height:calc(var(--f14)*12.3)}
+.read{padding-top:4px;height:8.4rem}.sys .read{height:auto;min-height:7.4rem}.big{font-size:min(clamp(2.75rem,13.4vw,3.5rem),17vw)}.big.long{font-size:min(clamp(1.9rem,10.4vw,2.75rem),12vw)}.sky,.p-stops .sky{height:calc(var(--f14)*12.3)}
 .read.fresh>*{animation-duration:.22s;animation-delay:0s!important}
 .back{top:58px}.page{padding:6px var(--side) 18px}.stage{user-select:none}
 #today,#sys{display:block}#today[hidden],#parts[hidden]{display:none}
@@ -230,3 +230,18 @@ body:has(#door:not([hidden]),#try:not([hidden])) .bar4{display:none}#app:has(#do
 /* an iPhone hands on its own text size only this way (not tried on a real one) */
 @supports (-webkit-touch-callout:none){html{font:-apple-system-body}}
 #try button{margin-bottom:12px}
+
+/* ==== samples (JR, 28-Dec 11:11 PM): the lamp and the urgent card made of the same glass as the rest ==== */
+body:is([data-look="1"],[data-look="2"]){--rim:inset 0 0 0 1px rgba(233,255,246,.2),inset 0 1px 0 rgba(255,255,255,.34)}
+body:is([data-look="1"],[data-look="2"]) .lamp.ok{background:radial-gradient(circle at 50% 118%,rgba(255,226,130,.5),rgba(255,226,130,.1) 52%,transparent 72%),linear-gradient(155deg,rgba(226,255,240,.24),rgba(226,255,240,.05) 46%,rgba(226,255,240,.12));box-shadow:var(--rim),0 5px 12px -6px rgba(0,0,0,.5)}
+body:is([data-look="1"],[data-look="2"]) .lamp.ok svg{stroke:#fff0b8;stroke-width:1.9}
+body:is([data-look="1"],[data-look="2"]) .lamp.you{background:linear-gradient(155deg,rgba(255,224,122,.26),rgba(255,224,122,.08));box-shadow:inset 0 0 0 1.5px var(--you)}
+body:is([data-look="1"],[data-look="2"]) .lamp.none{background:none;border:1.5px dashed #8b9a90}body:is([data-look="1"],[data-look="2"]) .lamp.none::before{display:none}
+body:is([data-look="1"],[data-look="2"]) #yes .lamp.ok{box-shadow:var(--rim),0 0 0 10px rgba(226,255,240,.05),0 18px 40px -18px rgba(0,0,0,.6)}body:is([data-look="1"],[data-look="2"]) #yes .lamp.ok svg{stroke-width:1.5}
+body:is([data-look="1"],[data-look="2"]) .parts .row.lead .glass{box-shadow:0 0 0 1px rgba(255,224,122,.35)}
+.parts .quiet{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:84px;margin-top:12px;padding:14px 16px;border-radius:24px;text-align:left;background:linear-gradient(155deg,rgba(226,255,240,.1),rgba(226,255,240,.03) 45%,rgba(226,255,240,.06));box-shadow:inset 0 0 0 1px rgba(233,255,246,.12)}
+.qb{flex:none}.qb .lamp{width:46px;height:46px}.qb .lamp svg{width:29px;height:29px}.quiet .qt{flex:1}.quiet .tn{font-size:var(--f19)}.quiet .tw{display:block;line-height:1.45}
+body[data-look="1"] .parts.a #good{display:block}.row.bd .lamp{width:30px;height:30px}
+body[data-look="2"] #good .tile{border-radius:20px;background:linear-gradient(155deg,rgba(226,255,240,.08),rgba(226,255,240,.02) 45%,rgba(226,255,240,.05));box-shadow:inset 0 0 0 1px rgba(233,255,246,.1);padding:12px 4px 8px;min-height:92px}body[data-look="2"] #good.tiles{gap:8px}
+body:is([data-look="1"],[data-look="2"]) .alarm{position:relative;background:linear-gradient(155deg,rgba(255,170,112,.26),rgba(255,150,90,.1) 50%,rgba(255,170,112,.18)),rgba(22,40,32,.62);color:#f6f5ee;box-shadow:inset 0 0 0 1.5px rgba(255,180,134,.8),inset 0 1px 0 1px rgba(255,236,222,.35),0 14px 30px -18px rgba(0,0,0,.6);backdrop-filter:blur(10px)}
+body:is([data-look="1"],[data-look="2"]) .alarm .ah svg{stroke:#ffb486}body:is([data-look="1"],[data-look="2"]) .alarm .ah b{color:#ffb486}body:is([data-look="1"],[data-look="2"]) .alarm .btn{background:#ffb486;color:#33170a}
