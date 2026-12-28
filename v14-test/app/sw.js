@@ -1,5 +1,5 @@
 /* Keeps only the page itself: no data, no password, not even the made-up example. The newest page is asked for first; without a net the kept one opens and says so. */
-const BOX = "overview-83f65ae3", FILES = ["./","style.css","bar.css","bar.js","config.js","app.js","manifest.webmanifest","icons/round-192.png"], KEEP = new Set(FILES.map(f=>new URL(f,self.registration.scope).href));
+const BOX = "overview-fa4b0e56", FILES = ["./","style.css","bar.css","bar.js","config.js","app.js","manifest.webmanifest","icons/round-192.png"], KEEP = new Set(FILES.map(f=>new URL(f,self.registration.scope).href));
 self.addEventListener("install", e => e.waitUntil(caches.open(BOX).then(c=>c.addAll([...KEEP].map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("overview-") && n!==BOX).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch", e => {
