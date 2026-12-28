@@ -195,7 +195,7 @@ const verb = x => x.do || x.title || "";
 const byTime = x => ok(x.due) && Date.now()>Date.parse(x.due) ? "过了时间" : dayWords(x);
 /* 星期一 2:30 PM 前 reads 明天 2:30 PM 前 the day before, and 今天 on the day */
 const dayWords = x => { const t = x.dueText || x.when || "", at = ok(x.due) ? x.due : ok(x.day) ? x.day+"T12:00:00+08:00" : "", d = at ? dayNo(new Date(at))-dayNo(new Date()) : 9; return d===0||d===1 ? t.replace(/^(星期.|\d+ [A-Z][a-z]{2} ?)/, d ? "明天" : "今天") : t; };
-const ago = iso => { const m = (Date.now()-Date.parse(iso))/6e4; return m<1 ? "刚刚" : m<60 ? Math.floor(m)+" 分钟前" : m<1440 ? Math.floor(m/60)+" 小时前" : short(iso); };
+const ago = iso => { if (!ok(iso)) return "没写几时"; const m = (Date.now()-Date.parse(iso))/6e4; return m<1 ? "刚刚" : m<60 ? Math.floor(m)+" 分钟前" : m<1440 ? Math.floor(m/60)+" 小时前" : short(iso); };
 /* 早安 from 5 AM, 午安 from noon, 晚安 from 7 PM, when it gets dark here */
 const hello = () => { const h = +new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",hourCycle:"h23"}).format(new Date()); return (h>=5&&h<12 ? "早安" : h>=12&&h<19 ? "午安" : "晚安")+"，"+WHO; };
 function brief(){
@@ -386,49 +386,70 @@ document.querySelectorAll("[data-view]").forEach(b=>b.onclick = () => { if (b.da
 [[gA,"214,200,128",.36],[gB,"122,176,172",.34]].forEach(([c,rgb,a])=>{ c.width = c.height = 200; const g = c.getContext("2d"), q = g.createRadialGradient(100,100,0,100,100,100); for (let i=0;i<=24;i++) { const u = i/24; q.addColorStop(u,"rgba("+rgb+","+(a*Math.exp(-Math.pow(u/.41,2))*(1-u*u*u)).toFixed(4)+")"); } g.fillStyle = q; g.fillRect(0,0,200,200); });
 
 /* ---- where the data comes from ----
-   One Google Sheet, only ever added to; the Google program puts the lines together and answers with every list at once.
-   Nothing private is in this page: without the password there is only the door. No EXEC address = the made-up example. */
-const PIN = "jrScanPin", LAST = "jrOverviewLast", EVERY = 2*6e4;   // same saved password as the other phone pages
-let pin = "", gotAt = 0, busy = false, turn = 0;
-const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} }, del(k){ try { localStorage.removeItem(k); } catch {} } };
-const NAMES = ["system","times","now","items","day","rules"];
+   One Google Sheet, only ever added to; the Google program puts the lines together and answers this person's lists at once.
+   Nothing private is kept on the phone, only the password (as the other phone pages do): no net = the page opens and shows no list.
+   What is on the screen is always the server's answer to the password that is saved NOW. No EXEC address = the made-up example. */
+const PIN = "jrScanPin", MARK = "jrLockMark", EVERY = 2*6e4, STALE = 30*6e4;   // MARK changes at every lock, so that every window hears of it
+let pin = "", seal = "", gotAt = 0, busy = false, turn = 0, isShut = false;
+const store = { ok:true, get(k){ try { return localStorage.getItem(k) || ""; } catch { this.ok = false; return ""; } }, set(k,v){ try { localStorage.setItem(k,v); } catch { this.ok = false; } }, del(k){ try { localStorage.removeItem(k); } catch {} } };
+const NAMES = ["system","times","now","items","day","rules"], NONET = "没连上网，看不到单。连上了会自己出来。";
+/* Shut: first the screen, then everything this window remembers. The new start asks the server again, for whoever is signed in by then. */
+function leave(text){ if (isShut) return; isShut = true; turn++; pin = ""; document.documentElement.hidden = true; try { sessionStorage.setItem("say", text||""); } catch {} location.reload(); }
+/* Still the same person as when this answer was asked for? Another window may have locked, or somebody else signed in there. */
+const same = () => !store.ok || (store.get(PIN)===pin && store.get(MARK)===seal);
 function take(v){
-  if (!v || NAMES.some(n=>!Array.isArray(v[n]))) return false;
-  WHO = v.who==="Jr" ? "Jr" : "妈妈"; $("app").classList.toggle("mom", WHO!=="Jr"); $("rooms").hidden = false;
+  if (!v || !/^(Jr|妈妈)$/.test(v.who) || NAMES.some(n=>!Array.isArray(v[n]))) throw new Error("看不懂");
+  WHO = v.who; $("app").classList.toggle("mom", WHO!=="Jr"); $("rooms").hidden = false; $("door").hidden = true;
   NAMES.forEach(n => data[n] = v[n].filter(x=>x && typeof x==="object" && x.id)); data.board = v.meta && v.meta.board || null;
-  $("door").hidden = true; $("app").classList.remove("shut"); drawSystem(); drawList(); drawCheck(); return true;
+  [...data.now, ...data.items].forEach(x=>{ if (!/^20\d\d-\d\d-\d\d$/.test(x.day||"")) delete x.day; });
+  data.times.forEach(t=>{ if (t.part==="class") delete t.part; });   // the drawing knows a class by its having no part
+  const bad = v.bad||[], b = $("badrows"); b.hidden = !(v.paused || bad.length);
+  b.textContent = v.paused ? "有一行资料看不懂，先不给看。跟 Jr 讲一声。" : "表里有 "+v.badCount+" 行要修："+bad.slice(0,5).map(x=>"第 "+x.row+" 行"+(x.id ? "（"+x.group+" "+x.id+"）" : "")+x.why).join("；")+"。修好以前，妈妈看不到"+(bad.some(x=>!x.id) ? "单" : "那几件")+"。叫大C 修。";
+  drawSystem(); drawList(); drawCheck();
 }
-function door(text){ turn++; pin = ""; store.del(PIN); store.del(LAST); if (data.items) { try { sessionStorage.setItem("say", text||""); } catch {} location.reload(); return; } $("msg").hidden = !text; $("msg").textContent = text || ""; $("door").hidden = false; $("lock").hidden = true; $("fresh").textContent = ""; }
-function foot(late){ $("fresh").textContent = !gotAt ? "" : (late ? "没连上，这是 " : "资料是 ")+(dayNo(new Date(gotAt))===dayNo(new Date()) ? "" : short(new Date(gotAt).toISOString())+" ")+clock(new Date(gotAt).toISOString())+" 拿的。"; $("fresh").className = late ? "look" : ""; }
+function door(text){ $("msg").hidden = !text; $("msg").textContent = text || ""; $("door").hidden = false; }
+function foot(late){ const at = new Date(gotAt); $("fresh").textContent = !gotAt ? "" : (late ? "没连上，这是 " : "资料是 ")+(dayNo(at)===dayNo(new Date()) ? "" : short(at.toISOString())+" ")+clock(at.toISOString())+" 拿的。"; $("fresh").className = late ? "look" : ""; }
 async function ask(p){
   const c = new AbortController(), t = setTimeout(()=>c.abort(), 25000);
   try { const r = await fetch(EXEC, {method:"POST", redirect:"follow", signal:c.signal, body:JSON.stringify({fn:"board", args:[p]})}); const o = JSON.parse(await r.text()); if (!o.ok) { const e = new Error(o.error); e.said = true; throw e; } return o.result; }
   finally { clearTimeout(t); }
 }
 async function refresh(tried){
-  if (busy && !tried) return; const me = ++turn; busy = true;
-  try { const v = await ask(tried||pin); if (me!==turn) return; if (tried) { pin = tried; store.set(PIN,pin); } if (!take(v)) throw new Error("bad"); gotAt = Date.now(); store.set(LAST, JSON.stringify({at:gotAt, v})); $("lock").hidden = false; foot(false); }
-  catch (e) { if (me!==turn) return; if (e.said && e.message==="密码不对。") { if (tried) { $("msg").hidden = false; $("msg").textContent = "密码不对。"; } else door("密码换过了，再打一次。"); }
-    else if (data.items) foot(true); else { $("msg").hidden = false; $("msg").textContent = e.said ? "没拿到："+e.message : "没连上网。等一下再开。"; if (tried) $("door").hidden = false; } }
+  if (isShut || (busy && !tried)) return; const me = ++turn, pin0 = store.get(PIN), mark0 = store.get(MARK); busy = true;
+  if (!tried && !same()) return leave("");
+  try { const v = await ask(tried||pin); if (isShut || me!==turn) return;
+    if (store.ok && (store.get(PIN)!==pin0 || store.get(MARK)!==mark0)) return leave("");   // somebody locked or signed in while we waited: this answer is nobody's
+    if (gotAt && v.who!==WHO) return leave("");   // the saved password is another person's now: nothing of the last one stays
+    if (tried) { pin = tried; store.set(PIN,pin); seal = mark0; } $("lock").hidden = false;
+    try { take(v); } catch (x) { console.warn(x); $("wait").replaceChildren(); $("doing").replaceChildren(); $("system").replaceChildren(); $("msg").hidden = false; $("msg").textContent = "资料有一格怪怪的，画不出来。叫大C 看。"; }
+    gotAt = Date.now(); foot(false); }
+  catch (e) { if (isShut || me!==turn) return;
+    if (e.said && e.message==="密码不对。") { if (tried) door("密码不对。"); else { if (store.get(PIN)===pin) { store.del(PIN); store.set(MARK, stamp()); } leave("密码换过了，再打一次。"); } }
+    else if (gotAt) { if (e.said || Date.now()-gotAt>STALE) leave(""); else foot(true); }   // Google answers and says no: that is not a lost net
+    else { if (!tried) $("lock").hidden = false; $("msg").hidden = false; $("msg").textContent = e.said ? "没拿到："+e.message : tried ? "没连上网。连上了再打一次密码。" : NONET; if (tried) $("door").hidden = false; } }
   finally { if (me===turn) busy = false; }
 }
+const stamp = () => Date.now().toString(36)+Math.random().toString(36).slice(2);
+/* Back on the screen, or time to look again: first whether this window may still show what it shows, then the server. */
+function look(soon){ if (isShut || !pin || document.hidden) return; if (!same() || (gotAt && Date.now()-gotAt>STALE)) return leave(""); if (!soon || Date.now()-gotAt>20000) refresh(); }
 async function start(){
+  store.del("jrOverviewLast");   // the first test version kept a copy here
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
-  if (!EXEC) { const v = await fetch("demo.json").then(r=>r.json()).catch(()=>null); if (!v) { $("msg").textContent = "没加载到。"; return; }
+  addEventListener("pagehide", ()=>{ document.documentElement.hidden = true; }); addEventListener("pageshow", e=>{ if (e.persisted) leave(""); });   // the Back button must not bring an old screen back
+  if (!EXEC) { const v = await fetch("demo.json").then(r=>r.json()).catch(()=>null); if (!v) { $("msg").textContent = NONET; setTimeout(()=>location.reload(), 8000); addEventListener("online", ()=>location.reload()); return; }
     $("msg").hidden = true; $("try").hidden = false; $("lock").textContent = "换一个人看"; $("lock").onclick = () => location.reload();
     $("rooms").querySelector('[data-to="progress"]').onclick = e => { e.preventDefault(); $("roomsay").textContent = "例子里先不开，免得按到真的记录。"; };
-    document.querySelectorAll("[data-try]").forEach(b=>b.onclick = () => { const all = shift(v), mom = b.dataset.try!=="Jr", both = x=>x.see==="both"; $("try").hidden = true;
-      take(mom ? {who:"妈妈", system:[], day:[], rules:[], meta:{}, times:all.times.filter(x=>!x.part), now:all.now.filter(both), items:all.items.filter(both)} : {...all, who:"Jr"}); $("fresh").textContent = "测试版，全部是假的例子。"+(mom ? "" : "「学生」会开真的那页，要密码。"); $("lock").hidden = false; });
+    document.querySelectorAll("[data-try]").forEach(b=>b.onclick = () => { const who = b.dataset.try; $("try").hidden = true; take(shift(v, who)); $("fresh").textContent = "测试版，全部是假的例子。"+(who!=="Jr" ? "" : "「学生」会开真的那页，要密码。"); $("lock").hidden = false; });
     return; }
+  addEventListener("storage", e=>{ if (e.key===null || e.key===MARK || (e.key===PIN && e.newValue!==pin)) if (pin || busy) leave(""); });
+  addEventListener("online", ()=>look()); document.addEventListener("visibilitychange", ()=>look(true)); setInterval(look, EVERY); setInterval(()=>{ if (!gotAt) look(); }, 1e4);   // no list yet: try more often, for the browser does not always say that the net is back
   $("door").onsubmit = e => { e.preventDefault(); const p = $("pin").value.trim(); if (!p) return; $("pin").value = ""; $("msg").hidden = false; $("msg").textContent = "在开…"; busy = false; refresh(p); };
-  $("lock").onclick = () => door("");
-  pin = store.get(PIN); if (!pin) { store.del(LAST); let say = ""; try { say = sessionStorage.getItem("say")||""; sessionStorage.removeItem("say"); } catch {} door(say); return; }
-  try { const o = JSON.parse(store.get(LAST)); if (o && take(o.v)) { gotAt = o.at; $("lock").hidden = false; foot(false); } } catch {}
-  refresh(); setInterval(()=>{ if (!document.hidden && pin) refresh(); }, EVERY);
-  document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && pin && Date.now()-gotAt>20000) refresh(); });
+  $("lock").onclick = () => { store.del(PIN); store.set(MARK, stamp()); leave(""); };
+  pin = store.get(PIN); seal = store.get(MARK); let say = ""; try { say = sessionStorage.getItem("say")||""; sessionStorage.removeItem("say"); } catch {}
+  if (!pin) return door(say); refresh();
 }
 /* the example is written for one day; move it to today so that it always looks alive */
-function shift(v){ const d = dayNo(new Date())-dayNo(new Date(v.base+"T12:00:00+08:00")), f = s => s.replace(/20\d\d-\d\d-\d\d/g, x=>new Date(Date.parse(x+"T00:00:00Z")+d*864e5).toISOString().slice(0,10)); const o = JSON.parse(f(JSON.stringify(v))); o.now.forEach(x=>{ if (x.state==="work") x.updated = new Date(Date.now()-3e5).toISOString(); }); return o; }
+function shift(v, who){ const d = dayNo(new Date())-dayNo(new Date(v.base+"T12:00:00+08:00")), f = s => s.replace(/20\d\d-\d\d-\d\d/g, x=>new Date(Date.parse(x+"T00:00:00Z")+d*864e5).toISOString().slice(0,10)); const o = JSON.parse(f(JSON.stringify(v[who]))); o.now.forEach(x=>{ if (x.state==="work") x.updated = new Date(Date.now()-3e5).toISOString(); }); return o; }
 
 start();
 setInterval(()=>{ drawSystem(); drawList(); drawCheck(); }, 6e5);

@@ -1,270 +1,313 @@
 {
  "base": "2026-12-28",
- "system": [
-  {
-   "id": "pc",
-   "order": 1,
-   "name": "家里电脑",
-   "state": "ok",
-   "now": "开着",
-   "last": "例子",
-   "checked": "2026-12-28T00:30:00+08:00",
-   "hours": 48,
-   "need": "",
-   "fix": "这是例子。",
-   "does": "例子",
-   "stop": "例子",
-   "who": "例子"
+ "Jr": {
+  "who": "Jr",
+  "system": [
+   {
+    "order": 1,
+    "name": "家里电脑",
+    "state": "ok",
+    "now": "开着",
+    "last": "例子",
+    "checked": "2026-12-28T00:30:00+08:00",
+    "hours": 48,
+    "need": "",
+    "fix": "这是例子。",
+    "does": "例子",
+    "stop": "例子",
+    "who": "例子",
+    "id": "pc"
+   },
+   {
+    "order": 2,
+    "name": "拍照收卷",
+    "state": "ok",
+    "now": "都收好了",
+    "last": "例子",
+    "checked": "2026-12-28T00:30:00+08:00",
+    "hours": 48,
+    "need": "",
+    "fix": "这是例子。",
+    "does": "例子",
+    "stop": "例子",
+    "who": "例子",
+    "id": "scan"
+   },
+   {
+    "order": 3,
+    "name": "明天的卷",
+    "state": "watch",
+    "now": "等你印",
+    "last": "例子",
+    "checked": "2026-12-28T00:30:00+08:00",
+    "hours": 48,
+    "need": "印两份假的卷",
+    "fix": "这是例子。",
+    "does": "例子",
+    "stop": "例子",
+    "who": "例子",
+    "id": "papers"
+   },
+   {
+    "order": 4,
+    "name": "记进度",
+    "state": "ok",
+    "now": "都有记",
+    "last": "例子",
+    "checked": "2026-12-28T00:30:00+08:00",
+    "hours": 48,
+    "need": "",
+    "fix": "这是例子。",
+    "does": "例子",
+    "stop": "例子",
+    "who": "例子",
+    "id": "progress"
+   },
+   {
+    "order": 5,
+    "name": "备份",
+    "state": "ok",
+    "now": "昨晚有跑",
+    "last": "例子",
+    "checked": "2026-12-28T00:30:00+08:00",
+    "hours": 48,
+    "need": "",
+    "fix": "这是例子。",
+    "does": "例子",
+    "stop": "例子",
+    "who": "例子",
+    "id": "backup"
+   },
+   {
+    "order": 6,
+    "name": "晚上的整理",
+    "state": "none",
+    "now": "没查",
+    "last": "例子",
+    "checked": "2026-12-28T00:30:00+08:00",
+    "hours": 48,
+    "need": "",
+    "fix": "这是例子。",
+    "does": "例子",
+    "stop": "例子",
+    "who": "例子",
+    "id": "night"
+   },
+   {
+    "order": 7,
+    "name": "每天的自动检查",
+    "state": "ok",
+    "now": "有跑",
+    "last": "例子",
+    "checked": "2026-12-28T00:30:00+08:00",
+    "hours": 48,
+    "need": "",
+    "fix": "这是例子。",
+    "does": "例子",
+    "stop": "例子",
+    "who": "例子",
+    "id": "checks"
+   },
+   {
+    "order": 8,
+    "name": "Google 空间",
+    "state": "none",
+    "now": "没查",
+    "last": "例子",
+    "checked": "2026-12-28T00:30:00+08:00",
+    "hours": 48,
+    "need": "",
+    "fix": "这是例子。",
+    "does": "例子",
+    "stop": "例子",
+    "who": "例子",
+    "id": "space"
+   }
+  ],
+  "times": [
+   {
+    "at": "08:47",
+    "part": "checks",
+    "title": "早上检查",
+    "note": "例子",
+    "id": "am"
+   },
+   {
+    "at": "14:30",
+    "title": "假的上课",
+    "note": "例子",
+    "part": "class",
+    "id": "class"
+   },
+   {
+    "at": "22:17",
+    "part": "checks",
+    "title": "晚上检查",
+    "note": "例子",
+    "id": "pm"
+   },
+   {
+    "at": "23:50",
+    "part": "backup",
+    "title": "备份",
+    "note": "例子",
+    "id": "bk"
+   }
+  ],
+  "now": [
+   {
+    "title": "假的：画图标",
+    "do": "画图标",
+    "by": "大C",
+    "on": "大C",
+    "state": "work",
+    "step": "这是例子。",
+    "updated": "2026-12-28T09:00:00+08:00",
+    "id": "demo-1"
+   },
+   {
+    "title": "假的：昨天做完的事",
+    "state": "done",
+    "updated": "2026-12-27T20:00:00+08:00",
+    "id": "demo-2"
+   }
+  ],
+  "items": [
+   {
+    "title": "假的：印两份卷",
+    "do": "印两份卷",
+    "lane": "jr",
+    "due": "2026-12-29T14:30:00+08:00",
+    "dueText": "明天 2:30 PM 前",
+    "next": "这是例子，不用真的印。",
+    "at": 2,
+    "stops": [
+     "出好",
+     "审过",
+     "你印",
+     "上课用"
+    ],
+    "updated": "2026-12-28T09:00:00+08:00",
+    "order": 1,
+    "id": "demo-print"
+   },
+   {
+    "title": "假的：看一页样本",
+    "do": "看一页样本",
+    "lane": "jr",
+    "next": "这是例子。",
+    "at": 1,
+    "stops": [
+     "做好",
+     "你看"
+    ],
+    "updated": "2026-12-28T09:00:00+08:00",
+    "order": 2,
+    "id": "demo-look"
+   },
+   {
+    "title": "假的：下个月的事",
+    "lane": "jan",
+    "next": "这是例子。",
+    "at": 0,
+    "stops": [
+     "开始",
+     "做完"
+    ],
+    "updated": "2026-12-28T09:00:00+08:00",
+    "order": 3,
+    "id": "demo-later"
+   },
+   {
+    "title": "假的：看一份复习卷",
+    "do": "看一份复习卷",
+    "lane": "jr",
+    "who": "等妈妈",
+    "due": "2026-12-29T14:30:00+08:00",
+    "dueText": "明天 2:30 PM 前",
+    "next": "这是例子，不用真的看。",
+    "at": 1,
+    "stops": [
+     "出好",
+     "妈妈看",
+     "改好"
+    ],
+    "updated": "2026-12-28T09:00:00+08:00",
+    "order": 4,
+    "id": "demo-mom"
+   }
+  ],
+  "day": [
+   {
+    "order": 1,
+    "time": "早上",
+    "title": "假的第一步",
+    "state": "ok",
+    "note": "例子",
+    "id": "01"
+   },
+   {
+    "order": 2,
+    "time": "晚上",
+    "title": "假的第二步",
+    "state": "no",
+    "note": "例子",
+    "id": "02"
+   }
+  ],
+  "rules": [
+   {
+    "order": 1,
+    "title": "假的规矩",
+    "text": "这里会放你定的规矩。",
+    "id": "r1"
+   }
+  ],
+  "meta": {
+   "board": {
+    "checked": "2026-12-28T00:10:00+08:00",
+    "by": "例子",
+    "id": "board"
+   }
   },
-  {
-   "id": "scan",
-   "order": 2,
-   "name": "拍照收卷",
-   "state": "ok",
-   "now": "都收好了",
-   "last": "例子",
-   "checked": "2026-12-28T00:30:00+08:00",
-   "hours": 48,
-   "need": "",
-   "fix": "这是例子。",
-   "does": "例子",
-   "stop": "例子",
-   "who": "例子"
-  },
-  {
-   "id": "papers",
-   "order": 3,
-   "name": "明天的卷",
-   "state": "watch",
-   "now": "等你印",
-   "last": "例子",
-   "checked": "2026-12-28T00:30:00+08:00",
-   "hours": 48,
-   "need": "印两份假的卷",
-   "fix": "这是例子。",
-   "does": "例子",
-   "stop": "例子",
-   "who": "例子"
-  },
-  {
-   "id": "progress",
-   "order": 4,
-   "name": "记进度",
-   "state": "ok",
-   "now": "都有记",
-   "last": "例子",
-   "checked": "2026-12-28T00:30:00+08:00",
-   "hours": 48,
-   "need": "",
-   "fix": "这是例子。",
-   "does": "例子",
-   "stop": "例子",
-   "who": "例子"
-  },
-  {
-   "id": "backup",
-   "order": 5,
-   "name": "备份",
-   "state": "ok",
-   "now": "昨晚有跑",
-   "last": "例子",
-   "checked": "2026-12-28T00:30:00+08:00",
-   "hours": 48,
-   "need": "",
-   "fix": "这是例子。",
-   "does": "例子",
-   "stop": "例子",
-   "who": "例子"
-  },
-  {
-   "id": "night",
-   "order": 6,
-   "name": "晚上的整理",
-   "state": "none",
-   "now": "没查",
-   "last": "例子",
-   "checked": "2026-12-28T00:30:00+08:00",
-   "hours": 48,
-   "need": "",
-   "fix": "这是例子。",
-   "does": "例子",
-   "stop": "例子",
-   "who": "例子"
-  },
-  {
-   "id": "checks",
-   "order": 7,
-   "name": "每天的自动检查",
-   "state": "ok",
-   "now": "有跑",
-   "last": "例子",
-   "checked": "2026-12-28T00:30:00+08:00",
-   "hours": 48,
-   "need": "",
-   "fix": "这是例子。",
-   "does": "例子",
-   "stop": "例子",
-   "who": "例子"
-  },
-  {
-   "id": "space",
-   "order": 8,
-   "name": "Google 空间",
-   "state": "none",
-   "now": "没查",
-   "last": "例子",
-   "checked": "2026-12-28T00:30:00+08:00",
-   "hours": 48,
-   "need": "",
-   "fix": "这是例子。",
-   "does": "例子",
-   "stop": "例子",
-   "who": "例子"
-  }
- ],
- "times": [
-  {
-   "id": "am",
-   "at": "08:47",
-   "part": "checks",
-   "title": "早上检查",
-   "note": "例子"
-  },
-  {
-   "id": "class",
-   "at": "14:30",
-   "title": "假的上课",
-   "note": "例子"
-  },
-  {
-   "id": "pm",
-   "at": "22:17",
-   "part": "checks",
-   "title": "晚上检查",
-   "note": "例子"
-  },
-  {
-   "id": "bk",
-   "at": "23:50",
-   "part": "backup",
-   "title": "备份",
-   "note": "例子"
-  }
- ],
- "now": [
-  {
-   "id": "demo-1",
-   "title": "假的：画图标",
-   "do": "画图标",
-   "by": "大C",
-   "on": "大C",
-   "state": "work",
-   "step": "这是例子。",
-   "updated": "2026-12-28T09:00:00+08:00"
-  },
-  {
-   "id": "demo-2",
-   "title": "假的：昨天做完的事",
-   "state": "done",
-   "updated": "2026-12-27T20:00:00+08:00"
-  }
- ],
- "items": [
-  {
-   "id": "demo-print",
-   "title": "假的：印两份卷",
-   "do": "印两份卷",
-   "lane": "jr",
-   "due": "2026-12-29T14:30:00+08:00",
-   "dueText": "明天 2:30 PM 前",
-   "next": "这是例子，不用真的印。",
-   "at": 2,
-   "stops": [
-    "出好",
-    "审过",
-    "你印",
-    "上课用"
-   ],
-   "updated": "2026-12-28T09:00:00+08:00",
-   "order": 1
-  },
-  {
-   "id": "demo-look",
-   "title": "假的：看一页样本",
-   "do": "看一页样本",
-   "lane": "jr",
-   "next": "这是例子。",
-   "at": 1,
-   "stops": [
-    "做好",
-    "你看"
-   ],
-   "updated": "2026-12-28T09:00:00+08:00",
-   "order": 2
-  },
-  {
-   "id": "demo-later",
-   "title": "假的：下个月的事",
-   "lane": "jan",
-   "next": "这是例子。",
-   "at": 0,
-   "stops": [
-    "开始",
-    "做完"
-   ],
-   "updated": "2026-12-28T09:00:00+08:00",
-   "order": 3
-  },
-  {
-   "id": "demo-mom",
-   "title": "假的：看一份复习卷",
-   "do": "看一份复习卷",
-   "lane": "jr",
-   "who": "等妈妈",
-   "see": "both",
-   "due": "2026-12-29T14:30:00+08:00",
-   "dueText": "明天 2:30 PM 前",
-   "next": "这是例子，不用真的看。",
-   "at": 1,
-   "stops": [
-    "出好",
-    "妈妈看",
-    "改好"
-   ],
-   "updated": "2026-12-28T09:00:00+08:00",
-   "order": 4
-  }
- ],
- "day": [
-  {
-   "id": "01",
-   "order": 1,
-   "time": "早上",
-   "title": "假的第一步",
-   "state": "ok",
-   "note": "例子"
-  },
-  {
-   "id": "02",
-   "order": 2,
-   "time": "晚上",
-   "title": "假的第二步",
-   "state": "no",
-   "note": "例子"
-  }
- ],
- "rules": [
-  {
-   "id": "r1",
-   "order": 1,
-   "title": "假的规矩",
-   "text": "这里会放你定的规矩。"
-  }
- ],
- "meta": {
-  "board": {
-   "checked": "2026-12-28T00:10:00+08:00",
-   "by": "例子"
-  }
+  "bad": [],
+  "badCount": 0
+ },
+ "妈妈": {
+  "who": "妈妈",
+  "system": [],
+  "times": [
+   {
+    "at": "14:30",
+    "title": "假的上课",
+    "part": "class",
+    "id": "class"
+   }
+  ],
+  "now": [],
+  "items": [
+   {
+    "title": "假的：看一份复习卷",
+    "do": "看一份复习卷",
+    "lane": "jr",
+    "who": "等妈妈",
+    "due": "2026-12-29T14:30:00+08:00",
+    "dueText": "明天 2:30 PM 前",
+    "next": "这是例子，不用真的看。",
+    "at": 1,
+    "stops": [
+     "出好",
+     "妈妈看",
+     "改好"
+    ],
+    "updated": "2026-12-28T09:00:00+08:00",
+    "order": 4,
+    "id": "demo-mom"
+   }
+  ],
+  "day": [],
+  "rules": [],
+  "meta": {},
+  "paused": false
  }
 }
