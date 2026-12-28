@@ -245,3 +245,5 @@ body[data-look="1"] .parts.a #good{display:block}.row.bd .lamp{width:30px;height
 body[data-look="2"] #good .tile{border-radius:20px;background:linear-gradient(155deg,rgba(226,255,240,.08),rgba(226,255,240,.02) 45%,rgba(226,255,240,.05));box-shadow:inset 0 0 0 1px rgba(233,255,246,.1);padding:12px 4px 8px;min-height:92px}body[data-look="2"] #good.tiles{gap:8px}
 body:is([data-look="1"],[data-look="2"]) .alarm{position:relative;background:linear-gradient(155deg,rgba(255,170,112,.26),rgba(255,150,90,.1) 50%,rgba(255,170,112,.18)),rgba(22,40,32,.62);color:#f6f5ee;box-shadow:inset 0 0 0 1.5px rgba(255,180,134,.8),inset 0 1px 0 1px rgba(255,236,222,.35),0 14px 30px -18px rgba(0,0,0,.6);backdrop-filter:blur(10px)}
 body:is([data-look="1"],[data-look="2"]) .alarm .ah svg{stroke:#ffb486}body:is([data-look="1"],[data-look="2"]) .alarm .ah b{color:#ffb486}body:is([data-look="1"],[data-look="2"]) .alarm .btn{background:#ffb486;color:#33170a}
+/* before the list is here nobody knows where the lamp is: no light in the corner */
+.load :is(#spark,.glow){visibility:hidden}
