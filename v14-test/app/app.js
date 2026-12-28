@@ -285,26 +285,21 @@ const Q = new URLSearchParams(location.search), sset = (k,v)=>{ try { v==null ? 
 const svg = (d, cls) => { const n = document.createElementNS("http://www.w3.org/2000/svg","svg"); n.setAttribute("viewBox","0 0 24 24"); n.setAttribute("aria-hidden","true"); if (cls) n.setAttribute("class",cls); d.split("|").forEach(p=>{ const e = document.createElementNS("http://www.w3.org/2000/svg","path"); e.setAttribute("d",p); n.append(e); }); return n; };
 const TICK = "M6.5 12.6l3.7 3.7 7.3-8";
 
-/* ---- the greeting ---- three ways to say the same true thing; ?g=1..3 tries one, 1 until JR picks. n = what waits, soon = a class within two hours */
-const GREET = { 1:(n,soon)=> soon ? "下一站，上课" : !n ? "到站，收工" : n===1 ? "最后一站" : "还有"+num(n)+"站",
-                2:(n,soon)=> soon ? "准备开场" : !n ? "全部通关" : n===1 ? "最后一关" : "还有"+num(n)+"关",
-                3:(n,soon)=> soon ? "快上课啦" : !n ? "收工，喝茶" : n===1 ? "剩一件，冲" : num(n)+"件，慢慢来" };
 /* what the big words count: everything with a time, and what is urgent even without one */
 const waiting = () => LIST.near.concat(LIST.rest.filter(urgent));
 const num2 = n => n===2 ? "两" : num(n);
-function greet(){ const k = Q.get("g")||sget("greet")||1, s = STOPS.find(x=>x.cls && x.h>nowH()), soon = !!s && s.h-nowH()<2; if (String(k)==="4") return true4(soon ? s : null); const g = GREET[k] || GREET[1]; return g(waiting().length, soon); }
-/* 丁, a sample (JR, 28-Dec 11:11 PM: 「打招呼好像没有很特别」): the line says the real thing. Only what the list itself knows; a few ways to say it, one a day, so that it does not change at every look. Urgent, broken and held back never come here: words() says those plainly */
-const TRUE4 = {
+/* ---- the greeting ---- it says the real thing (JR chose 2乙, 29-Dec). Only what the list itself knows; a few ways to say it, one a day, so that it does not change at every look. Urgent, broken and held back never come here: words() says those plainly */
+const TRUE = {
   soon: [t=>t+" 上课", t=>t+" 开门"],
   none: [()=>"都好了，去休息", ()=>"没有等你的事", ()=>"今天清空了"],
   noneDid: [d=>d+"，都清了", d=>d+"，去休息吧"],
   oneDid: [d=>d+"，剩一件", d=>d+"，还差一件"],
   one: [v=>v+"，就收工", v=>"只差"+v],
   more: [v=>"先"+v, v=>"从"+v+"开始"] };
-function true4(cls){ const w = waiting(), n = w.length, x = w.slice().sort((a,b)=>(Date.parse(a.due)||9e15)-(Date.parse(b.due)||9e15))[0], t = dayNo(new Date()), pick = (L,v,or) => { const F = L.map(f=>f(v)).filter(w=>[...w].length<=8); return F.length ? F[(t+n)%F.length] : or; };   // 8 characters are what a phone has room for; what does not fit is not cut, it is said another way
+function greet(){ const s = STOPS.find(x=>x.cls && x.h>nowH()), cls = s && s.h-nowH()<2 ? s : null, w = waiting(), n = w.length, x = w.slice().sort((a,b)=>(Date.parse(a.due)||9e15)-(Date.parse(b.due)||9e15))[0], t = dayNo(new Date()), pick = (L,v,or) => { const F = L.map(f=>f(v)).filter(w=>[...w].length<=8); return F.length ? F[(t+n)%F.length] : or; };   // 8 characters are what a phone has room for; what does not fit is not cut, it is said another way
   const last = LIST.done.find(y=>ok(y.updated) && dayNo(new Date(y.updated))===t && new RegExp(WHO==="Jr" ? "Jr" : "妈妈").test(y.doneBy||y.on||"")), did = last && ({print:"印好了",look:"看好了"})[last.act], v = x && verb(x);
-  if (cls && n===0) return pick(TRUE4.soon, clock(T0+cls.h*HOUR).replace(/ [AP]M/,"")); if (!n) return did ? pick(TRUE4.noneDid,did) : pick(TRUE4.none);
-  return n===1 ? (did && pick(TRUE4.oneDid,did)) || pick(TRUE4.one,v,"剩一件") : pick(TRUE4.more,v,num2(n)+"件等你"); }
+  if (cls && n===0) return pick(TRUE.soon, clock(T0+cls.h*HOUR).replace(/ [AP]M/,"")); if (!n) return did ? pick(TRUE.noneDid,did) : pick(TRUE.none);
+  return n===1 ? (did && pick(TRUE.oneDid,did)) || pick(TRUE.one,v,"剩一件") : pick(TRUE.more,v,num2(n)+"件等你"); }
 
 /* ---- the words on top ---- */
 function words(){
@@ -358,22 +353,17 @@ function lamp(state, big){ const n = el("i","lamp "+state+(big?" xl":"")); n.app
 function sysSay(){ const L = lamps(); if (!L.length) return { big:"看不到灯", sub:"灯的资料没有来。「今天」的单照样看得到。" }; const c = s => L.filter(r=>r.state===s).length, bad = c("bad"), you = c("you"), look = c("watch"), none = c("none"), t = L.map(r=>r.x.checked).filter(ok).map(Date.parse), last = t.length ? new Date(Math.max(...t)).toISOString() : "";
   const big = bad ? (bad===1 ? L.find(r=>r.state==="bad").x.name+"坏了" : num2(bad)+"样坏了") : you ? num2(you)+"样等你" : look ? num2(look)+"样要看" : none ? num2(none)+"样没查" : "全部都好";
   const rest = [c("ok") && num2(c("ok"))+"样好", !/没查/.test(big) && none && num2(none)+"样没查"].filter(Boolean).join("，"); return { big, sub: rest+(rest ? "。" : "")+(last ? (dayNo(new Date(last))===dayNo(new Date()) ? "" : short(last)+" ")+clock(last)+" 查的。" : "") }; }
-/* two samples of how a lamp and something urgent look, both of glass: 1 = what is good lies together in one quiet card, 2 = every bead has its own place. "" = as it was */
-const LOOK = () => { const l = Q.has("l") ? Q.get("l") : sget("look"); return /^[12]$/.test(l) ? l : ""; }; document.body.dataset.look = LOOK();
-const LAYOUT = () => LOOK()==="2" ? "a" : Q.get("s")||sget("layout")||"a";
 function drawSystem(){
   data.system = data.system||[]; if (WHO!=="Jr") return drawTop(); data.system.forEach(x=>x.id = String(x.id).split("/").pop());
   const L = lamps(), need = L.filter(r=>r.state!=="ok" && r.state!=="none"), good = L.filter(r=>r.state==="ok"), none = L.filter(r=>r.state==="none"), o = {bad:0,you:1,watch:2}; need.sort((a,b)=>o[a.state]-o[b.state]);
   if (window.zhiBar) window.zhiBar.badge(need.length ? need.length+" 样要看" : "", need.length);
   const to = r => r.state==="you" && r.x.go && LIST && LIST.you.some(x=>x.id===r.x.go) ? "do-"+r.x.go : "part-"+r.x.id;   // what waits for a person leads to the act itself
-  const what = r => r.state==="you" ? r.x.need : r.x.now, k = r => [LAYOUT(),r.x.id,r.x.name,r.state,what(r),to(r)];
+  const what = r => r.state==="you" ? r.x.need : r.x.now, k = r => [r.x.id,r.x.name,r.state,what(r),to(r)];
   const tile = r => [JSON.stringify(k(r)), ()=>{ const b = el("button","tile "+r.state); b.type = "button"; const w = el("span","tt"); w.append(el("span","tn",r.x.name), el("span","tw"+(r.state==="ok"?" hid":""), SAYS[r.state])); b.append(lamp(r.state), w); b.onclick = () => toSheet(to(r)); return b; }];
   const card = (r,i) => [JSON.stringify([...k(r),"card",i]), ()=>{ const b = row(what(r)||r.x.name, r.x.name+" · "+SAYS[r.state], r.state==="you"?"you":"look", ()=>toSheet(to(r)), "lead"); b.insertBefore(lamp(r.state,true), b.querySelector(".rt")); return b; }];
-  $("parts").className = "parts "+LAYOUT();
-  if (LAYOUT()==="b") { fill($("need"), []); fill($("good"), L.map(tile)); fill($("none"), []); $("goodh").hidden = $("noneh").hidden = true; }   // every part has its own place, always
-  else if (LOOK()==="1") { fill($("need"), need.map(card)); fill($("none"), none.map(tile)); $("goodh").hidden = true; $("noneh").hidden = !none.length;
-    fill($("good"), good.length ? [[JSON.stringify(good.map(r=>r.x.name)), ()=>{ const b = el("button","quiet"), t = el("span","qt"), h = el("span","qb"); b.type = "button"; h.setAttribute("aria-hidden","true"); h.append(lamp("ok")); t.append(el("span","tn",(good.length===L.length ? "全部" : num2(good.length)+"样")+"都好"), el("span","tw",good.map(r=>r.x.name).join("、"))); b.append(h, t, svg(CHEV,"chev")); b.onclick = () => toSheet("good"); return b; }]] : []); }
-  else { fill($("need"), need.map(card)); fill($("good"), good.map(tile)); fill($("none"), none.map(tile)); $("goodh").hidden = !good.length; $("noneh").hidden = !none.length; }
+  /* what is good lies together in one quiet card; what waits stands above it */
+  fill($("need"), need.map(card)); fill($("none"), none.map(tile)); $("goodh").hidden = true; $("noneh").hidden = !none.length;
+    fill($("good"), good.length ? [[JSON.stringify(good.map(r=>r.x.name)), ()=>{ const b = el("button","quiet"), t = el("span","qt"), h = el("span","qb"); b.type = "button"; h.setAttribute("aria-hidden","true"); h.append(lamp("ok")); t.append(el("span","tn",(good.length===L.length ? "全部" : num2(good.length)+"样")+"都好"), el("span","tw",good.map(r=>r.x.name).join("、"))); b.append(h, t, svg(CHEV,"chev")); b.onclick = () => toSheet("good"); return b; }]] : []);
   drawTop();
 }
 function doors(){ if (WHO!=="Jr") return fill($("doors"),[]); const left = (data.day||[]).filter(x=>x.state!=="ok").length, D = [["next","接下来",LIST.mine.length+" 件"],["done","做完",LIST.done.length+" 件"],["day","一天怎样跑",left ? left+" 步还没有" : "都做到"],["rules","规矩",(data.rules||[]).length+" 条"]];
@@ -476,13 +466,42 @@ function finish(x, what){ delete drafts[draftOf(x)];
 function show(v){ view = v; stage.classList.toggle("sys", v==="sys"); document.body.dataset.v = v; $("parts").hidden = v!=="sys"; $("today").hidden = v==="sys"; sky.hidden = v==="sys"; part = null; free = null; sel = "now"; scrollTo({top:0}); if (STOPS.length) { words(); if (v!=="sys") { marks(); size(); jump(); fit(); } } }
 
 /* ==== 审卷 inside 小知 (JR, 28-Dec 10:19 PM; a sample with a made-up paper) ====
-   Face by face: 没问题, or 有要改的 and then a press on the very place; what is wrong is one press more, words only if wanted. One button at the end sends it, with who it was.
-   The faces come from the Google program after the password, never from the public page. What is marked is kept in this window only, until it is sent. */
-const KINDS = ["问法怪","有错","太难","看不清"], drafts = {};
+   Face by face: 没问题, or a press on the very place; what is wrong is one press more, words only if wanted. One button at the end sends it, with who it was.
+   The faces come from the Google program after the password, never from the public page. What is marked is kept in this window only, until it is sent.
+   JR, 29-Dec: 「前提是确保不会 sense 不到我们按的地方」. So: a press on the paper always marks, whatever was pressed before; a slow press and a finger that shakes a little count too; the place is where the finger came down; what does not become a mark is said. */
+const KINDS = ["问法怪","有错","太难","看不清"], drafts = {}, MOST = 40, RING = 11, SHAKE = 12;   // RING = px, the half of the ring; a press inside a ring means that ring, just outside it is a new place
+let slid = 0, slidAt = -1e9; const slide = () => { slid++; slidAt = performance.now(); }; document.addEventListener("scroll", slide, {capture:true,passive:true}); if (window.visualViewport) visualViewport.addEventListener("scroll", slide, {passive:true});
+/* a press = down and up again at nearly the same place, with nothing sliding meanwhile. A finger that slides, that stops a page still sliding, or two fingers: no press */
+function onPress(pad, hit){ let d = null; const no = () => { d = null; };
+  pad.onpointerdown = e => { if (!e.isPrimary || e.button) return no(); const r = pad.getBoundingClientRect(); d = performance.now()-slidAt<80 ? null : { id:e.pointerId, x:e.clientX, y:e.clientY, n:slid, px:(e.clientX-r.left)/r.width*100, py:(e.clientY-r.top)/r.height*100 }; };
+  pad.onpointermove = e => { if (d && e.pointerId===d.id && Math.hypot(e.clientX-d.x,e.clientY-d.y)>SHAKE) no(); }; pad.onpointercancel = no; pad.oncontextmenu = e => e.preventDefault();
+  pad.onpointerup = e => { const q = d; no(); if (q && q.id===e.pointerId && q.n===slid) hit(q.px, q.py); }; }
+/* how dark the paper is, as a small grid, so that a number is put where nothing is printed */
+function inkOf(im){ try { const w = 160, h = Math.round(w*im.naturalHeight/im.naturalWidth), c = el("canvas"), x = c.getContext("2d",{willReadFrequently:true}); c.width = w; c.height = h; x.drawImage(im,0,0,w,h); const p = x.getImageData(0,0,w,h).data; return { w, h, at:(l,t,r,b)=>{ let s = 0, n = 0; for (let j=Math.max(0,Math.floor(t*h)); j<Math.min(h,Math.ceil(b*h)); j++) for (let i=Math.max(0,Math.floor(l*w)); i<Math.min(w,Math.ceil(r*w)); i++) { const k = (j*w+i)*4; s += 255-(p[k]+p[k+1]+p[k+2])/3; n++; } return n ? s/n/255 : 1; } }; } catch { return null; } }
+/* the number stands beside its ring: of the places around it the one with the least print, off the other rings and numbers, and on the paper */
+function beside(p, W, H, wide, ink, taken){ const w = wide, h = 20, X = p.x/100*W, Y = p.y/100*H, hit = (a,b) => Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])); let best = null;
+  [0,10,22].forEach((far,f)=>[[1,-1],[1,0],[1,1],[0,-1],[0,1],[-1,-1],[-1,0],[-1,1]].forEach(([i,j],o)=>{ const d = i&&j ? 7 : RING+2, cx = X+i*(d+far+w/2), cy = Y+j*(d+far+h/2), b = [cx-w/2,cy-h/2,cx+w/2,cy+h/2], out = w*h-hit(b,[0,0,W,H]);
+    const s = (ink ? ink.at(b[0]/W,b[1]/H,b[2]/W,b[3]/H) : 0)*6 + taken.reduce((n,t)=>n+hit(b,t),0)/(w*h)*8 + out/(w*h)*20 + f*.25 + o*.01; if (!best || s<best.s) best = { s, b, dx:cx-X, dy:cy-Y }; })); return best; }
 function review(x, papers, names, top, note, send){
   const dk = draftOf(x), D = drafts[dk] || (drafts[dk] = { f:{}, say:"" }), list = el("div","rvs"), main = button("可以","main",()=>go()), all = [];   // all = the faces that are really there
   const lab = el("label","n","还想讲什么？（可不填）"), ta = el("textarea"), tail = el("div","fix"); ta.id = "say"; lab.htmlFor = "say"; ta.rows = 2; ta.maxLength = 500; ta.value = D.say; ta.oninput = () => { D.say = ta.value; count(); }; tail.append(lab, ta);
   const F = k => D.f[k] || (D.f[k] = { ok:false, on:false, pins:[] }), live = k => F(k).ok ? [] : F(k).pins, pins = () => all.reduce((n,a)=>n+live(a.k).length,0); let loaded = false, lack = "";   // lack = the faces that must be there and are not
+  /* the line over the button: always there, so nothing jumps. It speaks of the last mark, and there a wrong one is moved or taken off */
+  const tool = el("div","tool"), said = el("span"); said.setAttribute("role","status"); let cur = null, moving = null, off = null;   // cur, moving = {a, p}; off = {a, p, i}, the one just taken off
+  const num = p => { let n = 0; for (const a of all) for (const q of live(a.k)) { n++; if (q===p) return n; } return 0; };   // one count through all faces, the same as in what is sent
+  function line(t, ...b){ said.textContent = t; tool.replaceChildren(said, ...b); }
+  function tell(more){ if (moving) return line("按第 "+num(moving.p)+" 处的新地方", button("不移了","z",()=>{ cur = moving; moving = null; all.forEach(a=>a.draw()); tell(); }));
+    if (off) return line("拿掉了", button("放回来","z",()=>{ const o = off; off = null; F(o.a.k).pins.splice(o.i,0,o.p); cur = o; redraw(); }));
+    if (cur && num(cur.p)) return line(more || "第 "+num(cur.p)+" 处", button("移动","z",()=>move(cur)), button("拿掉","z",()=>drop(cur)));
+    line(more || "哪里要改，就按卷子上哪里"); }
+  function redraw(more){ all.forEach(a=>a.draw()); count(); tell(more); }
+  function move(m){ moving = m; off = null; redraw(); const n = m.a.ring(m.p); if (n) n.scrollIntoView({block:"center",inline:"center"}); }
+  function drop(m){ const L = F(m.a.k).pins, i = L.indexOf(m.p); if (i<0) return; L.splice(i,1); off = { a:m.a, p:m.p, i }; cur = moving = null; redraw(); }
+  function hit(a, x, y, W, H){ const S = F(a.k), c = v => +Math.min(100,Math.max(0,v)).toFixed(2); off = null;
+    if (moving) { const m = moving, p = m.p, L = F(m.a.k).pins; moving = null; p.x = c(x); p.y = c(y); if (m.a!==a) { L.splice(L.indexOf(p),1); S.ok = false; S.on = true; S.pins.push(p); } cur = { a, p }; return redraw(); }
+    const near = live(a.k).map(p=>[Math.hypot((p.x-x)/100*W,(p.y-y)/100*H),p]).filter(q=>q[0]<=RING).sort((q,r)=>q[0]-r[0])[0]; if (near) { cur = { a, p:near[1] }; return redraw("这里已经是第 "+num(near[1])+" 处"); }
+    if (S.pins.length>=MOST) { cur = null; return redraw("一面最多 "+MOST+" 处，这一处没有记"); }
+    const p = { x:c(x), y:c(y), k:"", t:"" }; S.ok = false; S.on = true; S.pins.push(p); cur = { a, p }; redraw(); }
   function count(){ const n = pins(); main.textContent = n ? "送出 "+n+" 处要改" : D.say.trim() ? "送出要改的" : "可以"; }
   function go(){
     const miss = all.find(a=>!F(a.k).ok && !F(a.k).pins.length && !(F(a.k).on && D.say.trim())); note.hidden = true;
@@ -493,23 +512,25 @@ function review(x, papers, names, top, note, send){
     tail.append(note); if (lack && !L.length) { note.textContent = lack+"看不全，不能按可以。"; note.hidden = false; note.scrollIntoView({block:"end"}); return; }
     if (lack) L.push(lack); send(L.length ? "fix" : "ok", L.join("。"), main, all.flatMap(a=>live(a.k).map(p=>({ paper:a.p, face:a.i, x:p.x, y:p.y, kind:p.k, say:p.t.trim() }))));
   }
-  function faceBox(k, name, src){
-    const S = F(k), box = el("section","rv"), h = el("p","rh",name), pic = el("div","fc rf"), pad = el("div","pad"), im = el("img"), bar = el("div","rb"), rows = el("div","rows"), hint = el("p","m","按一下卷子上要改的地方。"), zoom = button("放大","z",()=>{ const z = pic.classList.toggle("zoom"); zoom.textContent = z ? "缩小" : "放大"; });
-    im.alt = name; im.src = src; pad.append(im); pic.append(pad); h.append(zoom);
-    const good = button("没问题","pick",()=>{ S.ok = !S.ok; S.on = false; draw(); }), bad = button("有要改的","pick",()=>{ S.on = !S.on; S.ok = false; draw(); });
-    pad.onclick = e => { if (!S.on) return; const r = pad.getBoundingClientRect(); if (S.pins.length>=20) return; S.pins.push({ x:+((e.clientX-r.left)/r.width*100).toFixed(1), y:+((e.clientY-r.top)/r.height*100).toFixed(1), k:"", t:"" }); draw(); };
-    function draw(){
-      good.setAttribute("aria-pressed", S.ok); bad.setAttribute("aria-pressed", !S.ok && (S.on||S.pins.length>0)); good.replaceChildren(...(S.ok ? [svg(TICK)] : []), "没问题"); hint.hidden = !S.on; pad.classList.toggle("aim", S.on);
-      pad.querySelectorAll(".pin").forEach(n=>n.remove()); live(k).forEach((p,i)=>{ const n = el("i","pin",i+1); n.style.left = p.x+"%"; n.style.top = p.y+"%"; pad.append(n); });
-      rows.replaceChildren(...live(k).map((p,i)=>{ const r = el("div","pr"), c = el("div","ks"), t = el("input"), del = button("拿掉","z",()=>{ S.pins.splice(i,1); draw(); }); KINDS.forEach(k=>{ const b = button(k,"chip",()=>{ p.k = p.k===k ? "" : k; draw(); }); b.setAttribute("aria-pressed", p.k===k); c.append(b); });
-        t.type = "text"; t.maxLength = 200; t.placeholder = "想讲的话（可不填）"; t.value = p.t; t.setAttribute("aria-label", name+"，第 "+(i+1)+" 处"); t.oninput = () => { p.t = t.value; }; const a = el("div","ph2"); a.append(el("i","pin in",i+1), c, del); r.append(a, t); return r; }));
-      count(); }
-    bar.append(bad, good); box.append(h, pic, hint, rows, bar); draw(); return box;
+  function faceBox(a, src){
+    const k = a.k, name = a.name, S = F(k), box = el("section","rv"), h = el("p","rh",name), pic = el("div","fc rf"), pad = el("div","pad"), im = el("img"), bar = el("div","rb"), rows = el("div","rows"), zoom = button("放大","z",()=>{ const z = pic.classList.toggle("zoom"); zoom.textContent = z ? "缩小" : "放大"; place(); }); let ink = null, rings = new Map();
+    im.alt = name; im.src = src; im.draggable = false; pad.append(im); pic.append(pad); h.append(zoom);
+    const good = button("没问题","pick",()=>{ S.ok = !S.ok; S.on = false; cur = moving = off = null; redraw(); }), bad = button("有要改的","pick",()=>{ S.on = !S.on; S.ok = false; redraw(); });
+    onPress(pad, (x,y)=>hit(a, x, y, pad.clientWidth, pad.clientHeight)); a.ring = p => rings.get(p);
+    function place(){ const W = pad.clientWidth, H = pad.clientHeight; pad.querySelectorAll(".tag").forEach(n=>n.remove()); if (!W) return; if (!ink && im.naturalWidth) ink = inkOf(im); const L = live(k), taken = L.map(p=>[p.x/100*W-RING,p.y/100*H-RING,p.x/100*W+RING,p.y/100*H+RING]);
+      L.forEach(p=>{ const n = num(p), w = n>9 ? 26 : 20, t = el("b","tag",n), q = beside(p,W,H,w,ink,taken); taken.push(q.b); t.style.cssText = `left:${p.x}%;top:${p.y}%;width:${w}px;margin:${q.dy-10}px 0 0 ${q.dx-w/2}px`; pad.append(t); }); }
+    a.draw = () => {
+      good.setAttribute("aria-pressed", S.ok); bad.setAttribute("aria-pressed", !S.ok && (S.on||S.pins.length>0)); good.replaceChildren(...(S.ok ? [svg(TICK)] : []), "没问题");
+      rings.forEach(n=>n.remove()); rings = new Map(); live(k).forEach(p=>{ const n = el("i","pin"+(moving && moving.p===p ? " mv" : cur && cur.p===p ? " cur" : "")); n.style.left = p.x+"%"; n.style.top = p.y+"%"; rings.set(p,n); pad.append(n); }); place();
+      rows.replaceChildren(...live(k).map(p=>{ const i = num(p), r = el("div","pr"), c = el("div","ks"), t = el("input"), b = el("div","ph3"), m = { a, p }; KINDS.forEach(k=>{ const b = button(k,"chip",()=>{ p.k = p.k===k ? "" : k; a.draw(); }); b.setAttribute("aria-pressed", p.k===k); c.append(b); });
+        t.type = "text"; t.maxLength = 200; t.placeholder = "想讲的话"; t.value = p.t; t.setAttribute("aria-label", "第 "+i+" 处，想讲的话，可不填"); t.oninput = () => { p.t = t.value; }; const mv = button("移动","z",()=>move(m)); mv.setAttribute("aria-pressed", !!moving && moving.p===p); b.append(t, mv, button("拿掉","z",()=>drop(m))); const h = el("div","ph2"); h.append(el("b","tag in",i), c); r.append(h, b); return r; })); };
+    if (window.ResizeObserver) new ResizeObserver(place).observe(pad); im.onload = place;
+    bar.append(bad, good); box.append(h, pic, bar, rows); a.draw(); return box;
   }
-  const wait = el("p","m","卷在来…"); list.append(wait);
-  gather(x, (j,i,u)=>{ const k = papers[j]+"/"+i, name = (papers.length>1 && names[j] ? names[j]+" " : "")+"第 "+i+" 面", a = { k, name, p:papers[j], i }; a.box = faceBox(k, name, u); all.push(a); list.insertBefore(a.box, wait); })
+  const wait = el("p","m","卷在来…"); list.append(wait); tell();
+  gather(x, (j,i,u)=>{ const k = papers[j]+"/"+i, name = (papers.length>1 && names[j] ? names[j]+" " : "")+"第 "+i+" 面", a = { k, name, p:papers[j], i }; all.push(a); a.box = faceBox(a, u); list.insertBefore(a.box, wait); })
     .then(no=>{ loaded = true; lack = no.length ? no.join("，")+"。" : ""; wait.textContent = lack && lack+"跟大C 讲一声。"; if (lack) wait.className = "err"; }, e=>{ wait.textContent = "卷没拿到："+(e.said ? e.message : "没有网")+"。"; }).then(()=>{ wait.hidden = !wait.textContent; count(); });
-  return { full:true, title:verb(x), body:[...top, el("p",null,x.step||x.next||""), list, tail, note], foot:[main] };
+  return { full:true, title:verb(x), body:[...top, el("p",null,x.step||x.next||""), list, tail, note], foot:[tool, main] };
 }
 
 /* ==== iPhone: there is no install button, it goes through 分享. A web app on the Home Screen keeps its own storage, so: first put it there, then type the password in it. ==== */
@@ -585,11 +606,11 @@ async function start(){
 }
 function lockNow(){ store.del(PIN); store.set(MARK, stamp()); leave(""); }
 /* the example is written for one day; move it to today so that it always looks alive */
-function shift(v, who){ const d = dayNo(new Date())-dayNo(new Date(v.base+"T12:00:00+08:00")), f = s => s.replace(/20\d\d-\d\d-\d\d/g, x=>new Date(Date.parse(x+"T00:00:00Z")+d*864e5).toISOString().slice(0,10)); const o = JSON.parse(f(JSON.stringify(v[who]))); o.now.forEach(x=>{ if (x.state==="work") x.updated = new Date(Date.now()-3e5).toISOString(); }); return o; }
+function shift(v, who){ const d = dayNo(new Date())-dayNo(new Date(v.base+"T12:00:00+08:00")), f = s => s.replace(/20\d\d-\d\d-\d\d/g, x=>new Date(Date.parse(x+"T00:00:00Z")+d*864e5).toISOString().slice(0,10)); const o = JSON.parse(f(JSON.stringify(v[who]))); o.now.forEach(x=>{ if (x.state==="work") x.updated = new Date(Date.now()-3e5).toISOString(); }); const late = x => { for (const k of ["checked","updated"]) if (Date.parse(x[k])>Date.now()) x[k] = new Date(Date.parse(x[k])-864e5).toISOString(); }; ["now","items","system"].forEach(g=>(o[g]||[]).forEach(late));   // looked at just after midnight: what was checked at 12:30 AM was yesterday's
+  return o; }
 /* ---- the example ---- nobody's password, nothing asked for but the made-up list. The waiting is put on, so that it looks as it will with the real one */
 let DEMO = null, demoWho = ""; const nap = n => new Promise(r=>setTimeout(r,n));
 async function demo(){
-  ["g","s","l"].forEach((k,i)=>{ if (Q.get(k)) sset(["greet","layout","look"][i],Q.get(k)); });
   DEMO = await fetch("demo.json").then(r=>r.json()).catch(()=>null); if (!DEMO) { $("msg").hidden = false; $("msg").textContent = NONET; setTimeout(()=>location.reload(), 8000); addEventListener("online", ()=>location.reload()); return; }
   window.ZHI = { data:DEMO, draw:demoTake };   // only here, with the made-up list: the tests change it, as a new line in the sheet would
   $("lock").textContent = "换人"; $("lock").onclick = () => { ["demoWho","demoUrgent","zhiBadge","zhiAlarm"].forEach(k=>sset(k,null)); location.replace("./"); }; document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && demoWho && Date.now()-gotAt>20000) demoAgain(); });
