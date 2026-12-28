@@ -439,7 +439,7 @@ async function start(){
   if (!EXEC) { const v = await fetch("demo.json").then(r=>r.json()).catch(()=>null); if (!v) { $("msg").textContent = NONET; setTimeout(()=>location.reload(), 8000); addEventListener("online", ()=>location.reload()); return; }
     $("msg").hidden = true; $("try").hidden = false; $("lock").textContent = "换一个人看"; $("lock").onclick = () => location.reload();
     $("rooms").querySelector('[data-to="progress"]').onclick = e => { e.preventDefault(); $("roomsay").textContent = "例子里先不开，免得按到真的记录。"; };
-    document.querySelectorAll("[data-try]").forEach(b=>b.onclick = () => { const who = b.dataset.try; $("try").hidden = true; take(shift(v, who)); $("fresh").textContent = "测试版，全部是假的例子。"+(who!=="Jr" ? "" : "「学生」会开真的那页，要密码。"); $("lock").hidden = false; });
+    document.querySelectorAll("[data-try]").forEach(b=>b.onclick = () => { const who = b.dataset.try; $("try").hidden = true; take(shift(v, who)); $("fresh").textContent = "测试版，全部是假的例子。「学生」会开真的那页，要密码。"; $("lock").hidden = false; });
     return; }
   addEventListener("storage", e=>{ if (e.key===null || e.key===MARK || (e.key===PIN && e.newValue!==pin)) if (pin || busy) leave(""); });
   addEventListener("online", ()=>look()); document.addEventListener("visibilitychange", ()=>look(true)); setInterval(look, EVERY); setInterval(()=>{ if (!gotAt) look(); }, 1e4);   // no list yet: try more often, for the browser does not always say that the net is back
