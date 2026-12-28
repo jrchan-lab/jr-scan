@@ -186,12 +186,18 @@
     "papers": [
      "DEMO-A"
     ],
+    "updated": "2026-12-28T09:00:00+08:00",
+    "order": 0,
+    "id": "demo-hot",
     "labels": [
      "五年级华文"
     ],
-    "updated": "2026-12-28T09:00:00+08:00",
-    "order": 0,
-    "id": "demo-hot"
+    "faces": [
+     2
+    ],
+    "vers": [
+     "v1-DEMO-A"
+    ]
    },
    {
     "title": "假的：印两份卷",
@@ -214,11 +220,19 @@
      "DEMO-A",
      "DEMO-B"
     ],
+    "id": "demo-print",
     "labels": [
      "五年级华文",
      "二年级数学"
     ],
-    "id": "demo-print"
+    "faces": [
+     2,
+     2
+    ],
+    "vers": [
+     "v1-DEMO-A",
+     "v1-DEMO-B"
+    ]
    },
    {
     "title": "假的：看一页样本",
@@ -236,10 +250,16 @@
     "papers": [
      "DEMO-B"
     ],
+    "id": "demo-look",
     "labels": [
      "二年级数学"
     ],
-    "id": "demo-look"
+    "faces": [
+     2
+    ],
+    "vers": [
+     "v1-DEMO-B"
+    ]
    },
    {
     "title": "假的：下个月的事",
@@ -274,21 +294,27 @@
     "papers": [
      "DEMO-C"
     ],
+    "id": "demo-mom",
     "labels": [
      "六年级科学"
     ],
-    "id": "demo-mom"
+    "faces": [
+     2
+    ],
+    "vers": [
+     "v1-DEMO-C"
+    ]
    },
    {
     "title": "假的：看一份文件",
     "do": "看一份文件",
     "lane": "jr",
     "next": "打开看第一段，有要改的就在那边写。",
-    "url": "outside.html",
-    "link": "文件",
     "updated": "2026-12-28T09:00:00+08:00",
     "order": 5,
-    "id": "demo-out"
+    "id": "demo-out",
+    "url": "outside.html",
+    "link": "文件"
    },
    {
     "after": "demo-mom",
@@ -302,12 +328,18 @@
     "papers": [
      "DEMO-C"
     ],
+    "updated": "2026-12-28T09:00:00+08:00",
+    "order": 4,
+    "id": "demo-next",
     "labels": [
      "六年级科学"
     ],
-    "updated": "2026-12-28T09:00:00+08:00",
-    "order": 4,
-    "id": "demo-next"
+    "faces": [
+     2
+    ],
+    "vers": [
+     "v1-DEMO-C"
+    ]
    }
   ],
   "day": [
@@ -337,6 +369,11 @@
    }
   ],
   "meta": {
+   "place-demo": {
+    "url": "outside.html",
+    "title": "文件",
+    "id": "place-demo"
+   },
    "board": {
     "checked": "2026-12-28T00:10:00+08:00",
     "by": "例子",
@@ -378,10 +415,16 @@
     "papers": [
      "DEMO-C"
     ],
+    "id": "demo-mom",
     "labels": [
      "六年级科学"
     ],
-    "id": "demo-mom"
+    "faces": [
+     2
+    ],
+    "vers": [
+     "v1-DEMO-C"
+    ]
    }
   ],
   "day": [],

@@ -151,7 +151,9 @@ h3.gh{border-top:0;color:var(--grey);font-weight:400;padding:16px 0 2px;min-heig
 #try{padding:24px 0 60px}#try p{color:var(--ink);font-size:var(--f19);padding-bottom:14px}#try button{height:52px;padding:0 24px;margin-right:12px;border-radius:18px;border:1px solid rgba(255,255,255,.35);color:var(--ink);font-size:var(--f19)}
 
 /* ==== 小知 (28-Dec evening): what stands around the line. The sizes stay 28 / 19 / 14; to fit one screen less is shown, nothing is made smaller. ==== */
-body{padding-left:var(--rail)}#app{min-height:100dvh;padding-bottom:var(--bar)}
+body{padding-left:var(--rail)}#app{min-height:var(--vh,0px);padding-bottom:var(--bar)}
+/* the height is what the window says it is, never 100vh: on JR's phone (Android, installed, 28-Dec) 100dvh was some 60 px more than what is seen, so an empty bottom could be scrolled. .fits = everything is on the screen, then nothing moves at all */
+html.fits{overflow:hidden}
 body:has(#door:not([hidden]),#try:not([hidden])) .bar4{display:none}#app:has(#door:not([hidden]),#try:not([hidden]),#msg:not([hidden])) :is(#spark,.glow,#page,.read,.sky,.back,#parts,#alarm){display:none}
 .top{flex-wrap:wrap;justify-content:flex-end;gap:4px;min-height:56px;padding-top:env(safe-area-inset-top)}
 #fresh{display:flex;align-items:center;gap:8px;min-height:44px;margin-right:auto;font-variant-numeric:tabular-nums;text-align:left}#fresh i{flex:none;width:9px;height:9px;border-radius:50%;background:#f3d66e;box-shadow:0 0 7px 1px rgba(243,214,110,.5)}#fresh.late i{background:none;box-shadow:inset 0 0 0 1.5px var(--look)}#fresh.late{color:var(--look)}
@@ -169,7 +171,7 @@ body:has(#door:not([hidden]),#try:not([hidden])) .bar4{display:none}#app:has(#do
 .none{padding:16px 0;color:var(--grey)}#side{display:none}
 /* the lamp: lit = checked and good. Every other state has its own shape and its word beside it */
 .lamp{position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%}.lamp svg{width:22px;height:22px;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.lamp.ok{background:radial-gradient(circle at 40% 32%,#fffbe6,#fbe69a 48%,#eec552 82%,#d9aa3a);box-shadow:0 0 0 3px rgba(243,214,110,.13),0 0 18px 5px rgba(243,214,110,.36)}.lamp.ok svg{stroke:#4a3608}
+.lamp.ok{background:radial-gradient(circle at 40% 32%,#fffbe6,#fbe69a 48%,#eec552 82%,#d9aa3a);box-shadow:0 0 0 3px rgba(243,214,110,.13),0 0 14px 3px rgba(243,214,110,.34)}.lamp.ok svg{stroke:#4a3608}
 .lamp.you{box-shadow:inset 0 0 0 2px var(--you)}.lamp.you svg{stroke:var(--you);stroke-width:2.2}
 .lamp.watch{box-shadow:inset 0 0 0 2px var(--look)}.lamp.watch svg{stroke:var(--look)}
 .lamp.bad{background:var(--look)}.lamp.bad svg{stroke:#2a140a}
@@ -192,7 +194,7 @@ body:has(#door:not([hidden]),#try:not([hidden])) .bar4{display:none}#app:has(#do
 #sheet.full{height:calc(100dvh - 20px);max-height:none}#sheet[open]{display:flex;flex-direction:column}#sheet::backdrop{background:rgba(6,14,12,.6)}
 @media (prefers-reduced-motion:no-preference){#sheet[open]{animation:up .24s cubic-bezier(.2,.85,.3,1)}#sheet[open]::backdrop{animation:dim .24s linear}@keyframes up{from{transform:translateY(60px);opacity:.2}}@keyframes dim{from{opacity:0}}}
 .sh1{display:flex;align-items:center;gap:8px;padding:12px 12px 4px 22px}#st{flex:1;font:700 var(--f22)/1.35 var(--sans);color:var(--ink);outline:0}#sx{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center}#sx svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
-#sb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 22px calc(22px + env(safe-area-inset-bottom))}#sb>*+*{margin-top:12px}#sf{flex:none;display:flex;gap:12px;padding:12px 22px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#1b332b}
+#sb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 22px calc(22px + env(safe-area-inset-bottom))}#sb>*+*{margin-top:12px}/* room for the light above and beside a lamp: a part that scrolls cuts off what stands out */#sb:has(>.ph){margin-top:-26px;padding-top:30px}#sf{flex:none;display:flex;gap:12px;padding:12px 22px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#1b332b}
 .btn{flex:1;min-height:54px;padding:0 18px;border-radius:18px;font-size:var(--f19);font-weight:700;text-align:center}.btn.main{flex:1.7;background:var(--you);color:#16281f}.btn.side{color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);font-weight:400}.btn:disabled{opacity:.55}.btn:active{filter:brightness(.88)}
 .err{color:var(--look)}.sh{font-size:var(--f14);color:var(--grey);padding-top:6px}.ls li{padding:9px 0;border-top:1px solid var(--line)}.ls li:first-child{border-top:0}.ls .n{display:block;font-size:var(--f17)}.ls .m,.ls+.sh{display:block;margin-top:1px}.rule .n{font-size:var(--f17)}.rowsin .row:first-of-type{border-top:0}.ph{display:flex;align-items:center;gap:14px;padding:4px 0}
 .paper figcaption{color:var(--ink);font-size:var(--f17);padding-bottom:8px}.paper{margin:0}.faces{display:grid;gap:12px}.fc{display:block;width:100%;overflow:hidden;border-radius:8px;background:#fff;cursor:zoom-in}.fc img{display:block;width:100%;height:auto;aspect-ratio:1/1.414}.fc.zoom{overflow-x:auto;cursor:zoom-out}.fc.zoom img{width:190%}
