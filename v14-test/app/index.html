@@ -3,41 +3,49 @@
 <head>
 <meta charset="utf-8">
 <title>小知</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#0f1f20">
+<meta name="theme-color" content="#16281f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小知">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/round-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/full-192.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="bar.css"><link rel="stylesheet" href="style.css">
 </head>
-<body class="wake">
+<body>
 <main id="app">
   <div class="air" aria-hidden="true"><canvas class="glow"></canvas><canvas class="glow"></canvas></div><i id="spark" aria-hidden="true"></i>
   <section class="stage p-stops turn" id="stage">
     <canvas aria-hidden="true"></canvas>
-    <header class="top"><h1 class="hid">补习中心总览</h1><div class="tabs" id="tabs" data-on="day" role="group" aria-label="看哪里"><i class="glass"></i><i class="thumb"></i><button type="button" data-view="day" aria-pressed="true">今天</button><button type="button" data-view="sys" aria-pressed="false">系统<b id="bad"></b></button></div><time id="date"></time></header>
-    <p class="msg" id="msg" role="status">加载中…</p>
+    <header class="top"><h1 class="hid">小知</h1><button type="button" id="fresh" hidden></button><time id="date"></time><button type="button" id="lock" hidden>锁上</button></header>
+    <p class="msg" id="msg" role="status" hidden></p>
     <form id="door" hidden><label for="pin">密码，跟记进度一样</label><div><input id="pin" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button>进去</button></div></form>
-    <div id="try" hidden><p>全部是假的例子，不用密码。</p><button type="button" data-try="Jr">看你的</button><button type="button" data-try="妈妈">看妈妈的</button></div>
-    <div class="read" id="read" aria-live="polite"></div>
+    <div id="try" hidden><p>全部是假的例子，不用密码。</p><button type="button" data-try="Jr">看你的</button><button type="button" data-try="妈妈">看妈妈的</button><button type="button" data-try="Jr" data-hot="1">看有紧急的事</button><button type="button" id="fresh0" hidden>重新开始</button></div>
+    <div class="read" id="read"><i class="gx"></i><i class="gx"></i><i class="gx"></i></div>
+    <div id="alarm" hidden></div>
     <div class="sky" id="sky" hidden><input type="range" id="dial" min="0" step="1" aria-label="今天到明天，左右移动那盏灯"><i class="grip" id="grip"></i></div>
     <button type="button" class="back" id="back">回到现在</button>
-    <div class="parts" id="parts" hidden></div>
+    <div class="parts" id="parts" hidden><div id="need"></div><h2 class="lab" id="goodh">好的</h2><div class="tiles" id="good"></div><h2 class="lab" id="noneh">没查，所以不知道好不好</h2><div class="tiles" id="none"></div></div>
   </section>
-  <div class="page">
+  <div class="page" id="page">
     <p class="warn" id="warn" hidden></p>
     <p class="warn" id="badrows" hidden></p>
-    <div id="today"><div id="wait"></div><div id="rooms" hidden><a href="../progress.html" data-to="progress"><i class="glass"></i><span>记进度</span></a><a href="../student.html" data-to="student"><i class="glass"></i><span>学生</span></a><p id="roomsay" role="status"></p></div><div id="rest"></div><div id="doing"></div></div>
-    <div id="system" hidden></div>
-    <p class="foot"><span id="fresh"></span><button type="button" id="lock" hidden>锁上</button></p>
+    <div id="today"><div id="wait"><i class="gx"></i><i class="gx"></i></div><div id="rest"></div><div id="side"></div></div>
+    <div id="doors"></div>
   </div>
 </main>
+<dialog id="sheet" aria-labelledby="st"><div class="sh1"><h2 id="st" tabindex="-1"></h2><button type="button" id="sx" aria-label="关"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div id="sb"></div><div id="sf" hidden></div><div id="yes" role="status" hidden></div></dialog>
+<div id="toast" role="status" hidden></div>
 <script src="config.js"></script>
+<script src="bar.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

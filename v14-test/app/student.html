@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-here="student">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14231d">
+<title>学生</title>
+<!-- A SAMPLE of the pupil's card for normal classes (JR, 28-Dec 9:48 PM), made-up pupils only: fake-class.js answers, nothing leaves the page. The real card is ../scanner/progress/Student.html and is not changed.
+     New against the real one: the blank paper is shown beside its name; 建议再练 = three short lines, said once that nobody has checked them; today's classes first, then everybody by year; the holiday class is an earlier time, folded. -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet"><link rel="stylesheet" href="bar.css">
+<style>
+  :root { color-scheme:dark; --bg:#14231d; --card:#1b2f27; --ink:#f0efe6; --mute:#b9c2b3; --line:#2c4438; --accink:#f3d25a; --no:#233a30; --okink:#7fd3a0; --head:"Noto Serif SC","Songti SC",serif; }
+  * { box-sizing:border-box; min-width:0; } [hidden] { display:none !important; }
+  body { margin:0; padding-left:var(--rail); background:var(--bg); color:var(--ink); font:var(--f17)/1.5 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif; }
+  button { font:inherit; color:inherit; cursor:pointer; background:none; border:0; padding:0; text-align:start; touch-action:manipulation; -webkit-tap-highlight-color:transparent; } button:active { opacity:.75; } :focus-visible { outline:3px solid var(--accink); outline-offset:2px; }
+  .wrap { max-width:460px; margin:0 auto; padding:calc(10px + env(safe-area-inset-top)) 14px calc(var(--bar) + 20px); }
+  h1, h2, h3, h4, p { margin:0; } h1, h2, h3 { font-family:var(--head); font-weight:600; line-height:1.3; } h1 { font-size:var(--f22); flex:1; } h2 { font-size:var(--f17); } h3 { font-size:var(--f17); margin-bottom:6px; }
+  .sub { color:var(--mute); font-size:var(--f14); } .top { display:flex; align-items:center; gap:6px; min-height:48px; } #back { flex:none; min-width:44px; min-height:48px; margin-left:-8px; display:grid; place-items:center; } #back svg { width:26px; height:26px; fill:none; stroke:var(--ink); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .now { background:var(--card); border-radius:18px; padding:12px 16px 6px; margin-top:10px; } .now .h { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .who { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:52px; border-top:1px solid var(--line); padding:6px 0; } .who b { font-size:var(--f17); font-weight:400; } .who span { font-size:var(--f14); color:var(--mute); text-align:end; } .who .ok { color:var(--okink); }
+  .lab { font-size:var(--f14); color:var(--mute); margin:22px 2px 2px; font-family:inherit; font-weight:400; } .yr { display:flex; align-items:baseline; gap:12px; border-top:1px solid var(--line); padding:4px 2px; } .yr h2 { flex:none; width:4.2em; font-size:var(--f16); } .yr div { display:flex; flex-wrap:wrap; gap:0 18px; } .yr button { min-height:46px; font-size:var(--f17); text-decoration:underline; text-decoration-color:rgba(240,239,230,.28); text-underline-offset:6px; }
+  .c { background:var(--card); border-radius:18px; padding:14px 16px; margin-top:12px; }
+  .pp { display:flex; align-items:center; gap:14px; width:100%; padding:10px 0; border-top:1px solid var(--line); } .pp:first-of-type { border-top:0; } .pic { position:relative; flex:none; width:84px; height:112px; border-radius:6px; overflow:hidden; background:#fff; } .pic img { display:block; width:100%; } .pic i { position:absolute; right:4px; bottom:4px; width:26px; height:26px; border-radius:50%; background:#14231d; display:grid; place-items:center; } .pic svg { width:15px; height:15px; fill:none; stroke:#f0efe6; stroke-width:2.2; stroke-linecap:round; }
+  .pt { flex:1; } .pt b { display:block; font-size:var(--f17); font-weight:400; line-height:1.35; } .st { display:block; margin-top:3px; font-size:var(--f16); } .st.ok { color:var(--okink); } .st.go { color:var(--accink); } .st.mute { color:var(--mute); } .pt small { display:block; font-size:var(--f14); color:var(--mute); }
+  .barx { display:block; height:7px; border-radius:4px; background:var(--line); overflow:hidden; margin-top:7px; } .barx i { display:block; height:100%; background:var(--accink); }
+  .wk { display:grid; grid-template-columns:3em 1fr; gap:10px; padding:7px 0; font-size:var(--f17); line-height:1.4; } .wk span { color:var(--mute); } .more { display:block; min-height:44px; color:var(--accink); font-size:var(--f16); } .ln { display:flex; justify-content:space-between; gap:12px; padding:6px 0; font-size:var(--f16); } .ln span:last-child { color:var(--mute); }
+  dialog { border:0; padding:0; background:#1b2f27; color:var(--ink); width:100%; max-width:560px; height:calc(100dvh - 20px); max-height:none; margin:auto auto 0; border-radius:22px 22px 0 0; } dialog[open] { display:flex; flex-direction:column; } dialog::backdrop { background:rgba(0,0,0,.65); } .dh { display:flex; align-items:center; padding:10px 10px 4px 20px; } .dh h3 { flex:1; margin:0; } .dh button { width:48px; height:48px; display:grid; place-items:center; } .dh svg { width:24px; height:24px; fill:none; stroke:var(--ink); stroke-width:2; stroke-linecap:round; } #pages { flex:1; overflow-y:auto; overscroll-behavior:contain; padding:6px 16px 24px; } #pages button { display:block; width:100%; margin-bottom:12px; border-radius:8px; overflow:hidden; background:#fff; cursor:zoom-in; } #pages img { display:block; width:100%; } #pages .zoom { overflow-x:auto; cursor:zoom-out; } #pages .zoom img { width:190%; max-width:none; }
+  .test { text-align:center; margin-top:22px; }
+  @media (min-width:860px) { .wrap { max-width:1080px; padding-top:18px; } .grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:0 22px; align-items:start; } #now { display:grid; grid-template-columns:1fr 1fr; gap:0 22px; align-items:start; } dialog { margin:auto; height:90dvh; border-radius:22px; } .pic { width:108px; height:144px; } #all { max-width:760px; } }
+</style>
+</head>
+<body><script src="bar.js"></script><script src="fake-class.js"></script>
+<div class="wrap" id="wrap"><p class="sub" id="wait">在拿资料…</p></div>
+<dialog id="dlg" aria-labelledby="dt"><div class="dh"><h3 id="dt"></h3><button type="button" id="dx" aria-label="关"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div id="pages"></div></dialog>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, D = null, open = {}, WD = '日一二三四五六', Y = 0, was = '';
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function dm(d) { var a = d.split('-'); return +a[2] + '/' + +a[1]; } function when(d) { var n = Math.round((Date.parse(D.today) - Date.parse(d)) / 864e5); return n === 0 ? '今天' : n === 1 ? '昨天' : dm(d); }
+  function cls(id) { return D.classes.filter(function (c) { return c.id === id; })[0]; }
+  /* every line about one pupil, the newest first; one paper = its last word */
+  function recs(c, n) { var by = {}, days = []; Object.keys(D.state).sort().forEach(function (d) { var s = D.state[d][c + '|' + n]; if (!s) return; var ids = Object.keys(s.papers); if (!ids.length && !s.absent) return; days.unshift({ d: d, absent: s.absent, n: ids.length }); ids.forEach(function (id) { by[id] = { id: id, d: d, r: s.papers[id] }; }); }); return { days: days, papers: Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.d < b.d ? 1 : -1; }) }; }
+  function say(r) { return r.status === '做完' ? ['ok', '✓ 做完'] : r.status === '没做' ? ['mute', '没做'] : ['go', '做到第 ' + (+r.face || 0) + ' 面，共 ' + (+r.faces || 0) + ' 面']; }
+  function last(c, n) { var x = recs(c, n), d = x.days[0]; if (!d) return '<span>还没有记</span>'; if (d.absent) return '<span>' + when(d.d) + ' 没来</span>'; var p = x.papers.filter(function (q) { return q.d === d.d; })[0], s = say(p.r); return '<span class="' + s[0] + '">' + when(d.d) + ' ' + (p.r.status === '做到' ? '第 ' + (+p.r.face || 0) + ' 面' : s[1]) + '</span>'; }
+  var link = function (c, n) { return '#p/' + c + '/' + encodeURIComponent(n); };
+  function list() {
+    var T = D.classes.filter(function (c) { return D.on.indexOf(c.id) >= 0; });
+    return '<div class="top"><h1>学生</h1><span class="sub">正常班 · 星期' + WD[new Date(D.today + 'T00:00:00Z').getUTCDay()] + '</span></div>' +
+      '<div id="now">' + T.map(function (c) { return '<section class="now"><div class="h"><h2>' + esc(c.name) + '</h2><span class="sub">今天 ' + esc(c.time) + '</span></div>' + c.students.map(function (n) { return '<button type="button" class="who" data-go="' + esc(link(c.id, n)) + '"><b>' + esc(n) + '</b>' + last(c.id, n) + '</button>'; }).join('') + '</section>'; }).join('') + '</div>' + (T.length ? '' : '<p class="sub">今天没有课。</p>') +
+      '<h2 class="lab">全部学生</h2><div id="all">' + D.classes.map(function (c) { return '<div class="yr"><h2>' + esc(c.name) + '</h2><div>' + c.students.map(function (n) { return '<button type="button" data-go="' + esc(link(c.id, n)) + '">' + esc(n) + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div><p class="sub test">样本：学生、卷、上课时间全部是假的。</p>';
+  }
+  var ZOOM = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20M10.5 8v5M8 10.5h5"/></svg></i>';
+  function paper(x) { var s = say(x.r), f = +x.r.faces || 0; return '<button type="button" class="pp" data-pic="' + esc(x.id) + '" data-n="' + f + '" data-t="' + esc(x.r.paper) + '"><span class="pic"><img alt="" src="' + FAKE.face(x.id, 1) + '">' + ZOOM + '</span><span class="pt"><b>' + esc(x.r.paper) + '</b><span class="st ' + s[0] + '">' + s[1] + '</span>' + (x.r.status === '做到' && f ? '<span class="barx" aria-hidden="true"><i style="width:' + Math.round(x.r.face / f * 100) + '%"></i></span>' : '') + '<small>' + when(x.d) + '记的 · 按一下看卷</small></span></button>'; }
+  /* three lines at most, one for a subject; the newest first */
+  function weak(n) {
+    var W = D.weak[n], h = '<section class="c"><h3>建议再练</h3>'; if (!W) return h + '<p class="sub">还没有改过的卷，所以不知道。</p></section>'; if (!W.items.length) return h + '<p class="sub">改过的卷里没有要列的。</p></section>';
+    var L = W.items.slice().sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; }), row = function (A) { var S = []; A.forEach(function (w) { var g = S.filter(function (x) { return x.s === w.sub; })[0]; if (!g) S.push(g = { s: w.sub, k: [] }); g.k.push(w.skill); }); return S.map(function (g) { return '<div class="wk"><span>' + esc(g.s) + '</span><b style="font-weight:400">' + g.k.map(esc).join('、') + '</b></div>'; }).join(''); };
+    var rest = L.slice(3), o = open.weak; return h + '<p class="sub">电脑看的，还没有人核对。</p>' + row(o ? L : L.slice(0, 3)) + (rest.length ? '<button type="button" class="more" data-open="weak" aria-expanded="' + !!o + '">' + (o ? '收起来' : '另外 ' + rest.length + ' 样') + '</button>' : '') + '</section>';
+  }
+  function one(cid, n) {
+    var c = cls(cid), x = recs(cid, n), P = x.papers, o = open.all, d = c.days.map(function (k) { return WD[k]; }).join('、');
+    return '<div class="top"><button type="button" id="back" aria-label="回名单"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + esc(n) + '</h1></div><p class="sub">' + esc(c.name) + ' · 星期' + d + ' ' + esc(c.time) + '</p><div class="grid"><div>' +
+      '<section class="c"><h3>做到哪里</h3>' + (P.length ? (o ? P : P.slice(0, 2)).map(paper).join('') + (P.length > 2 ? '<button type="button" class="more" data-open="all" aria-expanded="' + !!o + '">' + (o ? '收起来' : '另外 ' + (P.length - 2) + ' 份') + '</button>' : '') : '<p class="sub">还没有记过。</p>') + '</section></div><div>' + weak(n) +
+      '<section class="c"><h3>每一堂</h3>' + (x.days.length ? x.days.map(function (y) { return '<div class="ln"><span>' + when(y.d) + '</span><span>' + (y.absent ? '没来' : '记了 ' + y.n + ' 份') + '</span></div>'; }).join('') : '<p class="sub">还没有记过。</p>') +
+      '<button type="button" class="more" data-open="old" aria-expanded="' + !!open.old + '">' + (open.old ? '收起来' : '以前的假期班') + '</button>' + (open.old ? '<p class="sub">假期班（12 月）的记录会放在这里，跟正常班分开。</p>' : '') + '</section></div></div><p class="sub test">样本：全部是假的。</p>';
+  }
+  function draw() {
+    if (!D) return; var h = location.hash.slice(1).split('/'), n = h[0] === 'p' ? decodeURIComponent(h[2] || '') : '', c = n && cls(h[1]), ok = c && c.students.indexOf(n) >= 0, key = ok ? location.hash : ''; if (key !== was) { open = {}; if (ok && !was) Y = scrollY; }
+    $('wrap').innerHTML = ok ? one(h[1], n) : list(); if (key !== was) { scrollTo(0, ok ? 0 : Y); was = key; }
+  }
+  /* the paper itself, blank; Back closes it */
+  function show(b) { $('dt').textContent = b.getAttribute('data-t'); var id = b.getAttribute('data-pic'), N = +b.getAttribute('data-n') || 1, H = ''; for (var i = 1; i <= N; i++) { var u = FAKE.face(id, i); if (u) H += '<button type="button" aria-label="第 ' + i + ' 面，按一下放大或缩小"><img alt="第 ' + i + ' 面" src="' + u + '"></button>'; } $('pages').innerHTML = H || '<p class="sub">这份卷还没有图。</p>'; history.pushState({ see: 1 }, ''); $('dlg').showModal(); $('pages').scrollTop = 0; }
+  function shut() { if (history.state && history.state.see) history.back(); else if ($('dlg').open) $('dlg').close(); }
+  addEventListener('popstate', function () { if ($('dlg').open) $('dlg').close(); }); $('dlg').addEventListener('cancel', function (e) { e.preventDefault(); shut(); }); $('dlg').addEventListener('click', function (e) { if (e.target === $('dlg')) shut(); }); $('dx').onclick = shut; $('dlg').addEventListener('close', function () { if (history.state && history.state.see) history.back(); });
+  document.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.parentNode === $('pages')) { b.classList.toggle('zoom'); return; } if (b.hasAttribute('data-pic')) show(b); else if (b.hasAttribute('data-go')) location.hash = b.getAttribute('data-go'); else if (b.hasAttribute('data-open')) { var k = b.getAttribute('data-open'); open[k] = !open[k]; draw(); } else if (b.id === 'back') { if (!direct) history.back(); else location.replace('#'); } });
+  var direct = /^#p\//.test(location.hash); addEventListener('hashchange', function () { if (!/^#p\//.test(location.hash)) direct = false; draw(); });
+  FAKE('sample').then(function (v) { D = v; draw(); });
+})();
+</script></body></html>

@@ -1,0 +1,15 @@
+/* The way around: four places, always on the screen. Phone = along the bottom; 860 px and wider = down the left side. Same file on every page of 小知. */
+html{background:#12241f}
+/* the sizes of words, the same on every page: they follow the text size set on the phone (rem, with <meta name="text-scale">) and grow a little with the width; the smallest is never under 14 at the ordinary setting */
+:root{--f14:clamp(0.8750rem,0.5425rem + 1.364vw,0.9800rem);--f15:clamp(0.9375rem,0.5813rem + 1.462vw,1.0500rem);--f16:clamp(1.0000rem,0.6200rem + 1.559vw,1.1200rem);--f17:clamp(1.0625rem,0.6587rem + 1.656vw,1.1900rem);--f19:clamp(1.1875rem,0.7362rem + 1.851vw,1.3300rem);--f22:clamp(1.3750rem,0.8525rem + 2.144vw,1.5400rem);--f26:clamp(1.6250rem,1.0075rem + 2.533vw,1.8200rem);--f28:clamp(1.7500rem,1.0850rem + 2.728vw,1.9600rem)}
+:root{--bar:calc(3.3rem + 10px + env(safe-area-inset-bottom));--rail:0px}
+.bar4{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;height:var(--bar);padding-bottom:env(safe-area-inset-bottom);background:#12241f;border-top:1px solid rgba(240,239,230,.14);font:400 var(--f14)/1.2 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+.bar4 a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#c2cdc1;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.bar4 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bar4 a[aria-current]{color:#ffe07a}.bar4 a[aria-current]::before{content:"";position:absolute;top:-1px;width:36px;height:2px;border-radius:1px;background:#ffe07a}
+.bar4 a:active{opacity:.7}.bar4 a:focus-visible{outline:2px solid #ffe07a;outline-offset:-4px;border-radius:12px}
+.bar4 b.hot{background:#ffd9bd;color:#8e2b06;font-weight:700}.bar4 b{position:absolute;top:6px;left:calc(50% + 8px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ffe07a;color:#16281f;font-size:12px;line-height:17px;text-align:center}
+@media (min-width:860px){:root{--bar:0px;--rail:92px}
+ .bar4{top:0;right:auto;bottom:0;width:var(--rail);height:auto;flex-direction:column;justify-content:flex-start;gap:6px;padding:84px 0 0;border:0;border-right:1px solid rgba(240,239,230,.14)}
+ .bar4 a{flex:none;height:72px}.bar4 a:hover{color:#f6f5ee}.bar4 a[aria-current]:hover{color:#ffe07a}.bar4 a[aria-current]::before{top:18px;left:-1px;width:2px;height:36px}}
+@media print{.bar4{display:none}}
