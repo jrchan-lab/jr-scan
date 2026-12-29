@@ -156,7 +156,7 @@
     var act = function (a, t, cls) { return '<button type="button" class="' + (cls || 'b-act') + '" data-a="' + a + '">' + t + '</button>'; }, slot = function (t, cls) { return '<span class="' + (cls || 'b-act') + ' slot" aria-hidden="true">' + t + '</span>'; };
     var tag = busy[key] ? ['mute', '保存中…'] : f ? ['bad', '没保存到'] : v.adding ? ['wait', '已记 ' + v.ids.length + ' 份'] : !r ? ['wait', '● 还没记'] : r.status === '做完' || r.status === '做到' ? ['ok', TICK('') + '<span>' + said(r) + '</span>'] : ['mute', r.status];
     var last = p ? lastTime(v.k, p.id).replace(/^\S+ /, '') : '';
-    var line = f && !busy[key] ? (f.job.undo ? '撤回' : f.job.recs[0].status === '清掉' ? '清掉' : '「' + said(f.job.recs[0]) + '」') + '没保存到 · ' + (f.old ? '密码换过了 · 再存一次' : f.said ? '看下面那句' : '没有网络') : !p ? '只能按「没来」' : [v.adding ? '要记' : '', p.faces ? p.faces + ' 面' : '', last ? '上次' + last : ''].filter(Boolean).join(' · ');
+    var line = f && !busy[key] ? (f.job.undo ? '撤回' : f.job.recs[0].status === '清掉' ? '清掉' : '「' + said(f.job.recs[0]) + '」') + '没保存到 · ' + (f.old ? '密码换了' : f.said ? '看下面那句' : '没有网络') : !p ? '只能按「没来」' : [v.adding ? '要记' : '', p.faces ? p.faces + ' 面' : '', last ? '上次' + last : ''].filter(Boolean).join(' · ');
     var side = !p ? slot('换卷') : !r ? act('换卷', '换卷') : r.status === '没来' || v.P.concat(v.ids).filter(function (x) { return (x.id || x) !== p.id; }).length === 0 ? slot('再记一份') : act('再记', '再记一份');
     var four = ['做完', '第几面', '没做', '没来'].map(function (a, i) {
       var on = !!r && (r.status === '做到' ? '第几面' : r.status) === a;
