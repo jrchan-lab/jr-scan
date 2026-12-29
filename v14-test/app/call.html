@@ -10,7 +10,7 @@
 <!-- 紧急电话 (JR, 29-Dec 3:11 PM: in the app, in step on both phones). Made-up pupils and numbers: fake-class.js answers.
      What is on this phone is drawn first, at once, then the program is asked; no net = the kept ones stay, with the hour they are from. The two numbers stand open in the list, so nothing has to be opened before calling.
      The rules for the real one (where the numbers lie, who can read them, how many tries at the password) are in README「紧急电话」 and ../scanner/progress/Phones.gs. -->
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet"><link rel="stylesheet" href="bar.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet"><link rel="stylesheet" href="bar.css"><link rel="icon" href="icons/tab2.svg" type="image/svg+xml" sizes="any"><link rel="icon" href="icons/round2-32.png" type="image/png" sizes="32x32"><link rel="icon" href="icons/round2-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" sizes="180x180" href="icons/full2-180.png">
 <style>
   :root { color-scheme:dark; --ink:#f6f5ee; --mute:#c2cdc1; --line:rgba(240,239,230,.14); --edge:rgba(255,255,255,.3); --you:#ffe07a; --on:#16281f; --look:#ffb486; }
   * { box-sizing:border-box; min-width:0; } [hidden] { display:none !important; }
@@ -30,7 +30,10 @@
   input { width:100%; min-height:52px; padding:8px 16px; border-radius:16px; border:1px solid rgba(255,255,255,.4); background:#12261f; color:var(--ink); font:max(16px,var(--f19)) "Noto Sans SC",sans-serif; font-variant-numeric:tabular-nums; letter-spacing:.04em; } .say { color:var(--mute); font-size:var(--f16); min-height:1.5em; padding-top:4px; } .err { color:var(--look); padding:6px 0; }
   .save { width:100%; min-height:54px; margin-top:8px; border-radius:18px; background:var(--you); color:var(--on); font-weight:700; font-size:var(--f19); } .save:disabled { opacity:.55; }
   #toast { position:fixed; left:16px; right:16px; bottom:calc(var(--bar) + 10px); z-index:16; max-width:428px; margin:0 auto; display:flex; align-items:center; min-height:52px; padding:10px 20px; border-radius:18px; background:#e9efe2; color:var(--on); font-size:var(--f16); box-shadow:0 10px 30px rgba(0,0,0,.4); }
-  @media (min-width:860px) { .wrap { max-width:860px; padding-top:18px; } #toast { left:var(--rail); } #list { grid-template-columns:1fr 1fr; align-items:start; } }
+  @media (min-width:620px) and (max-width:859px) { .wrap { max-width:680px; } }
+  @media (min-width:860px) { .wrap { max-width:var(--wide); padding:12px 0 24px; } #toast { left:var(--rail); } .cls { grid-template-columns:repeat(auto-fit,minmax(7rem,1fr)); } #list { grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); align-items:start; } .p { container-type:inline-size; } }
+  /* on a computer the numbers of one pupil stand side by side: more pupils are seen at once */
+  @container (min-width:520px) { .ns { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; } }
 </style>
 </head>
 <body class="air4"><script src="bar.js"></script><script src="fake-class.js"></script>
@@ -55,7 +58,7 @@
     var c = D.classes.filter(function (x) { return x.id === cid; })[0] || D.classes[0]; cid = c.id;
     $('wrap').innerHTML = '<div class="top"><h1>紧急电话</h1></div><div class="sos"><p>有危险样子，先叫救护车</p>' + S999 + '</div>' +
       '<div class="cls" style="--n:' + (D.classes.length < 5 ? D.classes.length : 3) + '">' + D.classes.map(function (x) { return '<button type="button" data-c="' + esc(x.id) + '" aria-pressed="' + (x.id === cid) + '">' + esc(x.name) + '</button>'; }).join('') + '</div><div id="list">' +
-      c.students.map(function (n) { var t = D.tel[c.id + '|' + n], N = t ? t.nums : []; return '<section class="p"><div class="h"><b>' + esc(n) + '</b><button type="button" data-e="' + esc(n) + '" aria-label="' + (N.length ? '改' : '加') + esc(n) + '的号码">' + (N.length ? '改' : '加') + '</button></div>' + N.map(function (x) { return call(x.num, x.who, n); }).join('') + (N.length < 2 ? '<p class="none">' + (N.length ? '还缺一个号码' : '还没有号码，用印的卡') + '</p>' : '') + '</section>'; }).join('') + '</div>' +
+      c.students.map(function (n) { var t = D.tel[c.id + '|' + n], N = t ? t.nums : []; return '<section class="p"><div class="h"><b>' + esc(n) + '</b><button type="button" data-e="' + esc(n) + '" aria-label="' + (N.length ? '改' : '加') + esc(n) + '的号码">' + (N.length ? '改' : '加') + '</button></div>' + (N.length ? '<div class="ns">' + N.map(function (x) { return call(x.num, x.who, n); }).join('') + '</div>' : '') + (N.length < 2 ? '<p class="none">' + (N.length ? '还缺一个号码' : '还没有号码，用印的卡') + '</p>' : '') + '</section>'; }).join('') + '</div>' +
       '<p class="foot' + (live ? '' : ' old') + '">' + (live ? when(at) + ' 更新。没有网也看得到。' : '没连上网，这是 ' + when(at) + ' 的，照样可以打。') + '</p><p class="foot">学生和号码全部是假的。</p>';
   }
   function toast(t) { var b = $('toast'); clearTimeout(tt); b.textContent = t; b.hidden = false; tt = setTimeout(function () { b.hidden = true; }, 5000); }

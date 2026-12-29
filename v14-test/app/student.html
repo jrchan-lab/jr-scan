@@ -9,7 +9,7 @@
 <title>学生</title>
 <!-- A SAMPLE of the pupil's card for normal classes (JR, 28-Dec 9:48 PM), made-up pupils only: fake-class.js answers, nothing leaves the page. The real card is ../scanner/progress/Student.html and is not changed.
      New against the real one: the blank paper is shown beside its name; 建议再练 = three short lines, said once that nobody has checked them; today's classes first, then everybody by year; the holiday class is an earlier time, folded. -->
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet"><link rel="stylesheet" href="bar.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet"><link rel="stylesheet" href="bar.css"><link rel="icon" href="icons/tab2.svg" type="image/svg+xml" sizes="any"><link rel="icon" href="icons/round2-32.png" type="image/png" sizes="32x32"><link rel="icon" href="icons/round2-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" sizes="180x180" href="icons/full2-180.png">
 <style>
   :root { color-scheme:dark; --bg:#12241f; --card:#1b332b; --ink:#f6f5ee; --mute:#c2cdc1; --line:rgba(240,239,230,.14); --accink:#ffe07a; --no:#24403a; --okink:#8fdcae; --head:"Noto Serif SC","Songti SC",serif; }
   * { box-sizing:border-box; min-width:0; } [hidden] { display:none !important; }
@@ -30,7 +30,8 @@
   .two { align-items:flex-start; padding:10px 0; } .two span i { display:block; font-style:normal; font-size:var(--f17); line-height:1.45; color:var(--ink); } .two span small { display:block; font-size:var(--f14); } .two.first span i { color:var(--accink); } .two.done { opacity:.75; } .two.done span i { color:var(--okink); }
   .years { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } .years button { min-height:46px; padding:0 16px; border-radius:14px; background:rgba(14,44,36,.3); box-shadow:inset 0 0 0 1px rgba(255,255,255,.3); } .years button[aria-expanded=true] { box-shadow:inset 0 0 0 2px var(--accink); color:var(--accink); } .years + .yr { border:0; padding-top:8px; }
   .test { text-align:center; margin-top:22px; }
-  @media (min-width:860px) { .wrap { max-width:1080px; padding-top:18px; } .grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:0 22px; align-items:start; } #now { display:grid; grid-template-columns:1fr 1fr; gap:0 22px; align-items:start; } dialog { margin:auto; height:90dvh; border-radius:22px; } .pic { width:108px; height:144px; } #all { max-width:760px; } }
+  @media (min-width:620px) and (max-width:859px) { .wrap { max-width:680px; } }
+  @media (min-width:860px) { .wrap { max-width:var(--wide); padding:12px 0 24px; } .grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:0 22px; align-items:start; } #now { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:0 18px; align-items:start; } dialog { margin:auto; height:90dvh; border-radius:22px; } .pic { width:108px; height:144px; } #all { max-width:760px; } }
 </style>
 </head>
 <body class="air4"><script src="bar.js"></script><script src="fake-class.js"></script>

@@ -14,8 +14,8 @@
 <meta name="apple-mobile-web-app-title" content="小知">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/round-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icons/full-192.png">
+<link rel="icon" href="icons/tab2.svg" type="image/svg+xml" sizes="any"><link rel="icon" href="icons/round2-32.png" type="image/png" sizes="32x32"><link rel="icon" href="icons/round2-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/full2-180.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="bar.css"><link rel="stylesheet" href="style.css">
@@ -25,7 +25,7 @@
   <div class="air" aria-hidden="true"><canvas class="glow"></canvas><canvas class="glow"></canvas></div><i id="spark" aria-hidden="true"></i>
   <section class="stage p-stops turn" id="stage">
     <canvas aria-hidden="true"></canvas>
-    <header class="top"><h1 class="hid">小知</h1><button type="button" id="fresh" hidden></button><time id="date"></time><button type="button" id="lock" hidden>锁上</button></header>
+    <header class="top"><h1 class="hid">小知</h1><button type="button" id="fresh" hidden></button><time id="date" hidden></time><a id="shoot" href="scan.html" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.4" r="3.2"/></svg>拍卷</a><button type="button" id="lock" hidden>锁上</button></header>
     <p class="msg" id="msg" role="status" hidden></p>
     <form id="door" hidden><label for="pin">密码，跟记进度一样</label><div><input id="pin" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button>进去</button></div></form>
     <div id="try" hidden><p>全部是假的例子，不用密码。</p><button type="button" data-try="Jr">看你的</button><button type="button" data-try="妈妈">看妈妈的</button><button type="button" data-try="Jr" data-hot="1">看有紧急的事</button><button type="button" id="fresh0" hidden>重新开始</button></div>

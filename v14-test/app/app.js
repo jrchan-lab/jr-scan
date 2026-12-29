@@ -268,7 +268,7 @@ function drawTop(){
   if (!LIST || !data.system) return;
   if (drag) return;
   moments(); $("date").textContent = new Intl.DateTimeFormat("en-GB",{timeZone:TZ,day:"numeric",month:"short"}).format(new Date())+" 星期"+"日一二三四五六"[new Date(Date.now()+8*HOUR).getUTCDay()];
-  sky.hidden = false; words(); marks(); labels();
+  sky.hidden = view==="sys"; words(); marks(); labels();
   if (!shown) { shown = true; let seen = 0; try { seen = +localStorage.getItem("lamp")||0; localStorage.setItem("lamp",Date.now()); } catch {}
     if (!still.matches && Date.now()-seen>6*HOUR && pat==="wave") intro = 0; }
   size(); if (intro<1) go(); else if (!run) { if (part || Math.abs((L.h??-9)-stopOf(sel).h)<.1) jump(); else go(); }
@@ -314,8 +314,8 @@ function words(){
   if (view==="sys") { const s = sysSay(); out.push(el("div","big"+(s.big.length>7?" long":""),s.big)); p(s.sub); }
   else if (free!=null) { const n = STOPS.find(s=>s.h>free && s.id!=="now"); out.push(el("div","when",say1(free)), el("div","big","没有排事")); p(n ? "下一件："+n.big+"，"+(n.label||say1(n.h)) : ""); }
   else if (sel!=="now") { const s = stopOf(sel); out.push(el("div","when",s.label ? say1(s.h).split(" ")[0]+" "+s.label : say1(s.h)), el("div","big"+(s.big.length>6?" long":""),s.big)); s.lines.forEach(t=>p(t)); }
-  else if (PAUSED) out.push(el("div","when","现在 "+clock(Date.now())), el("div","big hello long","单暂时看不到"));
-  else { const bad = lamps().filter(r=>r.state==="bad"), hot = LIST.you.filter(urgent), w = hot.length ? "先处理这"+(hot.length>1 ? num2(hot.length) : "")+"件" : bad.length ? num2(bad.length)+"样坏了" : greet(); out.push(el("div","when","现在 "+clock(Date.now())), el("div","big hello"+(w.length>6?" long":""),w)); if (bad.length) p(bad.map(r=>r.x.name).join("、")+"坏了。","look"); p(...under()); }
+  else if (PAUSED) out.push(el("div","when",$("date").textContent+"，现在 "+clock(Date.now())), el("div","big hello long","单暂时看不到"));
+  else { const bad = lamps().filter(r=>r.state==="bad"), hot = LIST.you.filter(urgent), w = hot.length ? "先处理这"+(hot.length>1 ? num2(hot.length) : "")+"件" : bad.length ? num2(bad.length)+"样坏了" : greet(); out.push(el("div","when",$("date").textContent+"，现在 "+clock(Date.now())), el("div","big hello"+(w.length>6?" long":""),w)); if (bad.length) p(bad.map(r=>r.x.name).join("、")+"坏了。","look"); p(...under()); }
   const k = view+sel+free+out.map(n=>n.outerHTML).join(""); if (k===key) return; const move = key && !quiet() && key.slice(0,3)!==view.slice(0,3); key = k;
   /* only the words that changed are put in; the others are not touched, so nothing blinks */
   if (read.children.length===out.length && out.every((n,i)=>n.className===read.children[i].className)) out.forEach((n,i)=>{ if (read.children[i].textContent!==n.textContent) read.children[i].textContent = n.textContent; }); else read.replaceChildren(...out);
@@ -339,7 +339,7 @@ const whose = x => WHO==="Jr" && /妈妈/.test(x.on) ? "妈妈" : "", waitRow = 
 const noteAt = x => (EXEC ? "../progress.html" : "days.html")+"?c="+encodeURIComponent(x.cls||""), open1 = x => x.act==="note" ? location.assign(noteAt(x)) : toSheet("do-"+x.id);
 let FOLD = [], fits = 3, slim = false, tight = false, bare = false, small = false;
 /* how many rows this screen holds, asked again when the screen, the words or the list change. With a question on the page: first the news goes into 另外 (bare), last of all the question itself becomes one row (small); something urgent makes it one at once */
-function fit(){ if (!LIST) return; room(); if (view!=="sys") for (const [f,s,t,b,m] of wide() ? [[4],[4,0,1],[3,1,1],[2,1,1],[2,1,1,0,1]] : [[3],[3,1],[2,1],[1,1],[1,1,0,1],[2,1,0,0,1],[1,1,0,0,1],[1,1,0,1,1]]) { fits = f; slim = !!s; tight = !!t; bare = !!b; small = !!m; today(); if ($("app").offsetHeight<=innerHeight+1) break; } room(); }
+function fit(){ if (!LIST) return; room(); if (view!=="sys") for (const [f,s,t,b,m] of wide() ? [[4],[4,0,1],[3,1,1],[2,1,1],[1,1,1],[2,1,1,0,1]] : [[3],[3,1],[2,1],[1,1],[1,1,0,1],[2,1,0,0,1],[1,1,0,0,1],[1,1,0,1,1]]) { fits = f; slim = !!s; tight = !!t; bare = !!b; small = !!m; today(); if ($("app").offsetHeight<=innerHeight+1) break; } room(); }
 /* the page is as high as the window really is; when all of it is seen it cannot be moved */
 function room(){ const r = document.documentElement; r.style.setProperty("--vh", innerHeight+"px"); const all = $("app").offsetHeight<=innerHeight+1; if (all && scrollY) scrollTo(0,0); r.classList.toggle("fits", all); }
 if (window.ResizeObserver) { const w = new ResizeObserver(()=>requestAnimationFrame(room)); w.observe($("app")); document.addEventListener("DOMContentLoaded", ()=>{ const b = document.querySelector(".bar4"); if (b) w.observe(b); }); }
@@ -443,7 +443,7 @@ const button = (t, cls, go) => { const b = el("button","btn "+cls,t); b.type = "
 /* ---- doing it ---- the thing itself, and the one press that finishes it. ✓ comes only after it is saved */
 const faces = {};   // the faces that came, for as long as this page is open; by version too, so that a changed paper is asked for again
 const opens = u => new Promise(r=>{ const im = new Image(); im.onload = () => r(im.naturalWidth>0); im.onerror = () => r(false); im.src = u; });
-async function face(id, n, ver){ const k = id+"/"+ver+"/"+n; if (faces[k]) return faces[k]; const u = EXEC ? await askFn("big", id+(n>1?"-p"+n:"")) : (n<=2 && /^DEMO-[A-Z]$/.test(id) ? "papers/"+id+"-"+n+".jpg" : ""); if (!u || !await opens(u)) return ""; return faces[k] = u; }
+async function face(id, n, ver){ const k = id+"/"+ver+"/"+n; if (faces[k]) return faces[k]; const u = EXEC ? await askFn("big", id+(n>1?"-p"+n:"")) : (n<=(id==="DEMO-B" ? 9 : 2) && /^DEMO-[A-Z]$/.test(id) ? "papers/"+id+"-"+n+".jpg" : ""); if (!u || !await opens(u)) return ""; return faces[k] = u; }
 /* all faces of all papers of a task, one after the other; answers with what is not there. How many there must be is what the list of papers says, never what happened to come (小V V-012, 2) */
 async function gather(x, each){ const no = []; for (let j=0;j<x.papers.length;j++) { const want = +(x.faces||[])[j]||0, name = "「"+((x.labels||[])[j]||x.papers[j])+"」", miss = []; if (!want) { no.push(name+"不知道有几面"); continue; }
   for (let i=1;i<=want;i++) { const u = await face(x.papers[j], i, (x.vers||[])[j]||""); if (u) each(j,i,u); else miss.push(i); } if (miss.length) no.push(miss.length===want ? name+"没有图" : name+"少了第 "+miss.join("、")+" 面"); } return no; }
@@ -555,13 +555,15 @@ const lKind = l => late(l) ? "look" : (WHO==="Jr" ? l.at===2 : stands(l) && l.wh
 function lessonSum(){ const L = lessons(); if (!L.length) return null; const mine = L.filter(l=>lKind(l)==="you").length, no = L.filter(l=>l.at<PRINTED).length; return [L.length+" 堂"+(mine ? "，"+mine+" 堂等你"+(WHO==="Jr" ? "审" : "看") : no ? "，"+no+" 堂还没印" : "，都印好了"), L.some(l=>lKind(l)==="look") ? "look" : mine ? "you" : ""]; }
 function lessonRow(){ const s = lessonSum(); return s && [JSON.stringify(["les",...s]), ()=>row("这个星期的课", s[0], s[1], ()=>toSheet("lessons"), "thin")]; }
 const rowL = l => row(lName(l), lWhen(l)+" · "+lSay(l), lKind(l), ()=>toSheet("les-"+l.id), "les");
-function lessonBody(l){ const b = [], me = n => n===WHO ? "你" : n, kv = (k,v) => { if (!v) return; const p = el("p","kv"); p.append(el("span","k",k), el("span",null,v)); b.push(p); };
-  kv("几点", lWhen(l)); kv("谁教", stands(l) ? me(l.who)+"代课，本来是 "+me(l.was) : me(l.who)); kv("教什么", l.teach); kv("上次", l.last && l.last+(l.lastOn ? "，"+short(l.lastOn+"T12:00:00+08:00")+" 记的" : "")); kv("到这里停", l.stop);
-  kv("纸", l.at<2 ? "还没出好" : l.label+(l.count ? "，"+l.count+" 份" : "")+"，"+(l.at>=PRINTED ? "印好了"+(l.printed ? "，"+dayName(l.printed.at)+" "+clock(l.printed.at)+" "+(l.printed.by===WHO ? "你" : l.printed.by+" ")+"按的" : "") : l.at===OKED ? byDay(l,"print")+"印" : "还没审")); kv("要带", (l.bring||[]).join("、")); return b; }
+/* first the three things one asks at the door of the class: when, what, and where to stop. Then the steps, then the rest, small (JR, 29-Dec: 「几点这些好像不是很明显」) */
+const lessonKey = l => { const d = el("div","lk"), put = (k,v,c) => { if (!v) return; const x = el("div",c); const w = el("b"); v = [].concat(v); w.append(v[0]); if (v[1]) w.append(" ", el("span","nw1",v[1])); x.append(el("small",null,k), w); d.append(x); }; const t = lWhen(l), i = t.indexOf(" "); put("几点", [t.slice(0,i), t.slice(i+1)]); put("教什么", l.teach); put("做到这里停", l.stop, "stop"); return d; };
+function lessonBody(l){ const d = el("div","lm"), me = n => n===WHO ? "你" : n==="Jr" ? " Jr " : n, kv = (k,v) => { if (v) d.append(el("span",null,k), el("div",null,v)); };
+  kv("谁教", (stands(l) ? me(l.who)+"代课，本来"+me(l.was)+"教" : me(l.who)).trim()); kv("上次", l.last && l.last+(l.lastOn ? "，"+short(l.lastOn+"T12:00:00+08:00")+" 记的" : ""));
+  kv("纸", l.at<2 ? "还没出好" : l.label+(l.count ? "，"+l.count+" 份" : "")+"，"+(l.at>=PRINTED ? "印好了"+(l.printed ? "，"+dayName(l.printed.at)+" "+clock(l.printed.at)+" "+me(l.printed.by).trimStart()+"按的" : "") : l.at===OKED ? byDay(l,"print")+"印" : "还没审")); kv("要带", (l.bring||[]).join("、")); return d; }
 /* a step that is done is filled, one that is not yet is empty; no light on what is still to come: 上完 lit the day before read as finished */
 const lTrack = l => { const t = track({stops:LSTEP, at:l.at}); t.forEach(x=>x.querySelectorAll("li").forEach((s,i)=>{ s.className = i<l.at ? "past" : "yet"; s.removeAttribute("aria-current"); })); return t; };
 function lessonSheet(id){ const l = lessons().find(l=>l.id===id); if (!l) return null; const pages = l.at>=OKED && l.sheet ? showPapers({papers:[l.sheet], labels:[l.label], faces:[l.faces], vers:[""]}, ["代课纸"]) : null, go = LIST && LIST.near.concat(LIST.rest).find(x=>x.lesson===l.id || (WHO==="Jr" && (x.id===l.look || x.id===l.print)));
-  return { full:!!pages, title:lName(l), body:[...lTrack(l), ...lessonBody(l), late(l) && el("p","look","迟了：还没"+(l.at<OKED ? "审" : "印")+"。"), pages && pages.all].filter(Boolean), foot:go ? [button(verb(go),"main",()=>toSheet("do-"+go.id))] : [] }; }
+  return { full:!!pages, title:lName(l), body:[lessonKey(l), late(l) && el("p","look","迟了：还没"+(l.at<OKED ? "审" : "印")+"。"), ...lTrack(l), lessonBody(l), pages && pages.all].filter(Boolean), foot:go ? [button(verb(go),"main",()=>toSheet("do-"+go.id))] : [] }; }
 function lessonsSheet(){ const L = lessons(); if (!L.length) return null; const b = el("div","rowsin"); L.forEach(l=>b.append(rowL(l)));
   return { title:"这个星期的课", body:[b, el("p","m",WHO==="Jr" ? "审过了，妈妈的小知就会出现。纸印好，她那边也会变。" : "Jr 审过了，这里就会变。看了按「看到了」，Jr 就知道。"), row("手机会响吗", "试一下", "", ()=>toSheet("notice"), "thin")] }; }
 /* what 妈妈 has to look at: made from the lesson itself, so that it can never say something else than the lesson does */
@@ -576,7 +578,7 @@ function noticeSheet(){ const say = el("p","n"), can = "Notification" in window 
   return { title:"手机会响吗", body:[say, el("p","m","响的时候只讲「有新的课」，不讲学生和内容，锁着的画面别人也看得到。"), el("p","m","几时会响：星期日晚上一次，讲下个星期。换"+(WHO==="Jr" ? "妈妈" : "你")+"代课，马上一次。印好了又改，也一次。"), el("p","m","现在是这部机自己响给你看。"+(WHO==="Jr" ? "你审好，妈妈的手机" : "Jr 审好，你的手机")+"真的会响，那条先用假资料试。"), can && p!=="denied" && row("从外面响一次","大C 送来","",tryOutside,"thin")].filter(Boolean), foot:can && p!=="denied" ? [b] : [] }; }
 async function tryNotice(e){ const b = e && e.currentTarget, say = t => { const n = $("nsay"); if (n) n.textContent = t; }; if (b) b.disabled = true;
   try { const p = await Notification.requestPermission(); if (p!=="granted") { say(p==="denied" ? "没有准。要响的话，去手机的设定打开小知的通知。" : "还没有准，再按一次。"); if (b) b.disabled = p==="denied"; return; }
-    say("好，现在关掉画面，等五秒。"); const r = await navigator.serviceWorker.ready; await nap(5000); await r.showNotification("小知", {body:"有新的课，打开看。（试一下）", icon:"icons/round-192.png", badge:"icons/round-192.png", tag:"lesson", data:"#today/lessons"}); say("响了吗？没有响，看手机是不是静音，或开了勿扰。"); if (b) b.disabled = false; }
+    say("好，现在关掉画面，等五秒。"); const r = await navigator.serviceWorker.ready; await nap(5000); await r.showNotification("小知", {body:"有新的课，打开看。（试一下）", icon:"icons/round2-192.png", badge:"icons/round2-192.png", tag:"lesson", data:"#today/lessons"}); say("响了吗？没有响，看手机是不是静音，或开了勿扰。"); if (b) b.disabled = false; }
   catch (x) { say("这部机没有响成："+(x && x.message || "不知道为什么")+"。"); if (b) b.disabled = false; } }
 /* ---- the same, but from outside: this phone gets an address of its own from its maker's push service; Jr hands it to 大C once and 大C rings it (ring.mjs). TRYKEY = the public half of a throw-away key: only its other half, which is not here, can ring. Android only for now: Apple's service cannot be reached from where 大C works */
 const TRYKEY = "BLGglF-_uLH_JFpBqqcyCnttMtcT0THGa5Jht2YHpmDSV5WJuJtDOFJGCaz4doyaGhXv9o-wHYQtLbmBQ7UBTzY";
@@ -677,7 +679,7 @@ function leave(text){ if (isShut) return; isShut = true; turn++; pin = ""; docum
 const same = () => !store.ok || (store.get(PIN)===pin && store.get(MARK)===seal);
 function take(v){
   if (!v || !/^(Jr|妈妈)$/.test(v.who) || NAMES.some(n=>!Array.isArray(v[n]))) throw new Error("看不懂");
-  WHO = v.who; window.zhiBar.person(WHO); $("app").classList.remove("load"); $("door").hidden = true; $("lock").hidden = false; if ($("iphone")) $("iphone").remove();
+  WHO = v.who; window.zhiBar.person(WHO); $("app").classList.remove("load"); $("door").hidden = true; $("lock").hidden = false; $("shoot").hidden = !!EXEC; if ($("iphone")) $("iphone").remove();
   NAMES.forEach(n => data[n] = v[n].filter(x=>x && typeof x==="object" && x.id)); data.board = v.meta && v.meta.board || null; data.lessons = Array.isArray(v.lessons) ? v.lessons.filter(x=>x && x.id && /^20\d\d-\d\d-\d\d$/.test(x.day||"") && x.from && x.to) : []; data.news = WHO==="Jr" && Array.isArray(v.news) ? v.news.filter(x=>x && x.id && x.what) : [];
   [...data.now, ...data.items].forEach(x=>{ if (!/^20\d\d-\d\d-\d\d$/.test(x.day||"")) delete x.day; });
   data.times.forEach(t=>{ if (t.part==="class") delete t.part; });   // the drawing knows a class by its having no part
