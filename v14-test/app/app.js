@@ -529,7 +529,8 @@ const rowL = l => row(lName(l), lWhen(l)+" · "+lSay(l), lKind(l), ()=>toSheet("
 function lessonBody(l){ const b = [], me = n => n===WHO ? "你" : n, kv = (k,v) => { if (!v) return; const p = el("p","kv"); p.append(el("span","k",k), el("span",null,v)); b.push(p); };
   kv("几点", lWhen(l)); kv("谁教", stands(l) ? me(l.who)+"代课，本来是 "+me(l.was) : me(l.who)); kv("教什么", l.teach); kv("上次", l.last && l.last+(l.lastOn ? "，"+short(l.lastOn+"T12:00:00+08:00")+" 记的" : "")); kv("到这里停", l.stop);
   kv("纸", l.at<2 ? "还没出好" : l.label+(l.count ? "，"+l.count+" 份" : "")+"，"+(l.at>=PRINTED ? "印好了"+(l.printed ? "，"+dayName(l.printed.at)+" "+clock(l.printed.at)+" "+(l.printed.by===WHO ? "你" : l.printed.by+" ")+"按的" : "") : l.at===OKED ? byDay(l,"print")+"印" : "还没审")); kv("要带", (l.bring||[]).join("、")); return b; }
-const lTrack = l => track({stops:LSTEP, at:l.at});
+/* a step that is done is filled, one that is not yet is empty; no light on what is still to come: 上完 lit the day before read as finished */
+const lTrack = l => { const t = track({stops:LSTEP, at:l.at}); t.forEach(x=>x.querySelectorAll("li").forEach((s,i)=>{ s.className = i<l.at ? "past" : "yet"; s.removeAttribute("aria-current"); })); return t; };
 function lessonSheet(id){ const l = lessons().find(l=>l.id===id); if (!l) return null; const pages = l.at>=OKED && l.sheet ? showPapers({papers:[l.sheet], labels:[l.label], faces:[l.faces], vers:[""]}, ["代课纸"]) : null, go = LIST && LIST.near.concat(LIST.rest).find(x=>x.lesson===l.id || (WHO==="Jr" && (x.id===l.look || x.id===l.print)));
   return { full:!!pages, title:lName(l), body:[...lTrack(l), ...lessonBody(l), late(l) && el("p","look","迟了：还没"+(l.at<OKED ? "审" : "印")+"。"), pages && pages.all].filter(Boolean), foot:go ? [button(verb(go),"main",()=>toSheet("do-"+go.id))] : [] }; }
 function lessonsSheet(){ const L = lessons(); if (!L.length) return null; const b = el("div","rowsin"); L.forEach(l=>b.append(rowL(l)));
@@ -543,11 +544,19 @@ const WHO1 = () => demoWho || WHO;
 const alone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone===true, isPhoneApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
 function noticeSheet(){ const say = el("p","n"), can = "Notification" in window && "serviceWorker" in navigator, p = can ? Notification.permission : "no", b = button("试一下","main",tryNotice);
   say.id = "nsay"; say.textContent = !can ? (isPhoneApple() && !alone() ? "iPhone 要先放上主屏幕，从主屏幕打开，才会响。" : "这部机不会响。") : p==="denied" ? "这部机关掉了小知的通知。去手机的设定，找小知，打开通知。" : "按「试一下」，准小知通知，然后关掉画面等五秒。";
-  return { title:"手机会响吗", body:[say, el("p","m","响的时候只讲「有新的课」，不讲学生和内容，锁着的画面别人也看得到。"), el("p","m","几时会响：星期日晚上一次，讲下个星期。换"+(WHO==="Jr" ? "妈妈" : "你")+"代课，马上一次。印好了又改，也一次。"), el("p","m","现在是这部机自己响给你看。"+(WHO==="Jr" ? "你审好，妈妈的手机" : "Jr 审好，你的手机")+"真的会响，那条还没做。")], foot:can && p!=="denied" ? [b] : [] }; }
+  return { title:"手机会响吗", body:[say, el("p","m","响的时候只讲「有新的课」，不讲学生和内容，锁着的画面别人也看得到。"), el("p","m","几时会响：星期日晚上一次，讲下个星期。换"+(WHO==="Jr" ? "妈妈" : "你")+"代课，马上一次。印好了又改，也一次。"), el("p","m","现在是这部机自己响给你看。"+(WHO==="Jr" ? "你审好，妈妈的手机" : "Jr 审好，你的手机")+"真的会响，那条先用假资料试。"), can && p!=="denied" && row("从外面响一次","大C 送来","",tryOutside,"thin")].filter(Boolean), foot:can && p!=="denied" ? [b] : [] }; }
 async function tryNotice(e){ const b = e && e.currentTarget, say = t => { const n = $("nsay"); if (n) n.textContent = t; }; if (b) b.disabled = true;
   try { const p = await Notification.requestPermission(); if (p!=="granted") { say(p==="denied" ? "没有准。要响的话，去手机的设定打开小知的通知。" : "还没有准，再按一次。"); if (b) b.disabled = p==="denied"; return; }
     say("好，现在关掉画面，等五秒。"); const r = await navigator.serviceWorker.ready; await nap(5000); await r.showNotification("小知", {body:"有新的课，打开看。（试一下）", icon:"icons/round-192.png", badge:"icons/round-192.png", tag:"lesson", data:"#today/lessons"}); say("响了吗？没有响，看手机是不是静音，或开了勿扰。"); if (b) b.disabled = false; }
   catch (x) { say("这部机没有响成："+(x && x.message || "不知道为什么")+"。"); if (b) b.disabled = false; } }
+/* ---- the same, but from outside: this phone gets an address of its own from its maker's push service; Jr hands it to 大C once and 大C rings it (ring.mjs). TRYKEY = the public half of a throw-away key: only its other half, which is not here, can ring. Android only for now: Apple's service cannot be reached from where 大C works */
+const TRYKEY = "BLGglF-_uLH_JFpBqqcyCnttMtcT0THGa5Jht2YHpmDSV5WJuJtDOFJGCaz4doyaGhXv9o-wHYQtLbmBQ7UBTzY";
+async function tryOutside(){ const say = t => { const n = $("nsay"); if (n) n.textContent = t; }, f = $("sf");
+  try { if (!("PushManager" in window)) return say(isPhoneApple() && !alone() ? "iPhone 要先放上主屏幕，从主屏幕打开。" : "这部机收不到外面的通知。"); if (await Notification.requestPermission()!=="granted") return say("还没有准。去手机的设定打开小知的通知。");
+    say("在拿这部手机的地址…"); const r = await navigator.serviceWorker.ready, was = await r.pushManager.getSubscription(); if (was) await was.unsubscribe(); const s = await r.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:TRYKEY});
+    if (/apple/.test(new URL(s.endpoint).host)) { await s.unsubscribe(); return say("iPhone 这条，大C 现在还送不到。先用 Android 试。"); }
+    say("好了。按「抄地址」，贴给大C，它就响这部手机。"); f.replaceChildren(button("抄地址","main",()=>navigator.clipboard.writeText(s.endpoint).then(()=>say("抄好了。贴给大C，关掉画面等。"),()=>say("抄不到，再按一次。")))); f.hidden = false; }
+  catch (x) { say("拿不到地址："+(x && x.message || "不知道为什么")+"。"); } }
 
 /* ==== 审卷 inside 小知 (JR, 28-Dec 10:19 PM; a sample with a made-up paper) ====
    Face by face: 没问题, or a press on the very place; what is wrong is one press more, words only if wanted. One button at the end sends it, with who it was.
