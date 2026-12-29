@@ -505,7 +505,7 @@ function finish(x, what){ delete drafts[draftOf(x)];
   setTimeout(()=>{ if (shownSheet==="do-"+x.id) goHome(); setTimeout(()=>{ o.hidden = true; after(); },60); }, quiet() ? 500 : 1150);
 }
 
-function show(v){ view = v; stage.classList.toggle("sys", v==="sys"); document.body.dataset.v = v; $("parts").hidden = v!=="sys"; $("today").hidden = v==="sys"; sky.hidden = v==="sys"; part = null; free = null; sel = "now"; scrollTo({top:0}); if (STOPS.length) { words(); if (v!=="sys") { marks(); size(); jump(); fit(); } } }
+function show(v){ view = v; stage.classList.toggle("sys", v==="sys"); document.body.dataset.v = v; $("parts").hidden = v!=="sys"; $("today").hidden = v==="sys"; sky.hidden = v==="sys"; part = null; free = null; sel = "now"; scrollTo({top:0}); if (STOPS.length) { words(); if (v!=="sys") { marks(); labels(); size(); jump(); fit(); } } }
 
 /* ==== 新闻 (JR chose 1甲 2只有我 3甲, 29-Dec) ====
    One card on 今天, only for Jr: 妈妈's answer never holds any news. At most three a day; it goes away when each one was answered.
