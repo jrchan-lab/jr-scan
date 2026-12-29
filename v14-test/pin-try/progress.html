@@ -165,7 +165,7 @@
     var left = !busy[key] && ((undo && undo.key === key) || (f && !f.job.undo)) ? act('撤回', '撤回') : slot('撤回');
     var right = f && !busy[key] ? (f.check === 'fail' ? act('核对', '再核对') : f.check === 'wait' ? slot('再存一次') : act('再存', '再存一次')) : v.adding ? act('先不记', '先不记') : r ? act('清掉', armed === key ? '再按一次清掉' : TRASH + '清掉记录', 'b-clr' + (armed === key ? ' arm' : '')) : slot('清掉记录', 'b-clr');
     return '<div class="r1"><span class="nm">' + esc(v.k.name) + '</span><span class="st ' + tag[0] + '">' + tag[1] + '</span></div>' +
-      '<div class="r2"><span class="pw"><span class="pn"><span>' + esc(p ? p.short : '还没有卷') + '</span>' + v.P.concat(p || []).map(function (x) { return '<span class="gh" aria-hidden="true">' + esc(x.short) + '</span>'; }).join('') + '</span><span class="pf' + (f && !busy[key] ? ' bad' : '') + '">' + (esc(line) || '&nbsp;') + '</span></span>' + side + '</div>' +
+      '<div class="r2"><span class="pw"><span class="pn"><span>' + esc(p ? p.short : '还没有卷') + '</span>' + v.P.concat(p || []).map(function (x) { return '<span class="gh" aria-hidden="true">' + esc(x.short) + '</span>'; }).join('') + '</span><span class="pf' + (f && !busy[key] && f.check !== 'wait' ? ' bad' : '') + '">' + (esc(line) || '&nbsp;') + '</span></span>' + side + '</div>' +
       '<div class="g4">' + four + '</div><div class="r4">' + left + right + '</div>';
   }
   // redraws only the cards that really changed, and keeps the pressed one where it was on the screen
