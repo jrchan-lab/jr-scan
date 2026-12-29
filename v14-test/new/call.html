@@ -48,8 +48,8 @@
 <dialog id="dlg" aria-label="选日子"></dialog><dialog id="fd" aria-labelledby="ft"></dialog><div id="toast" role="status" hidden></div></template>
 <template id="t-scan"><div class="wrap" id="wrap">
   <div class="top"><button type="button" class="ib" id="back" aria-label="回去选学生" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>拍卷</h1></div>
-  <div id="work" class="two"><section id="pick"></section><section id="drop" aria-label="照片"><div class="who" id="who"></div><div id="thumbs"></div><div class="take" id="take"></div><div id="foot"><p id="say" role="status"></p><button type="button" class="bt main" id="go"></button></div><p class="fn" id="fn"></p></section></div>
-  <p class="test">测试版：照片不会送出去，关掉就没有。<button type="button" class="ln" id="fake">没有卷在手上？用假照片</button></p>
+  <div id="work" class="two"><section id="pick"></section><section id="drop" aria-label="照片"><div class="who" id="who"></div><div id="thumbs"></div><div id="sets" hidden></div><div class="take" id="take"></div><div id="foot"><p id="say" role="status"></p><button type="button" class="bt main" id="go"></button></div><p class="fn" id="fn"></p></section></div>
+  <p class="test">测试版：照片不会送出去。没送的留在这部手机，送了就删掉。<button type="button" class="ln" id="fake">没有卷在手上？用假照片</button></p>
 </div>
 <div id="toast" role="status" hidden></div><input type="file" id="cam" accept="image/*" capture="environment" hidden aria-label="拍一页"><input type="file" id="alb" accept="image/*" multiple hidden aria-label="选照片，可以多张">
 <dialog id="dlg" aria-label="看这张照片"></dialog></template>

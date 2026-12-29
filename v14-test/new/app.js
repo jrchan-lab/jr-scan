@@ -356,11 +356,13 @@ function today(){
   const q = Q[0], lab = (t,k,to) => ["lab"+t+k, ()=>{ const h = el("div","labs"); h.append(el("h2","lab",t)); if (k) h.append(button(k,"z",()=>toSheet(to))); return h; }], left = Q.length-1;
   fill($("ask"), !q ? [] : small || hot.length ? [[JSON.stringify(["qs",q.id,verb(q),left]), ()=>row(verb(q), "要你定"+(left ? num2(left+1)+"样" : ""), "you", ()=>toSheet(left ? "asks" : "do-"+q.id))]] : [lab("要你定", left ? "另外"+num2(left)+"样" : "", "asks"), [JSON.stringify(["q",seenOf(q),byTime(q)]), ()=>askCard(q)]]);
   document.body.classList.toggle("asks", !!q && !small && !hot.length);
-  fill($("wait"), [...(q && (first.length || over) ? [lab("要你做", W ? "" : bare && newsRow(true) ? "新闻"+(over ? "和"+over : "") : over, "more")] : []), ...(first.length ? first.map((x,i)=>waitRow(x,i===0 && !hot.length && !q)) : hot.length || q ? [] : [["none"+(PAUSED?2:more.length?1:0), ()=>el("p","none",PAUSED ? "修好了会自己出来。" : more.length ? "没有赶的。" : "都做完了。")]])]);
+  fill($("wait"), [...(q && (first.length || over || boxRow().length) ? [lab("要你做", W ? "" : bare && newsRow(true) ? "新闻"+(over ? "和"+over : "") : over, "more")] : []), ...boxRow(), ...(first.length ? first.map((x,i)=>waitRow(x,i===0 && !hot.length && !q)) : hot.length || q ? [] : [["none"+(PAUSED?2:more.length?1:0), ()=>el("p","none",PAUSED ? "修好了会自己出来。" : more.length ? "没有赶的。" : "都做完了。")]])]);
   const nr = newsRow(slim || hot.length>0), nw = newsRow(slim), lr = lessonRow(), say = more.length ? "另外 "+more.length+" 件" : work.length ? "正在做 "+work.length+" 件" : "", R = [q ? !bare && newsRow(true) : nr, !q && !slim && !hot.length && lr, !q && say && [say, ()=>row(say,"","",()=>toSheet("more"),"thin")], wantsInstall() && ["install", ()=>row("放上主屏幕","","",()=>toSheet("install"),"thin")]].filter(Boolean);
   fill($("rest"), R);
   const side = []; if (nw) side.push(nw); if (lr) side.push(lr); if (more.length) side.push(["m"+more.length, ()=>row("另外 "+more.length+" 件","","",()=>toSheet("more"),"thin")]); if (work.length && !tight) side.push(["h1",()=>el("h2","lab","正在做")], ...work.map(workRow)); fill($("side"), side);
 }
+/* photos that have not arrived yet lie in this phone (box.js). Said here, because an iPhone sends them only while 小知 is open */
+function boxRow(){ const L = window.BOX ? BOX.list() : []; if (!L.length) return []; const bad = L.some(r=>r.err), m = bad ? "送不到" : navigator.onLine===false ? "没有网，有网会自己送" : BOX.busy() ? "在送…" : "会自己再送"; return [[JSON.stringify(["box",L.length,m]), ()=>row(L.length+" 份卷还没送", m, "look", ()=>Z.go("scan.html"))]]; }
 const workSay = x => x.wait || (x.kind==="stuck" ? "太久没有写" : x.on+"，"+ago(x.updated)), workRow = x => { const m = workSay(x); return [JSON.stringify(["k",x.id,verb(x),m,x.step]), ()=>row(verb(x), m, x.kind==="stuck"||x.late?"look":"", ()=>toSheet("see-"+x.id))]; };
 /* ---- a question ---- what 大C would take, why, and its weak point with the way round it; every answer is one press, and can be taken back. The one 大C would take is the bright button, never pressed by itself.
    A press in the first moment after the card came is not taken: it was meant for what stood there before (greenfield Pane #2072 does the same) */
@@ -753,6 +755,7 @@ async function demoAgain(){ if (busy) return; busy = true; glow(true); await nap
 /* an entrance is played once: its class goes when he leaves, or the headline and the line would fade in again at every return */
 /* back within the same minute and nothing changed: what stands there is still right, so nothing is drawn again (demoTake says so) */
 /* 今天 is one of five places on one page (zhi.js). Coming back it asks again, so that what was done in another place is already in the list; going away, the sheet closes and the lamp rests */
+if (window.BOX) { const news = () => { seen = ""; if (LIST && HOME.isConnected && view!=="sys") fit(); }; BOX.on(news); addEventListener("offline", news); addEventListener("online", news); }
 Z.page("today", () => ({ show(){ if (EXEC) look(true); else if (demoWho && gotAt && demoTake(true)) { route(); return go(); } route(); if (shown) { size(); labels(); jump(); go(); } fit(); }, move(){ route(); },
   hide(){ for (const k of ["turn","wake","fresh","lit"]) for (const n of [HOME,...HOME.querySelectorAll("."+k)]) n.classList.remove(k); if (sheet.open) { shownSheet = ""; sheet.close(); } } }));
 

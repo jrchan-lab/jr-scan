@@ -17,6 +17,6 @@
   // pressed again where you already are: back to the top, nothing is loaded; from one pupil's card back to the names
   n.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a && a.getAttribute('aria-current')) { if (/^#p\//.test(location.hash)) return; e.preventDefault(); if (location.hash.indexOf('/') < 0) scrollTo({ top: 0, behavior: 'smooth' }); } });
   // photos that wait in 拍卷 and are not saved yet
-  function waits(k) { var b = A.scan && A.scan.querySelector('b'); if (!A.scan) return; if (!k) { if (b) b.remove(); A.scan.removeAttribute('aria-label'); return; } if (!b) { b = document.createElement('b'); A.scan.appendChild(b); } b.textContent = k; A.scan.setAttribute('aria-label', '拍卷，' + k + ' 张还没存'); }
+  function waits(k, t) { var b = A.scan && A.scan.querySelector('b'); if (!A.scan) return; if (!k) { if (b) b.remove(); A.scan.removeAttribute('aria-label'); return; } if (!b) { b = document.createElement('b'); A.scan.appendChild(b); } b.textContent = k; A.scan.setAttribute('aria-label', '拍卷，' + k + (t || ' 张还没存')); }
   var B = []; try { B = (sessionStorage.getItem('zhiBadge') || '').split('|'); } catch (e) {} person(who); if (here) { at(here); if (who === 'Jr' && +B[1]) badge(B[0], +B[1]); try { alarm(+sessionStorage.getItem('zhiAlarm')); } catch (e) {} } document.body.appendChild(n); window.zhiBar = { waits: waits, at: at, badge: badge, alarm: alarm, person: person }; if (window.Z) Z.start();
 })();
