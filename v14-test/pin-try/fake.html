@@ -10,7 +10,7 @@
 (function () {
   var q = new URLSearchParams(location.search), page = q.get('page') || 'new', net = q.get('net') || 'ok', saved = q.get('saved') || '', w = q.get('w') || '';
   function link(k, v, t) { var p = new URLSearchParams(location.search); p.set(k, v); return '<a href="?' + p + '">' + t + '</a>'; }
-  document.getElementById('bar').innerHTML = '页面：<b>' + (page === 'old' ? '现在用的' : '新的') + '</b> ' + link('page', 'old', '现在用的') + ' ' + link('page', 'new', '新的') +
+  document.getElementById('bar').innerHTML = '页面：<b>' + ({ old: '现在用的', v1: '第一版试用', new: '新的' }[page] || '新的') + '</b> ' + link('page', 'old', '现在用的') + ' ' + link('page', 'new', '新的') +
     ' · 网络：<b>' + ({ ok: '有', slow: '一直等', off: '没有' }[net]) + '</b> ' + link('net', 'ok', '有') + ' ' + link('net', 'slow', '一直等') + ' ' + link('net', 'off', '没有') +
     ' · 手机存的密码：<b>' + (saved ? '旧的' : '没有') + '</b> ' + link('saved', '', '没有') + ' ' + link('saved', '1111', '旧的') + ' · 对的假密码 2468';
   var stub = '<script>(' + function (NET, SAVED) {
@@ -34,7 +34,7 @@
     };
   } + ')(' + JSON.stringify(net) + ',' + JSON.stringify(saved) + ');<\/script>';
   var f = document.getElementById('f'); f.style.width = w ? w + 'px' : '100%'; f.style.height = 'calc(100vh - ' + (document.getElementById('bar').offsetHeight + 4) + 'px)';
-  fetch(page === 'old' ? '../progress.html' : 'progress.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { f.srcdoc = t.replace('<head>', '<head>' + stub); });
+  fetch(page === 'old' ? '../progress.html' : page === 'v1' ? 'progress-v1.html' : 'progress.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { f.srcdoc = t.replace('<head>', '<head>' + stub); });
 })();
 </script>
 </body></html>
