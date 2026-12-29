@@ -13,7 +13,7 @@
   document.getElementById('bar').innerHTML = '页面：<b>' + ({ old: '现在用的', v1: '第一版试用', new: '新的' }[page] || '新的') + '</b> ' + link('page', 'old', '现在用的') + ' ' + link('page', 'new', '新的') +
     ' · 网络：<b>' + ({ ok: '有', slow: '一直等', off: '没有' }[net]) + '</b> ' + link('net', 'ok', '有') + ' ' + link('net', 'slow', '一直等') + ' ' + link('net', 'off', '没有') +
     ' · 手机存的密码：<b>' + (saved ? '旧的' : '没有') + '</b> ' + link('saved', '', '没有') + ' ' + link('saved', '1111', '旧的') + ' · 对的假密码 2468';
-  var stub = '<script>(' + function (NET, SAVED) {
+  var body = function (NET, SAVED) {
     // window.FAKE: the fake server and the phone's fake storage. Tests may change right/net, hold answers (hold = true) and let them go in any order (go(i)).
     var F = window.FAKE = { right: '2468', net: NET, hold: false, q: [], sent: [], saved: SAVED || null, sets: [] }, gi = Storage.prototype.getItem;
     Storage.prototype.getItem = function (k) { return k === 'jrScanPin' ? F.saved : k === 'jrProgressMe' ? 'Jr' : gi.call(this, k); };
@@ -32,9 +32,15 @@
       if (F.hold) return new Promise(function (ok, no) { F.q.push({ fn: b.fn, pin: b.args[0], res: res, off: off, ok: ok, no: no }); });
       return new Promise(function (r) { setTimeout(function () { r(reply(res)); }, res.ok ? 700 : 2200); });
     };
-  } + ')(' + JSON.stringify(net) + ',' + JSON.stringify(saved) + ');<\/script>';
+  };
   var f = document.getElementById('f'); f.style.width = w ? w + 'px' : '100%'; f.style.height = 'calc(100vh - ' + (document.getElementById('bar').offsetHeight + 4) + 'px)';
-  fetch(page === 'old' ? '../progress.html' : page === 'v1' ? 'progress-v1.html' : 'progress.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { f.srcdoc = t.replace('<head>', '<head>' + stub); });
+  // boot(page, net, saved): load the page again with the fake server (tests call it); resolves when the page has started
+  window.boot = function (pg, nt, sv) {
+    var stub = '<script>(' + body + ')(' + JSON.stringify(nt) + ',' + JSON.stringify(sv) + ');<\/script>';
+    return fetch(pg === 'old' ? '../progress.html' : pg === 'v1' ? 'progress-v1.html' : 'progress.html', { cache: 'no-store' }).then(function (r) { return r.text(); })
+      .then(function (t) { return new Promise(function (ok) { f.onload = function () { setTimeout(ok, 300); }; f.srcdoc = t.replace('<head>', '<head>' + stub); }); });
+  };
+  window.boot(page, net, saved);
 })();
 </script>
 </body></html>
