@@ -341,8 +341,8 @@ function today(){
   /* a smaller screen or larger words: fewer rows, never smaller words. What is due today or late is never folded away */
   const first = near.filter((x,i)=>i<fits || due(x)), more = near.filter(x=>!first.includes(x)).concat(rest); FOLD = more.map(x=>x.id);
   fill($("wait"), first.length ? first.map((x,i)=>waitRow(x,i===0 && !hot.length)) : hot.length ? [] : [["none"+(PAUSED?2:more.length?1:0), ()=>el("p","none",PAUSED ? "修好了会自己出来。" : more.length ? "没有赶的。" : "都做完了。")]]);
-  const say = [more.length ? "另外 "+more.length+" 件" : "", work.length ? "正在做 "+work.length+" 件" : ""].filter(Boolean).join("，"); fill($("rest"), [newsRow(slim || hot.length>0), say && [say, ()=>row(say,"","",()=>toSheet("more"),"thin")], wantsInstall() && ["install", ()=>row("放上主屏幕","","",()=>toSheet("install"),"thin")]].filter(Boolean));
-  const side = [], nr = newsRow(slim); if (nr) side.push(nr); if (work.length) side.push(["h1",()=>el("h2","lab","正在做")], ...work.map(workRow)); if (more.length && tight) side.push(["m"+more.length, ()=>row("另外 "+more.length+" 件","","",()=>toSheet("more"),"thin")]); else kinds(more).forEach(([h,L])=>side.push(["h2"+h,()=>el("h2","lab",h||"另外")], ...L.map(x=>waitRow(x,false)))); fill($("side"), side);
+  const say = [more.length ? "另外 "+more.length+" 件" : "", work.length ? "正在做 "+work.length+" 件" : ""].filter(Boolean).join("，"); fill($("rest"), [newsRow(slim || hot.length>0), !slim && !hot.length && lessonRow(), say && [say, ()=>row(say,"","",()=>toSheet("more"),"thin")], wantsInstall() && ["install", ()=>row("放上主屏幕","","",()=>toSheet("install"),"thin")]].filter(Boolean));
+  const side = [], nr = newsRow(slim), lr = lessonRow(); if (nr) side.push(nr); if (lr) side.push(lr); if (work.length) side.push(["h1",()=>el("h2","lab","正在做")], ...work.map(workRow)); if (more.length && tight) side.push(["m"+more.length, ()=>row("另外 "+more.length+" 件","","",()=>toSheet("more"),"thin")]); else kinds(more).forEach(([h,L])=>side.push(["h2"+h,()=>el("h2","lab",h||"另外")], ...L.map(x=>waitRow(x,false)))); fill($("side"), side);
 }
 const workSay = x => x.wait || (x.kind==="stuck" ? "太久没有写" : x.on+"，"+ago(x.updated)), workRow = x => { const m = workSay(x); return [JSON.stringify(["k",x.id,verb(x),m,x.step]), ()=>row(verb(x), m, x.kind==="stuck"||x.late?"look":"", ()=>toSheet("see-"+x.id))]; };
 /* what has no hour is of two kinds: one word is enough, or one has to sit down for it. Said only when both are there (from the overview page) */
@@ -375,7 +375,8 @@ function doors(){ if (WHO!=="Jr") return fill($("doors"),[]); const D = [["next"
 /* ---- the sheet ---- one at a time, from below; the phone's Back, a press outside and ✕ all close it. Its name stands in the address (#today/do-x), so Back is Back */
 /* the address holds no task's own number, only a tag made from it, so that nothing can be read in the phone's history (小V V-012, 3) */
 const tag = id => { let h = 2166136261; for (const c of String(id)) h = Math.imul(h^c.codePointAt(0),16777619); return "t"+(h>>>0).toString(36); }, tasks = () => LIST ? LIST.near.concat(LIST.rest, LIST.work) : [], taskOf = id => LIST && LIST.near.concat(LIST.rest).find(x=>x.id===id);
-const real = s => { const m = /^(do|see)-(.+)$/.exec(s), x = m && tasks().find(x=>tag(x.id)===m[2]); return x ? m[1]+"-"+x.id : s; }, veil = s => { const m = /^(do|see)-(.+)$/.exec(s); return m ? m[1]+"-"+tag(m[2]) : s; };
+const real = s => { const les = /^les-(.+)$/.exec(s), go = les && tasks().find(x=>x.lesson===les[1]); if (go) return "do-"+go.id;   // a lesson that waits for her opens where 看到了 is
+  const m = /^(do|see)-(.+)$/.exec(s), x = m && tasks().find(x=>tag(x.id)===m[2]); return x ? m[1]+"-"+x.id : s; }, veil = s => { const m = /^(do|see)-(.+)$/.exec(s); return m ? m[1]+"-"+tag(m[2]) : s; };
 const sheet = $("sheet"), spot0 = () => { const [v,s] = location.hash.slice(1).split("/"); return { v: v==="sys" && WHO==="Jr" ? "sys" : "today", s: real(plain(s)) }; }, plain = s => { try { return s ? decodeURIComponent(s) : ""; } catch { return ""; } }, depth = () => (history.state && history.state.d)||0; let shownSheet = "", opener = null;   // depth = how many sheets lie over the page; kept with the address itself
 function toSheet(s){ opener = document.activeElement; history.pushState({d:depth()+1}, "", "#"+spot0().v+"/"+encodeURIComponent(veil(s))); route(); }
 function offSheet(){ if (!spot0().s) return; if (depth()) history.back(); else location.replace("#"+spot0().v); }
@@ -399,13 +400,14 @@ function contents(s){
   if (kind==="see") { const x = LIST.work.find(x=>x.id===id); return x && { title:verb(x), body:[el("p","m"+(x.late?" look":""),workSay(x)), ...steps(x), el("p","m",x.late ? "按了，可是没有人回。去聊天跟大C 讲一声，讲这个名字就可以。" : x.wait ? "按了已经存好。大C 收到了，这里会自己变。" : x.on==="你" ? "这件是你在做。" : "这件是"+x.on+"在做，你先不用做什么。")] }; }
   if (kind==="part") { const l = lamps().find(l=>l.x.id===id); if (!l) return null; const {x,state,old} = l, h = el("div","ph"), known = state!=="none", was = !known && old && x.state!=="none" && x.now && x.now!==SAYS.none;   // 没查 says no hour, only what was seen the last time, if ever
     h.append(lamp(state,true), el("span","n",SAYS[state])); return { title:x.name, body:[h, known && el("p",null, state==="you" ? x.need : x.now), state!=="ok" && el("p",null,x.fix || (state==="you" ? "" : "大C 会去看。要你做的时候，会出现在「今天」。")), x.stop && el("p",null,"停了的话："+x.stop), ok(x.checked) && (state!=="none" ? el("p","m",short(x.checked)+" "+clock(x.checked)+" 查的") : was && el("p","m","上次查到："+x.now+"，"+short(x.checked)+" "+clock(x.checked)))].filter(Boolean) }; }
-  if (s==="more") { const near = LIST.near.concat(LIST.rest).filter(x=>FOLD.includes(x.id)), b = el("div","rowsin"); kinds(near).forEach(([h,L])=>{ b.append(el("h3","sh",h||"等你")); L.forEach(x=>b.append(waitRow(x,false)[1]())); }); if (LIST.work.length) { b.append(el("h3","sh","正在做")); LIST.work.forEach(x=>b.append(workRow(x)[1]())); } return { title:"另外的", body:[b] }; }
+  if (s==="more") { const near = LIST.near.concat(LIST.rest).filter(x=>FOLD.includes(x.id)), b = el("div","rowsin"); kinds(near).forEach(([h,L])=>{ b.append(el("h3","sh",h||"等你")); L.forEach(x=>b.append(waitRow(x,false)[1]())); }); if (LIST.work.length) { b.append(el("h3","sh","正在做")); LIST.work.forEach(x=>b.append(workRow(x)[1]())); } const lr = lessonRow(); if (lr && ![...document.querySelectorAll("#rest .row,#side .row")].some(n=>n.offsetParent && n.textContent.startsWith("这个星期的课"))) b.append(lr[1]()); return { title:"另外的", body:[b] }; }
   if (s==="good") { const b = el("div","rowsin"); lamps().filter(r=>r.state==="ok").forEach(r=>{ const w = row(r.x.name, r.x.now, "", ()=>toSheet("part-"+r.x.id), "bd"); w.insertBefore(lamp("ok"), w.firstChild); b.append(w); }); return { title:"好的", body:[b] }; }
   if (s==="unseen") { const b = el("div","rowsin"); lamps().filter(r=>r.state==="none").forEach(r=>{ const w = row(r.x.name, "", "", ()=>toSheet("part-"+r.x.id), "bd"); w.insertBefore(lamp("none"), w.firstChild); b.append(w); }); return { title:"没查", body:[el("p","m","没有看，所以不知道好不好。"), b] }; }
   if (s==="install") return { title:"放上主屏幕", body:[howInstall(), el("p","m","放好以后，从主屏幕打开，再打一次密码。")], foot:[button("知道了","main",()=>{ closeInstall(); offSheet(); fit(); })] };
   if (s==="next") { const G = {a:[],b:[],c:[],d:[]}; LIST.mine.forEach(x=>{ const d = away(x), w = byTime(x); G[d==null ? (x.lane==="jan"?"c":"d") : d<2 ? "a" : d<8 ? "b" : "c"].push([d==null ? "" : d<2 ? w : short(x.due||x.day), verb(x), /大C/.test(x.on) ? "" : x.on]); }); return { title:"接下来", body:[...part2("今天和明天",G.a), ...part2("七天内",G.b), ...part2("以后",G.c), ...part2("还没排日子",G.d), !LIST.mine.length && el("p","none","没有。")].filter(Boolean) }; }
   if (s==="done") { const G = [[],[],[]], t = dayNo(new Date()); LIST.done.forEach(x=>{ const n = t-dayNo(new Date(x.updated)); G[Math.min(2,Math.max(0,n))].push([n>1 ? short(x.updated) : clock(x.updated), "✓ "+(x.title||verb(x)), x.doneBy||""]); }); return { title:"做完", body:[...part2("今天",G[0]), ...part2("昨天",G[1]), ...part2("更早",G[2]), !LIST.done.length && el("p","none","最近十四天没有。")].filter(Boolean) }; }
   if (s==="news") return newsSheet();
+  if (s==="lessons") return lessonsSheet(); if (kind==="les") return lessonSheet(id); if (s==="notice") return noticeSheet();
   if (s==="rules") return { title:"规矩", body:data.rules.slice().sort(by).map(r=>{ const d = el("div","rule"); d.append(el("h3","n",r.title), el("p",null,r.text)); const go = outside(r.url); if (go) { const a = el("a",null,r.link||"打开"); a.href = go; a.target = "_blank"; a.rel = "noopener"; d.append(a); } return d; }) };
   return null;
 }
@@ -430,6 +432,7 @@ function act(x){
     try { await save({id:x.id, what, say, pins, seen, req}); delete saving[x.id]; finish(x, what); } catch (e) { delete saving[x.id]; if (e && e.moved) return shownSheet==="do-"+x.id ? freshSheet() : toast("没存到："+verb(x)+"。这件刚刚改过，再打开看。"); if (shownSheet!=="do-"+x.id || !btn.isConnected) return toast("没存到："+verb(x)+"。再打开按一次。"); all.forEach(b=>b.disabled = false); btn.textContent = t; note.textContent = "没存到："+(e && e.said ? e.message : "没有网")+"。还在这里，再按一次就好。"; note.hidden = false; note.scrollIntoView({block:"nearest"}); freshSheet(); } };
   const main = (t,w) => { const b = button(t,"main",()=>send(w,"",b)); return b; };
   if (Array.isArray(x.stops)) top.push(...track(x));
+  if (x.act==="lesson") { const c = lessonSheet(x.lesson); return c && { full:c.full, title:c.title, body:[...c.body, note], foot:[main("看到了","ok")] }; }
   if (x.act==="read") return { title:verb(x), body:[...top, el("p",null,x.step||""), lines((x.made||[]).map(t=>["",t])), el("p","m","要改，在聊天里跟大C 讲。发给家长、花钱、印、删、上线，也只在聊天里问你，这里按了不算。"), note], foot:[main("看好了","ok")] };
   /* one word is enough: the answers are the buttons. With a paper beside it when it is about one (认不出是谁的) */
   if (Array.isArray(x.pick) && x.pick.length>1) { const P = papers.length ? showPapers(x, []) : null; return { full:!!P, title:verb(x), body:[...top, el("p",null,x.step||x.next||""), P && P.all, note].filter(Boolean), foot:x.pick.slice(0,3).map(t=>{ const b = button(t,"side",()=>send("ok",t,b)); return b; }) }; }
@@ -467,7 +470,7 @@ function finish(x, what){ delete drafts[draftOf(x)];
   const good = what==="ok", after = () => { again(); scrollTo({top:0}); const nx = good && WHO==="Jr" && LIST.you.find(y=>y.after===x.id);
     toast(what==="ok" && acted()[x.id] && acted()[x.id].say ? "记下了："+acted()[x.id].say : nx ? "做完了。下一步："+verb(nx) : good ? "做完："+verb(x) : "大C 会改，改好再给你看。", ()=>{ const d = acted(); delete d[x.id]; try { keep("demoActs",JSON.stringify(d)); } catch { return toast("没放回来，再按一次。"); } again(); toast("放回来了。"); }); };
   if (shownSheet!=="do-"+x.id) return after();   // gone back meanwhile: nothing is laid over what is open now
-  const o = $("yes"); o.className = good ? "" : "sent"; o.replaceChildren(good ? lamp("ok",true) : lamp("sent",true), el("p","big",good ? (Array.isArray(x.pick) ? "记下了" : ({print:"印好了",look:"可以了",read:"看好了"})[x.act] || "做完了") : "交给大C")); o.hidden = false; sheet.append(o);
+  const o = $("yes"); o.className = good ? "" : "sent"; o.replaceChildren(good ? lamp("ok",true) : lamp("sent",true), el("p","big",good ? (Array.isArray(x.pick) ? "记下了" : ({print:"印好了",look:"可以了",read:"看好了",lesson:"看到了"})[x.act] || "做完了") : "交给大C")); o.hidden = false; sheet.append(o);
   setTimeout(()=>{ if (shownSheet==="do-"+x.id) goHome(); setTimeout(()=>{ o.hidden = true; after(); },60); }, quiet() ? 500 : 1150);
 }
 
@@ -508,6 +511,43 @@ function handOver(v){ const t = told(), done = acted(); clearTimeout(handT); let
     const base = {id, title:x.job, do:x.job, stops:HAND, at:Math.min(n===9 ? 1 : n,3), updated:new Date(Date.parse(a.at)+(n===2 ? STEP[0] : n===3 ? STEP[1] : 0)).toISOString()};
     v.items.push(n===3 ? {...base, do:"看"+x.job, lane:"jr", soon:true, order:50, act:"read", made:x.made, step:"从新闻来的："+x.what} : {...base, state:"work", by:"大C", wait:n===2 ? "" : n===9 ? "没收到" : "送出了，还没收到", late:n===9, step:x.next}); });
   if (next) handT = setTimeout(()=>{ if (!Object.keys(saving).length) demoTake(); }, next+60); return v; }
+
+/* ==== 这个星期的课 (JR, 29-Dec 3:11 PM:「我们准备课程，妈妈那边有通知，所以需要那个 app 的同步」) ====
+   One list of lessons, the same for Jr and 妈妈: what is taught, the stand-in sheet, and how far the paper is. The five steps, the three notices and what stays out are from the 代课 thread's list (4-小知要显示什么, 29-Dec), a proposal, not Jr's words.
+   A lesson 妈妈 stands in for becomes one thing for her to look at the moment it is 审过; she presses 看到了 and Jr sees that. A phone's own notice can be missed, so 看到了 is the proof, never the notice.
+   One lesson: {id, day, from:"14:30", to, cls, sub, who, was:<who usually teaches>, teach, stop, last, lastOn, bring:[], sheet:<number of the paper>, label, faces, count, by:{ok,print}, printed:{at,by}, at:0-5, seen:<when>}. at = how many of LSTEP are done. */
+const LSTEP = ["定了","出好","审过","印好","上完"], OKED = 3, PRINTED = 4, lessons = () => (data.lessons||[]).filter(l=>dayNo(new Date(lAt(l)))>=dayNo(new Date())).sort((a,b)=>(a.day+a.from).localeCompare(b.day+b.from));
+const lAt = l => l.day+"T"+l.from+":00+08:00", lName = l => l.cls+l.sub, hhmm = t => clock("2026-01-01T"+t+":00+08:00"), stands = l => !!l.was && l.was!==l.who, lWhen = l => dayName(lAt(l))+" "+hhmm(l.from).replace(/ [AP]M$/, hhmm(l.from).slice(-2)===hhmm(l.to).slice(-2) ? "" : "$&")+"–"+hhmm(l.to);
+const dueOf = (l,k) => l.by && l.by[k] ? dayNo(new Date(l.by[k]+"T12:00:00+08:00"))-dayNo(new Date()) : null, late = l => l.at<PRINTED && ((n=>n!=null && n<0)(dueOf(l, l.at<OKED ? "ok" : "print")) || dayNo(new Date(lAt(l)))-dayNo(new Date())<=0);
+const byDay = (l,k) => { const n = dueOf(l,k); return n==null ? "" : n<0 ? "迟了" : dayName(l.by[k]+"T12:00:00+08:00")+"前"; };
+/* where it stands, in a few words */
+const lSay = l => (l.at>=PRINTED ? "印好了" : l.at===OKED ? "审过了，"+byDay(l,"print")+"印" : l.at===2 ? (WHO==="Jr" ? "等你审，" : "Jr 还没审，")+byDay(l,"ok") : "大C 在准备，"+byDay(l,"ok")+"审")+(stands(l) && l.at>=OKED ? "，"+(l.seen ? (WHO==="Jr" ? l.who+"看到了" : "你看过了") : (WHO==="Jr" ? l.who : "你")+"还没看") : "");
+const lKind = l => late(l) ? "look" : (WHO==="Jr" ? l.at===2 : stands(l) && l.who===WHO && l.at>=OKED && !l.seen) ? "you" : "";
+function lessonSum(){ const L = lessons(); if (!L.length) return null; const mine = L.filter(l=>lKind(l)==="you").length, no = L.filter(l=>l.at<PRINTED).length; return [L.length+" 堂"+(mine ? "，"+mine+" 堂等你"+(WHO==="Jr" ? "审" : "看") : no ? "，"+no+" 堂还没印" : "，都印好了"), L.some(l=>lKind(l)==="look") ? "look" : mine ? "you" : ""]; }
+function lessonRow(){ const s = lessonSum(); return s && [JSON.stringify(["les",...s]), ()=>row("这个星期的课", s[0], s[1], ()=>toSheet("lessons"), "thin")]; }
+const rowL = l => row(lName(l), lWhen(l)+" · "+lSay(l), lKind(l), ()=>toSheet("les-"+l.id), "les");
+function lessonBody(l){ const b = [], me = n => n===WHO ? "你" : n, kv = (k,v) => { if (!v) return; const p = el("p","kv"); p.append(el("span","k",k), el("span",null,v)); b.push(p); };
+  kv("几点", lWhen(l)); kv("谁教", stands(l) ? me(l.who)+"代课，本来是 "+me(l.was) : me(l.who)); kv("教什么", l.teach); kv("上次", l.last && l.last+(l.lastOn ? "，"+short(l.lastOn+"T12:00:00+08:00")+" 记的" : "")); kv("到这里停", l.stop);
+  kv("纸", l.at<2 ? "还没出好" : l.label+(l.count ? "，"+l.count+" 份" : "")+"，"+(l.at>=PRINTED ? "印好了"+(l.printed ? "，"+dayName(l.printed.at)+" "+clock(l.printed.at)+" "+(l.printed.by===WHO ? "你" : l.printed.by+" ")+"按的" : "") : l.at===OKED ? byDay(l,"print")+"印" : "还没审")); kv("要带", (l.bring||[]).join("、")); return b; }
+const lTrack = l => track({stops:LSTEP, at:l.at});
+function lessonSheet(id){ const l = lessons().find(l=>l.id===id); if (!l) return null; const pages = l.at>=OKED && l.sheet ? showPapers({papers:[l.sheet], labels:[l.label], faces:[l.faces], vers:[""]}, ["代课纸"]) : null, go = LIST && LIST.near.concat(LIST.rest).find(x=>x.lesson===l.id || (WHO==="Jr" && (x.id===l.look || x.id===l.print)));
+  return { full:!!pages, title:lName(l), body:[...lTrack(l), ...lessonBody(l), late(l) && el("p","look","迟了：还没"+(l.at<OKED ? "审" : "印")+"。"), pages && pages.all].filter(Boolean), foot:go ? [button(verb(go),"main",()=>toSheet("do-"+go.id))] : [] }; }
+function lessonsSheet(){ const L = lessons(); if (!L.length) return null; const b = el("div","rowsin"); L.forEach(l=>b.append(rowL(l)));
+  return { title:"这个星期的课", body:[b, el("p","m",WHO==="Jr" ? "审过了，妈妈的小知就会出现。纸印好，她那边也会变。" : "Jr 审过了，这里就会变。看了按「看到了」，Jr 就知道。"), row("手机会响吗", "试一下", "", ()=>toSheet("notice"), "thin")] }; }
+/* what 妈妈 has to look at: made from the lesson itself, so that it can never say something else than the lesson does */
+function lessonIn(v){ const d = acted(), good = id => d[id] && d[id].what==="ok"; (v.lessons||[]).forEach(l=>{ if (l.look && l.at===2 && good(l.look)) l.at = OKED; if (l.print && l.at===OKED && good(l.print)) { l.at = PRINTED; l.printed = {at:d[l.print].at, by:d[l.print].by}; } const s = d["seen-"+l.id]; if (s && s.what==="ok") l.seen = s.at;
+    if (WHO1()==="妈妈" && stands(l) && l.who==="妈妈" && l.at>=OKED && !l.seen) v.items.push({id:"seen-"+l.id, title:"看"+lName(l)+"的课", do:"看"+lName(l)+"的课", lane:"jr", on:"妈妈", order:0, due:lAt(l), act:"lesson", lesson:l.id, step:"Jr 审过了。", updated:new Date().toISOString()}); }); return v; }
+const WHO1 = () => demoWho || WHO;
+
+/* ---- 手机会不会响 ---- only what this very phone can do. The notice of the example is made by the phone itself, five seconds later; a real one, from one phone to the other, needs a key on the Google side and is not made */
+const alone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone===true, isPhoneApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+function noticeSheet(){ const say = el("p","n"), can = "Notification" in window && "serviceWorker" in navigator, p = can ? Notification.permission : "no", b = button("试一下","main",tryNotice);
+  say.id = "nsay"; say.textContent = !can ? (isPhoneApple() && !alone() ? "iPhone 要先放上主屏幕，从主屏幕打开，才会响。" : "这部机不会响。") : p==="denied" ? "这部机关掉了小知的通知。去手机的设定，找小知，打开通知。" : "按「试一下」，准小知通知，然后关掉画面等五秒。";
+  return { title:"手机会响吗", body:[say, el("p","m","响的时候只讲「有新的课」，不讲学生和内容，锁着的画面别人也看得到。"), el("p","m","几时会响：星期日晚上一次，讲下个星期。换"+(WHO==="Jr" ? "妈妈" : "你")+"代课，马上一次。印好了又改，也一次。"), el("p","m","现在是这部机自己响给你看。"+(WHO==="Jr" ? "你审好，妈妈的手机" : "Jr 审好，你的手机")+"真的会响，那条还没做。")], foot:can && p!=="denied" ? [b] : [] }; }
+async function tryNotice(e){ const b = e && e.currentTarget, say = t => { const n = $("nsay"); if (n) n.textContent = t; }; if (b) b.disabled = true;
+  try { const p = await Notification.requestPermission(); if (p!=="granted") { say(p==="denied" ? "没有准。要响的话，去手机的设定打开小知的通知。" : "还没有准，再按一次。"); if (b) b.disabled = p==="denied"; return; }
+    say("好，现在关掉画面，等五秒。"); const r = await navigator.serviceWorker.ready; await nap(5000); await r.showNotification("小知", {body:"有新的课，打开看。（试一下）", icon:"icons/round-192.png", badge:"icons/round-192.png", tag:"lesson", data:"#today/lessons"}); say("响了吗？没有响，看手机是不是静音，或开了勿扰。"); if (b) b.disabled = false; }
+  catch (x) { say("这部机没有响成："+(x && x.message || "不知道为什么")+"。"); if (b) b.disabled = false; } }
 
 /* ==== 审卷 inside 小知 (JR, 28-Dec 10:19 PM; a sample with a made-up paper) ====
    Face by face: 没问题, or a press on the very place; what is wrong is one press more, words only if wanted. One button at the end sends it, with who it was.
@@ -599,7 +639,7 @@ const same = () => !store.ok || (store.get(PIN)===pin && store.get(MARK)===seal)
 function take(v){
   if (!v || !/^(Jr|妈妈)$/.test(v.who) || NAMES.some(n=>!Array.isArray(v[n]))) throw new Error("看不懂");
   WHO = v.who; window.zhiBar.person(WHO); $("app").classList.remove("load"); $("door").hidden = true; $("lock").hidden = false; if ($("iphone")) $("iphone").remove();
-  NAMES.forEach(n => data[n] = v[n].filter(x=>x && typeof x==="object" && x.id)); data.board = v.meta && v.meta.board || null; data.news = WHO==="Jr" && Array.isArray(v.news) ? v.news.filter(x=>x && x.id && x.what) : [];
+  NAMES.forEach(n => data[n] = v[n].filter(x=>x && typeof x==="object" && x.id)); data.board = v.meta && v.meta.board || null; data.lessons = Array.isArray(v.lessons) ? v.lessons.filter(x=>x && x.id && /^20\d\d-\d\d-\d\d$/.test(x.day||"") && x.from && x.to) : []; data.news = WHO==="Jr" && Array.isArray(v.news) ? v.news.filter(x=>x && x.id && x.what) : [];
   [...data.now, ...data.items].forEach(x=>{ if (!/^20\d\d-\d\d-\d\d$/.test(x.day||"")) delete x.day; });
   data.times.forEach(t=>{ if (t.part==="class") delete t.part; });   // the drawing knows a class by its having no part
   const bad = v.bad||[], b = $("badrows"); b.hidden = !(v.paused || bad.length);
@@ -662,7 +702,7 @@ async function demo(){
   if (Q.has("u")) sset("demoUrgent", Q.get("u")||null); const w = Q.get("who")||sget("demoWho"); if (/^(Jr|妈妈)$/.test(w)) demoIn(w); else { $("try").hidden = false; iphoneCard(); const n = $("fresh0"); n.hidden = !(sget("demoActs")||sget("demoPress")||sget("demoNews")); n.onclick = () => { ["demoActs","demoPress","demoNews"].forEach(k=>sset(k,null)); n.hidden = true; }; }
 }
 async function demoIn(w){ demoWho = w; sset("demoWho",w); window.zhiBar.person(w); $("try").hidden = true; $("app").classList.add("load"); await nap(Q.has("still") ? 0 : 450); demoTake(); }
-function demoTake(){ const v = shift(DEMO, demoWho); if (!sget("demoUrgent")) v.items = v.items.filter(x=>!x.alarm); take(replay(handOver(v))); gotAt = Date.now(); foot(false); }
+function demoTake(){ const v = shift(DEMO, demoWho); if (!sget("demoUrgent")) v.items = v.items.filter(x=>!x.alarm); take(replay(lessonIn(handOver(v)))); gotAt = Date.now(); foot(false); }
 async function demoAgain(){ if (busy) return; busy = true; glow(true); await nap(900); glow(false); busy = false; if (Q.has("off")) foot(true); else demoTake(); }
 
 start();
