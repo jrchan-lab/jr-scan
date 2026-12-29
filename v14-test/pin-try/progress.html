@@ -69,7 +69,7 @@
   .fr { background:var(--no); border-radius:12px; padding:3px; } .fpb { position:relative; display:block; width:100%; padding:0; border:0; background:none; color:var(--ink); } button.fpb { cursor:zoom-in; } .fp { position:relative; display:flex; align-items:center; justify-content:center; aspect-ratio:363/240; border-radius:9px; overflow:hidden; background:var(--line); font-size:13px; } .fpb.none .fp { background:none; border:1.5px dashed var(--mute); color:var(--mute); }
   .fp img { position:absolute; left:0; top:0; width:100%; background:#fff; } .fp img.old { height:100%; object-fit:cover; object-position:top; } .fr .fc { width:100%; min-height:44px; margin-top:4px; padding:0; border-radius:9px; font-size:17px; white-space:nowrap; background:none; border:1.5px solid var(--accink); color:var(--accink); }
   /* the line under the password box: one line kept for it, so a message does not push anything */
-  .pinsay { min-height:1.5em; margin:10px 0 0; font-size:16px; line-height:1.5; } .pinsay.wait { color:var(--mute); } .pinsay.bad { color:var(--bad); font-weight:700; } #pin.bad { border-color:var(--bad); box-shadow:0 0 0 1px var(--bad); } #pinGo:disabled { opacity:.7; } #pin:read-only { background:var(--card); color:var(--ink); opacity:.75; }
+  .pinsay { min-height:1.5em; margin:10px 0 0; font-size:16px; line-height:1.5; } .pinsay.wait { color:var(--mute); } .pinsay.bad { color:var(--bad); font-weight:700; } #pin.bad { border-color:var(--bad); box-shadow:0 0 0 1px var(--bad); } #pinGo:disabled { opacity:.7; } #retryGo { margin-top:8px; } #pin:read-only { background:var(--card); color:var(--ink); opacity:.75; }
 </style>
 </head>
 <body><header>
@@ -156,7 +156,7 @@
     var act = function (a, t, cls) { return '<button type="button" class="' + (cls || 'b-act') + '" data-a="' + a + '">' + t + '</button>'; }, slot = function (t, cls) { return '<span class="' + (cls || 'b-act') + ' slot" aria-hidden="true">' + t + '</span>'; };
     var tag = busy[key] ? ['mute', '保存中…'] : f ? ['bad', '没保存到'] : v.adding ? ['wait', '已记 ' + v.ids.length + ' 份'] : !r ? ['wait', '● 还没记'] : r.status === '做完' || r.status === '做到' ? ['ok', TICK('') + '<span>' + said(r) + '</span>'] : ['mute', r.status];
     var last = p ? lastTime(v.k, p.id).replace(/^\S+ /, '') : '';
-    var line = f && !busy[key] ? (f.job.undo ? '撤回' : f.job.recs[0].status === '清掉' ? '清掉' : '「' + said(f.job.recs[0]) + '」') + '没保存到 · ' + (f.said ? '看下面那句' : '没有网络') : !p ? '只能按「没来」' : [v.adding ? '要记' : '', p.faces ? p.faces + ' 面' : '', last ? '上次' + last : ''].filter(Boolean).join(' · ');
+    var line = f && !busy[key] ? (f.job.undo ? '撤回' : f.job.recs[0].status === '清掉' ? '清掉' : '「' + said(f.job.recs[0]) + '」') + '没保存到 · ' + (f.old ? '密码换过了 · 再存一次' : f.said ? '看下面那句' : '没有网络') : !p ? '只能按「没来」' : [v.adding ? '要记' : '', p.faces ? p.faces + ' 面' : '', last ? '上次' + last : ''].filter(Boolean).join(' · ');
     var side = !p ? slot('换卷') : !r ? act('换卷', '换卷') : r.status === '没来' || v.P.concat(v.ids).filter(function (x) { return (x.id || x) !== p.id; }).length === 0 ? slot('再记一份') : act('再记', '再记一份');
     var four = ['做完', '第几面', '没做', '没来'].map(function (a, i) {
       var on = !!r && (r.status === '做到' ? '第几面' : r.status) === a;
@@ -200,7 +200,7 @@
     Promise.resolve(next()).then(function () {
       if (job.pick) pick[key] = job.pick; else delete pick[key];
       msg(''); if (!job.undo && mine === turn) setUndo(key, job);
-    }, function (e) { bad[key] = { job: job, said: !!e.said }; if (e.message === '密码不对。') { if (!stale(g, p)) lock(e.message, p); } else if (e.said && D) msg('没保存到：' + e.message); })
+    }, function (e) { bad[key] = { job: job, said: !!e.said }; if (e.message === '密码不对。') { if (!stale(g, p)) lock(e.message, p); else bad[key].old = true; } else if (e.said && D) msg('没保存到：' + e.message); })
       .then(function () { delete busy[key]; if (D && people() !== drawn) draw(key); else update(key); });
   }
   function press(key, st, face) {
