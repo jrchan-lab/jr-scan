@@ -78,6 +78,7 @@
 </header><main>
 <p class="warn" id="msg" role="status" hidden></p>
 <form id="pinBox" hidden><p>密码（跟扫描网页一样）</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="密码" aria-describedby="pinSay" style="width:160px"> <button class="b-main" id="pinGo">进去</button><p class="pinsay" id="pinSay" role="status" aria-live="polite"></p></form>
+<div id="retryBox" hidden><p class="pinsay bad" id="retrySay" role="status" aria-live="polite"></p><button type="button" class="b-main" id="retryGo">再试</button></div>
 <div id="list"></div>
 <p class="sub" id="foot"></p>
 </main>
@@ -91,9 +92,10 @@
   try { pin = localStorage.getItem('jrScanPin') || ''; me = localStorage.getItem('jrProgressMe') || ''; } catch (e) {} if (ME.indexOf(me) < 0) me = '';
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function msg(t) { $('msg').hidden = !t; $('msg').textContent = t || ''; $('msg').className = D ? 'warn over' : 'warn'; }
-  function call(fn, args) {
+  // p = the password this request carries (default: the one in use now). Every answer is checked against the password and login round it was sent with (小V 29-Dec)
+  function call(fn, args, p) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 40000);
-    return fetch(EXEC_URL, { method: 'POST', redirect: 'follow', signal: c.signal, body: JSON.stringify({ fn: fn, args: [pin].concat(args || []) }) })
+    return fetch(EXEC_URL, { method: 'POST', redirect: 'follow', signal: c.signal, body: JSON.stringify({ fn: fn, args: [p === undefined ? pin : p].concat(args || []) }) })
       .then(function (r) { return r.json(); }).then(function (j) { clearTimeout(t); if (!j.ok) { var e = new Error(j.error); e.said = true; throw e; } return j.result; }, function (e) { clearTimeout(t); throw e; });
   }
   function why(e) { return e.said ? e.message : '没有网络'; }
@@ -133,7 +135,7 @@
     var hit = ''; Object.keys(D.state).sort().forEach(function (d) { var s = D.state[d][k.c.id + '|' + k.name]; if (d < day && s && s.papers[id]) hit = dm(d) + ' ' + said(s.papers[id]); });
     return hit;
   }
-  function take(v) { if (v.n >= D.n) { D.n = v.n; D.state = v.state; D.people = v.people; } }
+  function take(v) { if (!D) return; if (v.n >= D.n) { D.n = v.n; D.state = v.state; D.people = v.people; } }
   function newReq() { var a = new Uint8Array(8); crypto.getRandomValues(a); return Date.now().toString(36) + '-' + Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   // the phone's own date, only to notice that midnight has passed since the last load; which day it is always comes from the server
   function phoneDate() { return new Date().toDateString(); }
@@ -193,12 +195,12 @@
   // sends the lines one by one; what Drive answered is what the card shows. A line that failed keeps its number, so sending it again never makes two.
   function run(key, job) {
     if (busy[key]) return;
-    var mine = ++turn, next = function () { return job.recs.length ? call('press', [job.recs[0]]).then(function (v) { take(v); job.recs.shift(); return next(); }) : null; };
+    var mine = ++turn, p = pin, g = gen, next = function () { return job.recs.length ? call('press', [job.recs[0]], p).then(function (v) { take(v); job.recs.shift(); return next(); }) : null; };
     delete bad[key]; busy[key] = true; if (undo && undo.key === key) endUndo(); update(key);
     Promise.resolve(next()).then(function () {
       if (job.pick) pick[key] = job.pick; else delete pick[key];
       msg(''); if (!job.undo && mine === turn) setUndo(key, job);
-    }, function (e) { bad[key] = { job: job, said: !!e.said }; if (e.message === '密码不对。') lock(e.message); else if (e.said) msg('没保存到：' + e.message); })
+    }, function (e) { bad[key] = { job: job, said: !!e.said }; if (e.message === '密码不对。') { if (!stale(g, p)) lock(e.message, p); } else if (e.said && D) msg('没保存到：' + e.message); })
       .then(function () { delete busy[key]; if (D && people() !== drawn) draw(key); else update(key); });
   }
   function press(key, st, face) {
@@ -412,7 +414,7 @@
   /* who is in a class */
   function who(cid, name, on, rec) {
     var key = 'who|' + cid; if (busy[key] || (!rec && newDay())) return; if (!me) return askMe(function () { who(cid, name, on, rec); }); rec = rec || { cls: cid, name: name, on: on, by: me, req: newReq() }; busy[key] = true; delete bad[key]; draw();
-    call('who', [rec]).then(function (v) { take(v); msg(''); }, function (e) { bad[key] = { why: why(e), rec: rec }; if (e.message === '密码不对。') lock(e.message); }).then(function () { delete busy[key]; draw(); });
+    var p = pin, g = gen; call('who', [rec], p).then(function (v) { take(v); if (D) msg(''); }, function (e) { bad[key] = { why: why(e), rec: rec }; if (e.message === '密码不对。' && !stale(g, p)) lock(e.message, p); }).then(function () { delete busy[key]; draw(); });
   }
   function whoBox(c) {
     var key = 'who|' + c.id, have = D.people[c.id], all = [].concat.apply([], c.grades.map(function (g) { return D.names[g] || []; })).concat(c.students).filter(function (n, i, L) { return L.indexOf(n) === i; });
@@ -455,32 +457,47 @@
   function pinSay(t, how) { $('pinSay').textContent = t || ''; $('pinSay').className = 'pinsay' + (how ? ' ' + how : ''); $('pin').classList.toggle('bad', how === 'bad'); }
   function pinBusy(on) { $('pinGo').disabled = on; $('pinGo').textContent = on ? '核对中…' : '进去'; $('pin').readOnly = on; }
   var OLDPIN = '这部手机存的密码不对了（可能换过密码）。请打新的密码。';
-  function lock(t) { closeOver(); endUndo(); disarm(); D = null; cards = {}; $('list').textContent = ''; count(''); $('foot').textContent = ''; $('pinBox').hidden = false; msg('');
-    if (t === '密码不对。') { pin = ''; try { localStorage.removeItem('jrScanPin'); } catch (x) {} pinSay(OLDPIN, 'bad'); } else pinSay(t, t ? 'bad' : ''); }
+  // gen = the login round. A new round starts when the page locks or a password is typed; an answer to an older round changes nothing
+  var gen = 0, loadNow = 0, loadG = -1;
+  function stale(g, p) { return g !== gen || p !== pin; }
+  // the phone keeps only a password that just worked, never an empty one; it forgets one only if it is still the one that was refused
+  function keep(p) { if (p) try { localStorage.setItem('jrScanPin', p); } catch (x) {} }
+  function forget(p) { try { if (p && localStorage.getItem('jrScanPin') === p) localStorage.removeItem('jrScanPin'); } catch (x) {} }
+  function retry(t) { $('retryBox').hidden = !t; $('retrySay').textContent = t || ''; }
+  function lock(t, p) { gen++; closeOver(); endUndo(); disarm(); D = null; cards = {}; $('list').textContent = ''; count(''); $('foot').textContent = ''; retry(''); $('pinBox').hidden = false; msg('');
+    if (t === '密码不对。') { p = p === undefined ? pin : p; forget(p); if (pin === p) pin = ''; pinSay(OLDPIN, 'bad'); } else pinSay(t, t ? 'bad' : ''); }
   function firstMe() { if (!me && !over && Object.keys(cards).length) askMe(); }
   function load(note) {
     if (!pin) { lock(''); return; }
+    if (loadNow && loadG === gen) return;   // one at a time: switching back to the page twice sends one
+    var p = pin, g = gen, mine = ++turnLoad; loadNow = mine; loadG = g; retry('');
     if (!D) count('加载中…');
-    call('load').then(function (v) { var old = D && D.today; if (D && v.n < D.n && v.today === old) return;
+    call('load', [], p).then(function (v) { if (stale(g, p)) return; var old = D && D.today; if (D && v.n < D.n && v.today === old) return;
       D = v; loadedOn = phoneDate(); $('pinBox').hidden = true;
       if (v.today !== old) { closeOver(); endUndo(); disarm(); day = v.today; pick = {}; whoOpen = {}; window.scrollTo(0, 0); var lost = Object.keys(bad).filter(function (k) { return /^\d{4}-/.test(k) && k.slice(0, 10) !== day; })[0]; note = (note || '') + (lost ? dm(lost.slice(0, 10)) + ' 还有没保存到的，按左上角 ‹ 回去再存一次。' : ''); }
       Object.keys(pics).forEach(function (id) { if (!Object.keys(pics[id]).length) delete pics[id]; });   // none last time: ask again, it may have been made since
       msg(note); draw(); earlyPics(); firstMe(); },
-      function (e) { if (e.message === '密码不对。') lock(e.message); else msg((D ? '没加载到新的（' : '没加载到（') + why(e) + '）。' + (D ? '画面上是刚才的。' : '等一下再开。')); });
+      function (e) { if (stale(g, p)) return; if (e.message === '密码不对。') return lock(e.message, p);
+        if (D) return msg('没加载到新的（' + why(e) + '）。画面上是刚才的。');
+        count(''); retry(e.name === 'AbortError' ? '等了 40 秒还没有回音，网络可能太慢。存着的密码还在，按「再试」。' : e.said ? '还没加载到：' + e.message + ' 按「再试」。' : '没有网络，还没加载到。存着的密码还在，网络好了按「再试」。'); })
+      .then(function () { if (loadNow === mine) loadNow = 0; });
   }
+  var turnLoad = 0;
+  $('retryGo').onclick = function () { load(); };
+  window.addEventListener('online', function () { if (!$('retryBox').hidden) load(); });
   $('prev').onclick = function () { if (D) go(-1); }; $('next').onclick = function () { if (D) go(1); };
   $('pinBox').onsubmit = function (e) {
     e.preventDefault(); if ($('pinGo').disabled) return; var p = $('pin').value.trim();
     if (!p) { pinSay('先打密码，再按「进去」。', 'bad'); $('pin').focus(); return; }
-    pin = p; pinBusy(true); pinSay('核对密码中…', 'wait');
-    call('load').then(function (v) { try { localStorage.setItem('jrScanPin', pin); } catch (x) {} pinBusy(false); pinSay(''); $('pin').value = ''; D = v; day = v.today; loadedOn = phoneDate(); $('pinBox').hidden = true; msg(''); draw(); earlyPics(); firstMe(); },
-      function (x) { pin = ''; pinBusy(false);
+    var g = ++gen; pinBusy(true); pinSay('核对密码中…', 'wait');
+    call('load', [], p).then(function (v) { if (g !== gen) return; pin = p; keep(p); pinBusy(false); pinSay(''); $('pin').value = ''; D = v; day = v.today; loadedOn = phoneDate(); $('pinBox').hidden = true; msg(''); draw(); earlyPics(); firstMe(); },
+      function (x) { if (g !== gen) return; pinBusy(false);
         if (x.message === '密码不对。') { $('pin').value = ''; pinSay('密码不对，再打一次。', 'bad'); $('pin').focus(); }
         else if (x.said) pinSay('还没进去：' + x.message, 'bad');
         else if (x.name === 'AbortError') pinSay('等了 40 秒还没有回音，网络可能太慢。还不知道密码对不对，再按一次「进去」。', 'bad');
         else pinSay('没有网络，还不知道密码对不对。网络好了再按一次「进去」。', 'bad'); });
   };
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && D && (loadedOn !== phoneDate() || !(Object.keys(busy).length || over || undo || armed))) load(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !D && !$('retryBox').hidden) return load(); if (!document.hidden && D && (loadedOn !== phoneDate() || !(Object.keys(busy).length || over || undo || armed))) load(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (big) closeBig(); else if (!over || over.kind !== 'me' || me) closeOver(); } });
   document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('button'); if (b && !b.disabled) b.classList.add('pressing'); });
   ['pointerup', 'pointercancel', 'blur'].forEach(function (t) { window.addEventListener(t, function () { document.querySelectorAll('button.pressing').forEach(function (x) { x.classList.remove('pressing'); }); }, true); });
