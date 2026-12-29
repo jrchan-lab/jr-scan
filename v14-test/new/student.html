@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-here="student">
+<head>
+<meta charset="utf-8">
+<title>小知 新版</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#16281f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小知 新版">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/tab2.svg" type="image/svg+xml" sizes="any"><link rel="icon" href="icons/round2-32.png" type="image/png" sizes="32x32"><link rel="icon" href="icons/round2-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/full2-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="bar.css"><link rel="stylesheet" href="style.css" data-z="today" media="not all"><link rel="stylesheet" href="days.css" data-z="days" media="not all"><link rel="stylesheet" href="scan.css" data-z="scan" media="not all"><link rel="stylesheet" href="student.css" data-z="student" media="all"><link rel="stylesheet" href="call.css" data-z="call" media="not all">
+</head>
+<body class="air4">
+<template id="t-today"><main id="app">
+  <div class="air" aria-hidden="true"><canvas class="glow"></canvas><canvas class="glow"></canvas></div><i id="spark" aria-hidden="true"></i>
+  <section class="stage p-stops turn" id="stage">
+    <canvas aria-hidden="true"></canvas>
+    <header class="top"><h1 class="hid">小知</h1><button type="button" id="fresh" hidden></button><time id="date" hidden></time><a id="up" href="./#today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>今天</a><a id="sysgo" href="./#sys" aria-label="系统" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 17.6h5.6M10 20.4h4M12 3.6a6 6 0 0 0-3.7 10.7c.6.5.9 1.1.9 1.8v1.5h5.6v-1.5c0-.7.3-1.3.9-1.8A6 6 0 0 0 12 3.6z"/></svg>系统<b hidden></b></a><button type="button" id="lock" hidden>锁上</button></header>
+    <p class="msg" id="msg" role="status" hidden></p>
+    <form id="door" hidden><label for="pin">密码，跟记进度一样</label><div><input id="pin" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button>进去</button></div></form>
+    <div id="try" hidden><p>全部是假的例子，不用密码。</p><button type="button" data-try="Jr">看你的</button><button type="button" data-try="妈妈">看妈妈的</button><button type="button" data-try="Jr" data-hot="1">看有紧急的事</button><button type="button" id="fresh0" hidden>重新开始</button></div>
+    <div class="read" id="read"><i class="gx"></i><i class="gx"></i><i class="gx"></i></div>
+    <div id="alarm" hidden></div>
+    <div class="sky" id="sky" hidden><input type="range" id="dial" min="0" step="1" aria-label="今天到明天，左右移动那盏灯"><i class="grip" id="grip"></i></div>
+    <button type="button" class="back" id="back">回到现在</button>
+    <div class="parts" id="parts" hidden><div id="need"></div><h2 class="lab" id="goodh">好的</h2><div class="tiles" id="good"></div><h2 class="lab" id="noneh">没查，所以不知道好不好</h2><div class="tiles" id="none"></div></div>
+  </section>
+  <div class="page" id="page">
+    <p class="warn" id="warn" hidden></p>
+    <p class="warn" id="badrows" hidden></p>
+    <div id="today"><div id="ask"></div><div id="wait"><i class="gx"></i><i class="gx"></i></div><div id="rest"></div><div id="side"></div></div>
+    <div id="doors"></div>
+  </div>
+</main>
+<dialog id="sheet" aria-labelledby="st"><div class="sh1"><h2 id="st" tabindex="-1"></h2><button type="button" id="sx" aria-label="关"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div id="sb"></div><div id="sf" hidden></div><div id="yes" role="status" hidden></div></dialog>
+<div id="toast" role="status" hidden></div></template>
+<template id="t-days"><div class="wrap" id="wrap"><p class="no">在拿资料…</p></div>
+<dialog id="dlg" aria-label="选日子"></dialog><dialog id="fd" aria-labelledby="ft"></dialog><div id="toast" role="status" hidden></div></template>
+<template id="t-scan"><div class="wrap" id="wrap">
+  <div class="top"><button type="button" class="ib" id="back" aria-label="回去选学生" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>拍卷</h1></div>
+  <div id="work" class="two"><section id="pick"></section><section id="drop" aria-label="照片"><div class="who" id="who"></div><div id="thumbs"></div><div class="take" id="take"></div><div id="foot"><p id="say" role="status"></p><button type="button" class="bt main" id="go"></button></div><p class="fn" id="fn"></p></section></div>
+  <p class="test">测试版：照片不会送出去，关掉就没有。<button type="button" class="ln" id="fake">没有卷在手上？用假照片</button></p>
+</div>
+<div id="toast" role="status" hidden></div><input type="file" id="cam" accept="image/*" capture="environment" hidden aria-label="拍一页"><input type="file" id="alb" accept="image/*" multiple hidden aria-label="选照片，可以多张">
+<dialog id="dlg" aria-label="看这张照片"></dialog></template>
+<template id="t-student"><div class="wrap" id="wrap"><p class="sub" id="wait">在拿资料…</p></div>
+<dialog id="dlg" aria-labelledby="dt"><div class="dh"><h3 id="dt"></h3><button type="button" id="dx" aria-label="关"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div id="pages"></div></dialog></template>
+<template id="t-call"><div class="wrap" id="wrap"><p class="no">在拿资料…</p></div>
+<dialog id="dlg" aria-labelledby="dt"></dialog><div id="toast" role="status" hidden></div></template>
+<script src="config.js"></script>
+<script src="zhi.js"></script>
+<script src="bar.js"></script>
+<script src="fake-class.js"></script>
+<script src="places.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

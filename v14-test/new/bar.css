@@ -1,0 +1,25 @@
+/* The way around: four places, always on the screen. Phone = along the bottom; 860 px and wider = down the left side. Same file on every page of 小知. */
+html{background:#12241f}
+/* the sizes of words, the same on every page: they follow the text size set on the phone (rem, with <meta name="text-scale">) and grow a little with the width; the smallest is never under 14 at the ordinary setting */
+:root{--f14:clamp(0.8750rem,0.5425rem + 1.364vw,0.9800rem);--f15:clamp(0.9375rem,0.5813rem + 1.462vw,1.0500rem);--f16:clamp(1.0000rem,0.6200rem + 1.559vw,1.1200rem);--f17:clamp(1.0625rem,0.6587rem + 1.656vw,1.1900rem);--f19:clamp(1.1875rem,0.7362rem + 1.851vw,1.3300rem);--f22:clamp(1.3750rem,0.8525rem + 2.144vw,1.5400rem);--f26:clamp(1.6250rem,1.0075rem + 2.533vw,1.8200rem);--f28:clamp(1.7500rem,1.0850rem + 2.728vw,1.9600rem)}
+/* --wide = how wide a page may be on a computer: the whole window but for its edges, up to 1520 (JR, 29-Dec: 「还是很窄」). One number for every page */
+:root{--wide:min(1520px,calc(100vw - var(--rail) - 80px))}
+:root{--bar:calc(3.3rem + 10px + env(safe-area-inset-bottom));--rail:0px}
+.bar4{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;height:var(--bar);padding-bottom:env(safe-area-inset-bottom);background:#12241f;border-top:1px solid rgba(240,239,230,.14);font:400 var(--f14)/1.2 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+.bar4 a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#c2cdc1;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.bar4 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bar4 a[aria-current]{color:#ffe07a}.bar4 a[aria-current]::before{content:"";position:absolute;top:-1px;width:36px;height:2px;border-radius:1px;background:#ffe07a}
+.bar4 a:active{opacity:.7}.bar4 a:focus-visible{outline:2px solid #ffe07a;outline-offset:-4px;border-radius:12px}
+.bar4 b.hot{background:#ffd9bd;color:#8e2b06;font-weight:700}.bar4 b{position:absolute;top:6px;left:calc(50% + 8px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ffe07a;color:#16281f;font-size:12px;line-height:17px;text-align:center}
+/* on a phone 系统 is on top of 今天, not in the bar; while it is open 今天 is lit, because that is where it belongs */
+@media (max-width:859px){.bar4 a[data-k=sys]{display:none!important}.bar4[data-at=sys] a[data-k=today]{color:#ffe07a}.bar4[data-at=sys] a[data-k=today]::before{content:"";position:absolute;top:-1px;width:36px;height:2px;border-radius:1px;background:#ffe07a}}
+@media (min-width:860px){:root{--bar:0px;--rail:92px}
+ .bar4{top:0;right:auto;bottom:0;width:var(--rail);height:auto;flex-direction:column;justify-content:flex-start;gap:2px;padding:clamp(8px,6vh,64px) 0 0;border:0;border-right:1px solid rgba(240,239,230,.14)}
+ .bar4 a{flex:none;height:72px}.bar4 a:hover{color:#f6f5ee}.bar4 a[aria-current]:hover{color:#ffe07a}.bar4 a[aria-current]::before{top:18px;left:-1px;width:2px;height:36px}}
+/* the same light and the same glass for the pages that have no line and no lamp (JR, 28-Dec: every page one design). On 今天 and 系统 the light follows the lamp and the hour; here it stands still, in the same place and colours.
+   --glass is the quiet one, for things to read; what waits for a person keeps the bright edge */
+:root{--glass:linear-gradient(155deg,rgba(226,255,240,.12),rgba(226,255,240,.035) 45%,rgba(226,255,240,.075)),rgba(14,44,36,.42);--rim:inset 0 0 0 1px rgba(233,255,246,.13),inset 0 1px 0 rgba(255,255,255,.12),0 14px 30px -18px rgba(0,0,0,.45)}
+body.air4{background:none}.air4::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .5 .5 0 0 -.44'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E"),radial-gradient(circle at 55% 256px,rgba(146,193,170,0.330) 0px,rgba(146,193,170,0.316) 70px,rgba(146,193,170,0.278) 141px,rgba(146,193,170,0.224) 212px,rgba(146,193,170,0.164) 283px,rgba(146,193,170,0.109) 354px,rgba(146,193,170,0.065) 425px,rgba(146,193,170,0.035) 495px,rgba(146,193,170,0.017) 566px,rgba(146,193,170,0.007) 637px,rgba(146,193,170,0.002) 708px,rgba(146,193,170,0.001) 779px,transparent 850px),radial-gradient(circle at -30px 710px,rgba(58,160,150,.34),rgba(52,142,140,.24) 130px,rgba(46,124,130,.09) 195px,transparent 240px),linear-gradient(180deg,#16281f,#132621 420px,#12241f 1100px)}
+@media (min-width:860px){.air4::before{background-position:0 0,var(--rail) 0,0 0,0 0}}
+@media (prefers-reduced-transparency:reduce){:root{--glass:#24403a}}
+@media print{.bar4{display:none}}
