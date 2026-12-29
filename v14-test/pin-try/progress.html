@@ -200,7 +200,7 @@
     Promise.resolve(next()).then(function () {
       if (job.pick) pick[key] = job.pick; else delete pick[key];
       msg(''); if (!job.undo && mine === turn) setUndo(key, job);
-    }, function (e) { bad[key] = { job: job, said: !!e.said }; if (e.name === 'AbortError') { bad[key].check = 'wait'; recheck(key); } else if (e.message === '密码不对。') { if (!stale(g, p)) lock(e.message, p); else bad[key].old = true; } else if (e.said && D) msg('没保存到：' + e.message); })
+    }, function (e) { bad[key] = { job: job, said: !!e.said }; if (e.name === 'AbortError') { bad[key].check = 'wait'; recheck(key); } else if (e.message === '密码不对。') { bad[key].old = true; if (!stale(g, p)) lock(e.message, p); } else if (e.said && D) msg('没保存到：' + e.message); })
       .then(function () { delete busy[key]; if (D && people() !== drawn) draw(key); else update(key); });
   }
   // 40 s without an answer is not "no network": Drive may have saved it. Read the records again and say what they hold now; never send the change again by itself (小V 30-Dec)
@@ -430,7 +430,7 @@
   /* who is in a class */
   function who(cid, name, on, rec) {
     var key = 'who|' + cid; if (busy[key] || (!rec && newDay())) return; if (!me) return askMe(function () { who(cid, name, on, rec); }); rec = rec || { cls: cid, name: name, on: on, by: me, req: newReq() }; busy[key] = true; delete bad[key]; draw();
-    var p = pin, g = gen; call('who', [rec], p).then(function (v) { take(v); if (D) msg(''); }, function (e) { bad[key] = { why: why(e), rec: rec }; if (e.name === 'AbortError') { bad[key].check = 'wait'; setTimeout(function () { whoCheck(cid); }); } else if (e.message === '密码不对。') { if (!stale(g, p)) lock(e.message, p); else bad[key].old = true; } }).then(function () { delete busy[key]; draw(); });
+    var p = pin, g = gen; call('who', [rec], p).then(function (v) { take(v); if (D) msg(''); }, function (e) { bad[key] = { why: why(e), rec: rec }; if (e.name === 'AbortError') { bad[key].check = 'wait'; setTimeout(function () { whoCheck(cid); }); } else if (e.message === '密码不对。') { bad[key].old = true; if (!stale(g, p)) lock(e.message, p); } }).then(function () { delete busy[key]; draw(); });
   }
   function whoCheck(cid) {
     var key = 'who|' + cid, f = bad[key]; if (!f || !D) return; var p = pin, g = gen; f.check = 'wait'; draw();
