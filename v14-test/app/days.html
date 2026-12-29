@@ -70,6 +70,7 @@
   }
   /* the class itself: when, who teaches, what to print, and after it how many were photographed. Nothing is said that is not known */
   function lesson(c) { var l = X.lessons[c.id], p = P.filter(function (x) { return x.cls === c.id.toUpperCase(); })[0], sh = X.shot[day], out = ['<span>' + esc(c.time) + (l ? '，' + esc(l[0]) + '教' : '') + '</span>'];
+    if (day === TODAY && c.students.every(function (n) { return has(day, c, n); })) out.push('<a href="./?who=' + encodeURIComponent(v0()) + '#today">记完了，回今天</a>');
     if (day === TODAY) out.push(p ? (X.printed.indexOf(p.id) >= 0 ? '<span class="ok">' + ic(TICK) + esc(p.name) + '，印好了</span>' : '<a href="./?who=' + encodeURIComponent(v0()) + '#today">要印：' + esc(p.name) + (l ? '，每人 ' + l[1] + ' 张' : '') + '</a>') : '<span>这一班还没有卷</span>');
     if (sh && sh[0]) out.push(sh[1] ? '<a class="ask" href="./?who=' + encodeURIComponent(v0()) + '#today">那天拍了 ' + sh[0] + ' 份，' + sh[1] + ' 份认不出</a>' : '<span class="ok">' + ic(TICK) + '那天拍了 ' + sh[0] + ' 份，全部认出</span>'); return '<div class="ls">' + out.join('') + '</div>'; }
   function v0() { try { return sessionStorage.getItem('demoWho') || 'Jr'; } catch (e) { return 'Jr'; } }
@@ -92,6 +93,6 @@
   FAKE('sample').then(function (v) { C = v.classes; X = v; TODAY = v.today; P = v.papers.map(function (p) { return p; }); S = v.state;
     /* the days before yesterday, made up so that the calendar has something to say: all written down, but for one */
     for (var i = 2; i <= 40; i++) { var d = add(TODAY, -i); C.forEach(function (c) { if (c.days.indexOf(dow(d)) < 0) return; c.students.forEach(function (n, j) { if (i === 5 && j === 0) return; S[d] = S[d] || {}; if (!S[d][c.id + '|' + n]) S[d][c.id + '|' + n] = (i + j) % 7 === 0 ? { absent: true, papers: {} } : { absent: false, papers: { 'DEMO-OLD': { status: '做完', face: 0, faces: 2, paper: '旧的卷' } } }; }); }); }
-    day = TODAY; wk = sunday(TODAY); mon = TODAY.slice(0, 7); draw(); });
+    day = TODAY; wk = sunday(TODAY); mon = TODAY.slice(0, 7); var want = new URLSearchParams(location.search).get('c'); if (C.some(function (c) { return c.id === want; })) cid = want; draw(); });
 })();
 </script></body></html>

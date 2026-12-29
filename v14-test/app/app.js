@@ -285,8 +285,12 @@ const Q = new URLSearchParams(location.search), sset = (k,v)=>{ try { v==null ? 
 const svg = (d, cls) => { const n = document.createElementNS("http://www.w3.org/2000/svg","svg"); n.setAttribute("viewBox","0 0 24 24"); n.setAttribute("aria-hidden","true"); if (cls) n.setAttribute("class",cls); d.split("|").forEach(p=>{ const e = document.createElementNS("http://www.w3.org/2000/svg","path"); e.setAttribute("d",p); n.append(e); }); return n; };
 const TICK = "M6.5 12.6l3.7 3.7 7.3-8";
 
-/* what the big words count: everything with a time, and what is urgent even without one */
-const waiting = () => LIST.near.concat(LIST.rest.filter(urgent));
+/* ==== 要你定 / 要你做 (JR, 29-Dec 4:25 PM:「我现在的决定和任务」) ====
+   One list, two groups, and nothing written twice: a line that carries its answers (`pick`) is something to decide, every other one something to do. What waits for 妈妈 is hers, so on Jr's page it stands under 另外的 and is not counted. */
+const mine = x => !(WHO==="Jr" && /妈妈/.test(x.on)), isPick = x => Array.isArray(x.pick) && x.pick.length>1, byDue = (a,b) => (away(a)??9e9)-(away(b)??9e9) || (Date.parse(a.due)||9e15)-(Date.parse(b.due)||9e15) || (a.order||99)-(b.order||99);
+const decide = () => LIST.you.filter(x=>isPick(x) && mine(x) && !urgent(x)).sort(byDue), todo = () => LIST.near.filter(x=>!isPick(x) && mine(x) && !urgent(x)).sort(byDue);
+/* what the big words count: what is to be done and has a day, and what is urgent even without one */
+const waiting = () => todo().concat(LIST.you.filter(urgent));
 const num2 = n => n===2 ? "两" : num(n);
 /* ---- the greeting ---- it says the real thing (JR chose 2乙, 29-Dec). Only what the list itself knows; a few ways to say it, one a day, so that it does not change at every look. Urgent, broken and held back never come here: words() says those plainly */
 const TRUE = {
@@ -296,10 +300,13 @@ const TRUE = {
   oneDid: [d=>d+"，剩一件", d=>d+"，还差一件"],
   one: [v=>v+"，就收工", v=>"只差"+v],
   more: [v=>"先"+v, v=>"从"+v+"开始"] };
-function greet(){ const s = STOPS.find(x=>x.cls && x.h>nowH()), cls = s && s.h-nowH()<2 ? s : null, w = waiting(), n = w.length, x = w.slice().sort((a,b)=>(Date.parse(a.due)||9e15)-(Date.parse(b.due)||9e15))[0], t = dayNo(new Date()), pick = (L,v,or) => { const F = L.map(f=>f(v)).filter(w=>[...w].length<=8); return F.length ? F[(t+n)%F.length] : or; };   // 8 characters are what a phone has room for; what does not fit is not cut, it is said another way
+function greet(){ const s = STOPS.find(x=>x.cls && x.h>nowH()), cls = s && s.h-nowH()<2 ? s : null, w = waiting(), n = w.length, x = w.slice().sort(byDue)[0], t = dayNo(new Date()), pick = (L,v,or) => { const F = L.map(f=>f(v)).filter(w=>[...w].length<=8); return F.length ? F[(t+n)%F.length] : or; };   // 8 characters are what a phone has room for; what does not fit is not cut, it is said another way
   const last = LIST.done.find(y=>ok(y.updated) && dayNo(new Date(y.updated))===t && new RegExp(WHO==="Jr" ? "Jr" : "妈妈").test(y.doneBy||y.on||"")), did = last && ({print:"印好了",look:"看好了"})[last.act], v = x && verb(x);
-  if (cls && n===0) return pick(TRUE.soon, clock(T0+cls.h*HOUR).replace(/ [AP]M/,"")); if (!n) return did ? pick(TRUE.noneDid,did) : pick(TRUE.none);
-  return n===1 ? (did && pick(TRUE.oneDid,did)) || pick(TRUE.one,v,"剩一件") : pick(TRUE.more,v,num2(n)+"件等你"); }
+  const q = decide().length;
+  if (cls && n===0) return pick(TRUE.soon, clock(T0+cls.h*HOUR).replace(/ [AP]M/,"")); if (!n && q) return num2(q)+"样等你定"; if (!n) return did ? pick(TRUE.noneDid,did) : pick(TRUE.none);
+  return n===1 && !q ? (did && pick(TRUE.oneDid,did)) || pick(TRUE.one,v,"剩一件") : pick(TRUE.more,v,num2(n)+"件等你"); }
+/* the line under it: the one of the overview page. With something to decide the two groups below say the same, so it is left out */
+const under = () => decide().length ? [] : brief();
 
 /* ---- the words on top ---- */
 function words(){
@@ -308,7 +315,7 @@ function words(){
   else if (free!=null) { const n = STOPS.find(s=>s.h>free && s.id!=="now"); out.push(el("div","when",say1(free)), el("div","big","没有排事")); p(n ? "下一件："+n.big+"，"+(n.label||say1(n.h)) : ""); }
   else if (sel!=="now") { const s = stopOf(sel); out.push(el("div","when",s.label ? say1(s.h).split(" ")[0]+" "+s.label : say1(s.h)), el("div","big"+(s.big.length>6?" long":""),s.big)); s.lines.forEach(t=>p(t)); }
   else if (PAUSED) out.push(el("div","when","现在 "+clock(Date.now())), el("div","big hello long","单暂时看不到"));
-  else { const bad = lamps().filter(r=>r.state==="bad"), hot = LIST.you.filter(urgent), w = hot.length ? "先处理这"+(hot.length>1 ? num2(hot.length) : "")+"件" : bad.length ? num2(bad.length)+"样坏了" : greet(); out.push(el("div","when","现在 "+clock(Date.now())), el("div","big hello"+(w.length>6?" long":""),w)); if (bad.length) p(bad.map(r=>r.x.name).join("、")+"坏了。","look"); p(...brief()); }
+  else { const bad = lamps().filter(r=>r.state==="bad"), hot = LIST.you.filter(urgent), w = hot.length ? "先处理这"+(hot.length>1 ? num2(hot.length) : "")+"件" : bad.length ? num2(bad.length)+"样坏了" : greet(); out.push(el("div","when","现在 "+clock(Date.now())), el("div","big hello"+(w.length>6?" long":""),w)); if (bad.length) p(bad.map(r=>r.x.name).join("、")+"坏了。","look"); p(...under()); }
   const k = view+sel+free+out.map(n=>n.outerHTML).join(""); if (k===key) return; const move = key && !quiet() && key.slice(0,3)!==view.slice(0,3); key = k;
   /* only the words that changed are put in; the others are not touched, so nothing blinks */
   if (read.children.length===out.length && out.every((n,i)=>n.className===read.children[i].className)) out.forEach((n,i)=>{ if (read.children[i].textContent!==n.textContent) read.children[i].textContent = n.textContent; }); else read.replaceChildren(...out);
@@ -327,10 +334,12 @@ function fill(box, rows){ const old = new Map([...box.children].map(n=>[n.datase
   want.forEach((n,i)=>{ if (box.children[i]!==n) box.insertBefore(n, box.children[i]||null); }); while (box.children.length>want.length) box.lastChild.remove(); box.hidden = !want.length; }
 const CHEV = "M9.5 6l6 6-6 6";
 function row(name, meta, mcls, go, cls){ const b = el("button","row "+(cls||"")); b.type = "button"; if (cls==="lead") b.append(el("i","glass")); const t = el("span","rt"); t.append(el("span","n",name)); if (meta) t.append(el("span","m "+(mcls||""),meta)); b.append(t, svg(CHEV,"chev")); b.onclick = go; return b; }
-const whose = x => WHO==="Jr" && /妈妈/.test(x.on) ? "妈妈" : "", waitRow = (x,lead) => { const w = [byTime(x)||"有空", whose(x)].filter(Boolean).join(" · "); return [JSON.stringify(["w",x.id,verb(x),w,mark(x),lead]), ()=>row(verb(x), w, mark(x), ()=>toSheet("do-"+x.id), lead?"lead":"")]; };
-let FOLD = [], fits = 3, slim = false, tight = false;
-/* how many rows this screen holds, asked again when the screen, the words or the list change */
-function fit(){ if (!LIST) return; room(); if (view!=="sys") for (const [f,s,t] of wide() ? [[3,0,0],[3,0,1],[3,1,1]] : [[3,0,0],[3,1,0],[2,1,0],[1,1,0]]) { fits = f; slim = !!s; tight = !!t; today(); if ($("app").offsetHeight<=innerHeight+1) break; } room(); }
+const whose = x => WHO==="Jr" && /妈妈/.test(x.on) ? "妈妈" : "", waitRow = (x,lead) => { const w = [x.got ? "记了 "+x.got+"/"+x.count : byTime(x)||(isPick(x) ? "" : "有空"), whose(x)].filter(Boolean).join(" · "); return [JSON.stringify(["w",x.id,verb(x),w,mark(x),lead]), ()=>row(verb(x), w, mark(x), ()=>open1(x), lead?"lead":"")]; };
+/* a press leads to the thing itself: the paper, the question, or for 记进度 the page with that class open. That one is done when the whole class is written down, nobody presses 做完 for it */
+const noteAt = x => (EXEC ? "../progress.html" : "days.html")+"?c="+encodeURIComponent(x.cls||""), open1 = x => x.act==="note" ? location.assign(noteAt(x)) : toSheet("do-"+x.id);
+let FOLD = [], fits = 3, slim = false, tight = false, bare = false, small = false;
+/* how many rows this screen holds, asked again when the screen, the words or the list change. With a question on the page: first the news goes into 另外 (bare), last of all the question itself becomes one row (small); something urgent makes it one at once */
+function fit(){ if (!LIST) return; room(); if (view!=="sys") for (const [f,s,t,b,m] of wide() ? [[4],[4,0,1],[3,1,1],[2,1,1],[2,1,1,0,1]] : [[3],[3,1],[2,1],[1,1],[1,1,0,1],[2,1,0,0,1],[1,1,0,0,1],[1,1,0,1,1]]) { fits = f; slim = !!s; tight = !!t; bare = !!b; small = !!m; today(); if ($("app").offsetHeight<=innerHeight+1) break; } room(); }
 /* the page is as high as the window really is; when all of it is seen it cannot be moved */
 function room(){ const r = document.documentElement; r.style.setProperty("--vh", innerHeight+"px"); const all = $("app").offsetHeight<=innerHeight+1; if (all && scrollY) scrollTo(0,0); r.classList.toggle("fits", all); }
 if (window.ResizeObserver) { const w = new ResizeObserver(()=>requestAnimationFrame(room)); w.observe($("app")); document.addEventListener("DOMContentLoaded", ()=>{ const b = document.querySelector(".bar4"); if (b) w.observe(b); }); }
@@ -339,14 +348,30 @@ function today(){
   $("msg").hidden = true; const due = x => { const d = away(x); return d!=null && d<=0; }, hot = LIST.near.concat(LIST.rest).filter(urgent), near = LIST.near.filter(x=>!hot.includes(x)), rest = LIST.rest.filter(x=>!hot.includes(x)), work = LIST.work;
   fill($("alarm"), hot.map(x=>[JSON.stringify([x.id,verb(x),x.step,x.next,byTime(x)]), ()=>alarm(x)])); if (window.zhiBar) window.zhiBar.alarm(hot.length);
   /* a smaller screen or larger words: fewer rows, never smaller words. What is due today or late is never folded away */
-  const first = near.filter((x,i)=>i<fits || due(x)), more = near.filter(x=>!first.includes(x)).concat(rest); FOLD = more.map(x=>x.id);
-  fill($("wait"), first.length ? first.map((x,i)=>waitRow(x,i===0 && !hot.length)) : hot.length ? [] : [["none"+(PAUSED?2:more.length?1:0), ()=>el("p","none",PAUSED ? "修好了会自己出来。" : more.length ? "没有赶的。" : "都做完了。")]]);
-  const say = [more.length ? "另外 "+more.length+" 件" : "", work.length ? "正在做 "+work.length+" 件" : ""].filter(Boolean).join("，"); fill($("rest"), [newsRow(slim || hot.length>0), !slim && !hot.length && lessonRow(), say && [say, ()=>row(say,"","",()=>toSheet("more"),"thin")], wantsInstall() && ["install", ()=>row("放上主屏幕","","",()=>toSheet("install"),"thin")]].filter(Boolean));
-  const side = [], nr = newsRow(slim), lr = lessonRow(); if (nr) side.push(nr); if (lr) side.push(lr); if (work.length) side.push(["h1",()=>el("h2","lab","正在做")], ...work.map(workRow)); if (more.length && tight) side.push(["m"+more.length, ()=>row("另外 "+more.length+" 件","","",()=>toSheet("more"),"thin")]); else kinds(more).forEach(([h,L])=>side.push(["h2"+h,()=>el("h2","lab",h||"另外")], ...L.map(x=>waitRow(x,false)))); fill($("side"), side);
+  const Q = decide(), D = todo(), first = D.filter((x,i)=>i<fits || due(x)), more = D.filter(x=>!first.includes(x)).concat(LIST.near.concat(LIST.rest).filter(x=>!D.includes(x) && !Q.includes(x) && !hot.includes(x))), W = wide(); FOLD = more.map(x=>x.id);
+  /* one question at a time, answered where it stands; the next comes when this one is done. The others are one press away */
+  const over = more.length ? "另外"+num2(more.length)+"件" : work.length ? "正在做"+num2(work.length)+"件" : "";
+  const q = Q[0], lab = (t,k,to) => ["lab"+t+k, ()=>{ const h = el("div","labs"); h.append(el("h2","lab",t)); if (k) h.append(button(k,"z",()=>toSheet(to))); return h; }], left = Q.length-1;
+  fill($("ask"), !q ? [] : small || hot.length ? [[JSON.stringify(["qs",q.id,verb(q),left]), ()=>row(verb(q), "要你定"+(left ? num2(left+1)+"样" : ""), "you", ()=>toSheet(left ? "asks" : "do-"+q.id))]] : [lab("要你定", left ? "另外"+num2(left)+"样" : "", "asks"), [JSON.stringify(["q",seenOf(q),byTime(q)]), ()=>askCard(q)]]);
+  document.body.classList.toggle("asks", !!q && !small && !hot.length);
+  fill($("wait"), [...(q && (first.length || over) ? [lab("要你做", W ? "" : bare && newsRow(true) ? "新闻"+(over ? "和"+over : "") : over, "more")] : []), ...(first.length ? first.map((x,i)=>waitRow(x,i===0 && !hot.length && !q)) : hot.length || q ? [] : [["none"+(PAUSED?2:more.length?1:0), ()=>el("p","none",PAUSED ? "修好了会自己出来。" : more.length ? "没有赶的。" : "都做完了。")]])]);
+  const nr = newsRow(slim || hot.length>0), nw = newsRow(slim), lr = lessonRow(), say = more.length ? "另外 "+more.length+" 件" : work.length ? "正在做 "+work.length+" 件" : "", R = [q ? !bare && newsRow(true) : nr, !q && !slim && !hot.length && lr, !q && say && [say, ()=>row(say,"","",()=>toSheet("more"),"thin")], wantsInstall() && ["install", ()=>row("放上主屏幕","","",()=>toSheet("install"),"thin")]].filter(Boolean);
+  fill($("rest"), R);
+  const side = []; if (nw) side.push(nw); if (lr) side.push(lr); if (more.length) side.push(["m"+more.length, ()=>row("另外 "+more.length+" 件","","",()=>toSheet("more"),"thin")]); if (work.length && !tight) side.push(["h1",()=>el("h2","lab","正在做")], ...work.map(workRow)); fill($("side"), side);
 }
 const workSay = x => x.wait || (x.kind==="stuck" ? "太久没有写" : x.on+"，"+ago(x.updated)), workRow = x => { const m = workSay(x); return [JSON.stringify(["k",x.id,verb(x),m,x.step]), ()=>row(verb(x), m, x.kind==="stuck"||x.late?"look":"", ()=>toSheet("see-"+x.id))]; };
-/* what has no hour is of two kinds: one word is enough, or one has to sit down for it. Said only when both are there (from the overview page) */
-const kinds = L => { const t = L.filter(byTime), r = L.filter(x=>!byTime(x)), q = r.filter(x=>x.quick), s = r.filter(x=>!x.quick); return (q.length && s.length ? [["赶时间的",t],["回一句就好",q],["要坐下来做",s]] : [["",L]]).filter(([,l])=>l.length); };
+/* ---- a question ---- what 大C would take, why, and its weak point with the way round it; every answer is one press, and can be taken back. The one 大C would take is the bright button, never pressed by itself.
+   A press in the first moment after the card came is not taken: it was meant for what stood there before (greenfield Pane #2072 does the same) */
+const putBack = id => { const d = acted(); delete d[id]; try { keep("demoActs",JSON.stringify(d)); } catch { return toast("没放回来，再按一次。"); } again(); toast("放回来了。"); };
+const advice = x => [x.best && x.why && [["大C 建议"+x.best+"："], x.why], x.weak && [["弱点："], x.weak+(x.fix ? "解决："+x.fix : "")]].filter(Boolean).map(([[k],t])=>{ const p = el("p","ad"); p.append(el("b",null,k), t); return p; });
+const picks = (x, go) => { const L = x.pick.slice(0,3); if (L.includes(x.best)) L.sort((a,b)=>(b===x.best)-(a===x.best)); return L.map(t=>{ const b = button(t, t===x.best ? "main" : "side", ()=>go(t,b)); return b; }); };
+function askCard(x){ const n = el("section","ask"), f = el("div","af"), an = el("div","an"), at = performance.now(), t = byTime(x), req = stamp(), seen = seenOf(x); an.append(el("h3",null,verb(x))); if (t) an.append(el("span","m "+mark(x),t)); n.append(an, ...advice(x));
+  if (!x.best && (x.step||x.next)) n.append(el("p","ad",x.step||x.next));
+  if ((x.papers||[]).length) f.append(button("看卷","main",()=>toSheet("do-"+x.id)));
+  else f.append(...picks(x, async (t,b)=>{ if (performance.now()-at<600 || saving[x.id]) return; saving[x.id] = true; const all = [...f.children], was = b.textContent; all.forEach(k=>k.disabled = true); b.textContent = "在存…";
+    try { await save({id:x.id, what:"ok", say:t, seen, req}); delete saving[x.id]; again(); toast("记下了："+t, ()=>putBack(x.id)); }
+    catch (e) { delete saving[x.id]; if (e && e.moved) { again(); return toast("没存到。这件刚刚改过，再看一次。"); } all.forEach(k=>k.disabled = false); b.textContent = was; toast("没存到："+(e && e.said ? e.message : "没有网")+"。再按一次就好。"); } }));
+  n.append(f); return n; }
 /* where it stands: 出好 → 审过 → 你印. Only for what has steps written */
 const track = x => steps(x).slice(1);
 
@@ -400,7 +425,9 @@ function contents(s){
   if (kind==="see") { const x = LIST.work.find(x=>x.id===id); return x && { title:verb(x), body:[el("p","m"+(x.late?" look":""),workSay(x)), ...steps(x), el("p","m",x.late ? "按了，可是没有人回。去聊天跟大C 讲一声，讲这个名字就可以。" : x.wait ? "按了已经存好。大C 收到了，这里会自己变。" : x.on==="你" ? "这件是你在做。" : "这件是"+x.on+"在做，你先不用做什么。")] }; }
   if (kind==="part") { const l = lamps().find(l=>l.x.id===id); if (!l) return null; const {x,state,old} = l, h = el("div","ph"), known = state!=="none", was = !known && old && x.state!=="none" && x.now && x.now!==SAYS.none;   // 没查 says no hour, only what was seen the last time, if ever
     h.append(lamp(state,true), el("span","n",SAYS[state])); return { title:x.name, body:[h, known && el("p",null, state==="you" ? x.need : x.now), state!=="ok" && el("p",null,x.fix || (state==="you" ? "" : "大C 会去看。要你做的时候，会出现在「今天」。")), x.stop && el("p",null,"停了的话："+x.stop), ok(x.checked) && (state!=="none" ? el("p","m",short(x.checked)+" "+clock(x.checked)+" 查的") : was && el("p","m","上次查到："+x.now+"，"+short(x.checked)+" "+clock(x.checked)))].filter(Boolean) }; }
-  if (s==="more") { const near = LIST.near.concat(LIST.rest).filter(x=>FOLD.includes(x.id)), b = el("div","rowsin"); kinds(near).forEach(([h,L])=>{ b.append(el("h3","sh",h||"等你")); L.forEach(x=>b.append(waitRow(x,false)[1]())); }); if (LIST.work.length) { b.append(el("h3","sh","正在做")); LIST.work.forEach(x=>b.append(workRow(x)[1]())); } const lr = lessonRow(); if (lr && ![...document.querySelectorAll("#rest .row,#side .row")].some(n=>n.offsetParent && n.textContent.startsWith("这个星期的课"))) b.append(lr[1]()); return { title:"另外的", body:[b] }; }
+  if (s==="asks") { const Q = decide(); if (!Q.length) return null; const b = el("div","rowsin"); Q.forEach(x=>b.append(waitRow(x,false)[1]())); return { title:"要你定", body:[b] }; }
+  if (s==="more") { const F = LIST.near.concat(LIST.rest).filter(x=>FOLD.includes(x.id)), b = el("div","rowsin"), day = x => mine(x) && (away(x)!=null || x.soon), put = (h,L,make) => { if (!L.length) return; b.append(el("h3","sh",h)); L.forEach(x=>b.append(make(x))); }, w = x => waitRow(x,false)[1]();
+    put("要你做", F.filter(day).sort(byDue), w); put("还没排日子", F.filter(x=>mine(x) && !day(x)), w); put("等妈妈", F.filter(x=>!mine(x)), w); put("正在做", LIST.work, x=>workRow(x)[1]()); const lr = lessonRow(); const shown = t => [...document.querySelectorAll("#rest .row,#side .row")].some(n=>n.offsetParent && n.textContent.includes(t)), nw = newsRow(true); if (nw && !shown("新闻")) b.append(nw[1]()); if (lr && !shown("这个星期的课")) b.append(lr[1]()); return { title:"另外的", body:[b] }; }
   if (s==="good") { const b = el("div","rowsin"); lamps().filter(r=>r.state==="ok").forEach(r=>{ const w = row(r.x.name, r.x.now, "", ()=>toSheet("part-"+r.x.id), "bd"); w.insertBefore(lamp("ok"), w.firstChild); b.append(w); }); return { title:"好的", body:[b] }; }
   if (s==="unseen") { const b = el("div","rowsin"); lamps().filter(r=>r.state==="none").forEach(r=>{ const w = row(r.x.name, "", "", ()=>toSheet("part-"+r.x.id), "bd"); w.insertBefore(lamp("none"), w.firstChild); b.append(w); }); return { title:"没查", body:[el("p","m","没有看，所以不知道好不好。"), b] }; }
   if (s==="install") return { title:"放上主屏幕", body:[howInstall(), el("p","m","放好以后，从主屏幕打开，再打一次密码。")], foot:[button("知道了","main",()=>{ closeInstall(); offSheet(); fit(); })] };
@@ -435,7 +462,8 @@ function act(x){
   if (x.act==="lesson") { const c = lessonSheet(x.lesson); return c && { full:c.full, title:c.title, body:[...c.body, note], foot:[main("看到了","ok")] }; }
   if (x.act==="read") return { title:verb(x), body:[...top, el("p",null,x.step||""), lines((x.made||[]).map(t=>["",t])), el("p","m","要改，在聊天里跟大C 讲。发给家长、花钱、印、删、上线，也只在聊天里问你，这里按了不算。"), note], foot:[main("看好了","ok")] };
   /* one word is enough: the answers are the buttons. With a paper beside it when it is about one (认不出是谁的) */
-  if (Array.isArray(x.pick) && x.pick.length>1) { const P = papers.length ? showPapers(x, []) : null; return { full:!!P, title:verb(x), body:[...top, el("p",null,x.step||x.next||""), P && P.all, note].filter(Boolean), foot:x.pick.slice(0,3).map(t=>{ const b = button(t,"side",()=>send("ok",t,b)); return b; }) }; }
+  if (isPick(x)) { const P = papers.length ? showPapers(x, []) : null; return { full:!!P, title:verb(x), body:[...top, (x.step||x.next) && el("p",null,x.step||x.next), ...advice(x), P && P.all, note].filter(Boolean), foot:picks(x,(t,b)=>send("ok",t,b)) }; }
+  if (x.act==="note") return { title:verb(x), body:[...top, el("p",null,x.step||x.next||"全班记完，这件会自己不见。"), note], foot:[button("去记进度","main",()=>location.assign(noteAt(x)))] };
   if (x.act==="look" && papers.length) return review(x, papers, names, top, note, send);
   if (x.act==="print" && papers.length) { const P = showPapers(x, names), pdf = EXEC ? outside(x.pdf) : "outside.html", b = button("印好了","main",()=>{ const w = P.wrong(); if (w) { note.textContent = w; note.hidden = false; note.scrollIntoView({block:"nearest"}); return; } send("ok","",b); }); return { full:true, title:verb(x), body:[...top, el("p",null,x.step||x.next||""), P.all, note], foot:[pdf && button("打开来印","side",()=>window.open(pdf,"_blank","noopener")), b].filter(Boolean) }; }
   const what = el("p",null,x.step||x.next||"还没有写要怎样做，问大C。"), go = outside(x.url);
@@ -462,13 +490,14 @@ async function save(a){
 /* the example is joined up: a paper that was looked at and is fine comes back as one to print, a printed one can be written down in 记进度, and what is written there stands on the pupil's card */
 const acted = () => { try { return JSON.parse(sget("demoActs"))||{}; } catch { return {}; } };
 /* the made-up list with what was pressed here: 可以 / 印好了 = done, 要改 = 大C's turn, never done */
-function replay(v){ const d = acted(), good = id => d[id] && d[id].what==="ok"; v.items = v.items.filter(x=>!x.after || good(x.after)); v.items = v.items.map(x=>{ const a = d[x.id]; return !a ? x : a.what==="ok" ? {...x, state:"done", updated:a.at, on:a.by, doneBy:a.by+"按的"} : {...x, title:"改："+(x.title||x.do), do:"改："+verb(x), on:"大C", who:"", lane:"own", due:"", dueText:"", act:"", step:"要改："+a.say, updated:a.at}; }); v.system.forEach(s=>{ const a = s.go && d[s.go]; if (a && a.what==="ok") { s.need = ""; s.state = "ok"; s.now = "好了"; s.checked = a.at; } }); return v; }
+function replay(v){ const d = acted(), good = id => d[id] && d[id].what==="ok"; v.items = v.items.filter(x=>!x.after || good(x.after)); v.items = v.items.map(x=>{ if (x.act==="note") { const day = new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date()), S = new Map(); let L = []; try { L = JSON.parse(sget("demoPress"))||[]; } catch {} L.filter(r=>r.cls===x.cls && r.date===day).forEach(r=>S.set(r.name, r.status!=="清掉")); const got = [...S.values()].filter(Boolean).length; return got>=x.count ? {...x, state:"done", updated:new Date().toISOString(), doneBy:"全班记完"} : got ? {...x, got} : x; }
+  const a = d[x.id]; return !a ? x : a.what==="ok" ? {...x, state:"done", updated:a.at, on:a.by, doneBy:a.say ? a.by+"选了"+a.say : a.by+"按的"} : {...x, title:"改："+(x.title||x.do), do:"改："+verb(x), on:"大C", who:"", lane:"own", due:"", dueText:"", act:"", step:"要改："+a.say, updated:a.at}; }); v.system.forEach(s=>{ const a = s.go && d[s.go]; if (a && a.what==="ok") { s.need = ""; s.state = "ok"; s.now = "好了"; s.checked = a.at; } }); return v; }
 let toastT = 0;
 function toast(text, undo){ const t = $("toast"); clearTimeout(toastT); t.replaceChildren(el("span",null,text)); if (undo) t.append(button("撤回","undo",()=>{ t.hidden = true; undo(); })); t.hidden = false; toastT = setTimeout(()=>{ t.hidden = true; }, undo ? 8000 : 4000); }
 const draftOf = x => JSON.stringify([x.id, x.papers, x.vers]);   // marks belong to one version of a paper
 function finish(x, what){ delete drafts[draftOf(x)];
   const good = what==="ok", after = () => { again(); scrollTo({top:0}); const nx = good && WHO==="Jr" && LIST.you.find(y=>y.after===x.id);
-    toast(what==="ok" && acted()[x.id] && acted()[x.id].say ? "记下了："+acted()[x.id].say : nx ? "做完了。下一步："+verb(nx) : good ? "做完："+verb(x) : "大C 会改，改好再给你看。", ()=>{ const d = acted(); delete d[x.id]; try { keep("demoActs",JSON.stringify(d)); } catch { return toast("没放回来，再按一次。"); } again(); toast("放回来了。"); }); };
+    toast(what==="ok" && acted()[x.id] && acted()[x.id].say ? "记下了："+acted()[x.id].say : nx ? "做完了。下一步："+verb(nx) : good ? "做完："+verb(x) : "大C 会改，改好再给你看。", ()=>putBack(x.id)); };
   if (shownSheet!=="do-"+x.id) return after();   // gone back meanwhile: nothing is laid over what is open now
   const o = $("yes"); o.className = good ? "" : "sent"; o.replaceChildren(good ? lamp("ok",true) : lamp("sent",true), el("p","big",good ? (Array.isArray(x.pick) ? "记下了" : ({print:"印好了",look:"可以了",read:"看好了",lesson:"看到了"})[x.act] || "做完了") : "交给大C")); o.hidden = false; sheet.append(o);
   setTimeout(()=>{ if (shownSheet==="do-"+x.id) goHome(); setTimeout(()=>{ o.hidden = true; after(); },60); }, quiet() ? 500 : 1150);
@@ -576,7 +605,7 @@ function beside(p, W, H, wide, ink, taken){ const w = wide, h = 20, X = p.x/100*
   [0,10,22].forEach((far,f)=>[[1,-1],[1,0],[1,1],[0,-1],[0,1],[-1,-1],[-1,0],[-1,1]].forEach(([i,j],o)=>{ const d = i&&j ? 7 : RING+2, cx = X+i*(d+far+w/2), cy = Y+j*(d+far+h/2), b = [cx-w/2,cy-h/2,cx+w/2,cy+h/2], out = w*h-hit(b,[0,0,W,H]);
     const s = (ink ? ink.at(b[0]/W,b[1]/H,b[2]/W,b[3]/H) : 0)*6 + taken.reduce((n,t)=>n+hit(b,t),0)/(w*h)*8 + out/(w*h)*20 + f*.25 + o*.01; if (!best || s<best.s) best = { s, b, dx:cx-X, dy:cy-Y }; })); return best; }
 function review(x, papers, names, top, note, send){
-  const dk = draftOf(x), D = drafts[dk] || (drafts[dk] = { f:{}, say:"" }), list = el("div","rvs"), main = button("可以","main",()=>go()), all = [];   // all = the faces that are really there
+  const dk = draftOf(x), D = drafts[dk] || (drafts[dk] = { f:{}, say:"" }), list = el("div","rvs"), main = button("可以印","main",()=>go()), all = [];   // all = the faces that are really there
   const lab = el("label","n","还想讲什么？（可不填）"), ta = el("textarea"), tail = el("div","fix"); ta.id = "say"; lab.htmlFor = "say"; ta.rows = 2; ta.maxLength = 500; ta.value = D.say; ta.oninput = () => { D.say = ta.value; count(); }; tail.append(lab, ta);
   const F = k => D.f[k] || (D.f[k] = { ok:false, on:false, pins:[] }), live = k => F(k).ok ? [] : F(k).pins, pins = () => all.reduce((n,a)=>n+live(a.k).length,0); let loaded = false, lack = "";   // lack = the faces that must be there and are not
   /* the line over the button: always there, so nothing jumps. It speaks of the last mark, and there a wrong one is moved or taken off */
@@ -595,14 +624,14 @@ function review(x, papers, names, top, note, send){
     const near = live(a.k).map(p=>[Math.hypot((p.x-x)/100*W,(p.y-y)/100*H),p]).filter(q=>q[0]<=RING).sort((q,r)=>q[0]-r[0])[0]; if (near) { cur = { a, p:near[1] }; return redraw("这里已经是第 "+num(near[1])+" 处"); }
     if (S.pins.length>=MOST) { cur = null; return redraw("一面最多 "+MOST+" 处，这一处没有记"); }
     const p = { x:c(x), y:c(y), k:"", t:"" }; S.ok = false; S.on = true; S.pins.push(p); cur = { a, p }; redraw(); }
-  function count(){ const n = pins(); main.textContent = n ? "送出 "+n+" 处要改" : D.say.trim() ? "送出要改的" : "可以"; }
+  function count(){ const n = pins(); main.textContent = n ? "送出 "+n+" 处要改" : D.say.trim() ? "送出要改的" : "可以印"; }
   function go(){
     const miss = all.find(a=>!F(a.k).ok && !F(a.k).pins.length && !(F(a.k).on && D.say.trim())); note.hidden = true;
     if (!loaded) { note.textContent = "卷还没有全部拿到，等一下。一直没来就关掉再开。"; note.hidden = false; tail.append(note); note.scrollIntoView({block:"end"}); return; }
     if (!all.length) { note.textContent = lack; note.hidden = false; tail.append(note); note.scrollIntoView({block:"end"}); return; }
     if (miss) { note.textContent = F(miss.k).on ? miss.name+"：在卷子上按一下要改的地方，或在最下面写一句。" : miss.name+"还没看。按「没问题」或「有要改的」。"; note.hidden = false; miss.box.append(note); miss.box.scrollIntoView({block:"end"}); return; }
     let i = 0; const L = all.filter(a=>live(a.k).length).map(a=>a.name+"："+live(a.k).map(p=>(++i)+" "+[p.k,p.t.trim()].filter(Boolean).join("，")).join("；")); if (D.say.trim()) L.push(D.say.trim());
-    tail.append(note); if (lack && !L.length) { note.textContent = lack+"看不全，不能按可以。"; note.hidden = false; note.scrollIntoView({block:"end"}); return; }
+    tail.append(note); if (lack && !L.length) { note.textContent = lack+"看不全，不能按可以印。"; note.hidden = false; note.scrollIntoView({block:"end"}); return; }
     if (lack) L.push(lack); send(L.length ? "fix" : "ok", L.join("。"), main, all.flatMap(a=>live(a.k).map(p=>({ paper:a.p, face:a.i, x:p.x, y:p.y, kind:p.k, say:p.t.trim() }))));
   }
   function faceBox(a, src){
@@ -618,7 +647,8 @@ function review(x, papers, names, top, note, send){
       rows.replaceChildren(...live(k).map(p=>{ const i = num(p), r = el("div","pr"), c = el("div","ks"), t = el("input"), b = el("div","ph3"), m = { a, p }; KINDS.forEach(k=>{ const b = button(k,"chip",()=>{ p.k = p.k===k ? "" : k; a.draw(); }); b.setAttribute("aria-pressed", p.k===k); c.append(b); });
         t.type = "text"; t.maxLength = 200; t.placeholder = "想讲的话"; t.value = p.t; t.setAttribute("aria-label", "第 "+i+" 处，想讲的话，可不填"); t.oninput = () => { p.t = t.value; }; const mv = button("移动","z",()=>move(m)); mv.setAttribute("aria-pressed", !!moving && moving.p===p); b.append(t, mv, button("拿掉","z",()=>drop(m))); const h = el("div","ph2"); h.append(el("b","tag in",i), c); r.append(h, b); return r; })); };
     if (window.ResizeObserver) new ResizeObserver(place).observe(pad); im.onload = place;
-    bar.append(bad, good); box.append(h, pic, bar, rows); a.draw(); return box;
+    const K = ((x.keys||[])[papers.indexOf(a.p)]||[])[a.i-1]||[], ans = el("div","ans"); ans.hidden = true; K.forEach(t=>ans.append(el("p",null,t))); if (K.length) { const see = button("看答案","z",()=>{ ans.hidden = !ans.hidden; see.textContent = ans.hidden ? "看答案" : "收起答案"; }); h.insertBefore(see, zoom); }   // as on the review page of now: the answers beside the paper, only when asked for
+    bar.append(bad, good); box.append(h, ans, pic, bar, rows); a.draw(); return box;
   }
   const wait = el("p","m","卷在来…"); list.append(wait); tell();
   gather(x, (j,i,u)=>{ const k = papers[j]+"/"+i, name = (papers.length>1 && names[j] ? names[j]+" " : "")+"第 "+i+" 面", a = { k, name, p:papers[j], i }; all.push(a); a.box = faceBox(a, u); list.insertBefore(a.box, wait); })
