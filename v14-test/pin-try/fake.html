@@ -15,14 +15,17 @@
     ' · 手机存的密码：<b>' + (saved ? '旧的' : '没有') + '</b> ' + link('saved', '', '没有') + ' ' + link('saved', '1111', '旧的') + ' · 对的假密码 2468';
   var body = function (NET, SAVED) {
     // window.FAKE: the fake server and the phone's fake storage. Tests may change right/net, hold answers (hold = true) and let them go in any order (go(i)).
-    var F = window.FAKE = { right: '2468', net: NET, hold: false, q: [], sent: [], saved: SAVED || null, sets: [] }, gi = Storage.prototype.getItem;
-    Storage.prototype.getItem = function (k) { return (k === 'jrScanPin' || k === 'jrTrialPin') ? F.saved : (k === 'jrProgressMe' || k === 'jrTrialMe') ? (parent.NOME ? null : 'Jr') : gi.call(this, k); };
-    Storage.prototype.setItem = function (k, v) { if (k === 'jrScanPin' || k === 'jrTrialPin') { F.saved = String(v); F.sets.push(String(v)); } };
-    Storage.prototype.removeItem = function (k) { if (k === 'jrScanPin' || k === 'jrTrialPin') { F.saved = null; F.sets.push(null); } };
+    var F = window.FAKE = { right: '2468', net: NET, hold: false, q: [], sent: [], saved: SAVED || null, sets: [], ls: {} }, gi = Storage.prototype.getItem, K = parent.KEEPFAKE; parent.KEEPFAKE = null;   // K: 重新打开同一页（关掉、刷新），假服务器和手机存的东西都留着（第十六轮）
+    if (K) { F.saved = K.saved; F.ls = K.ls || {}; F.right = K.right; }
+    var WK = function (k) { return k === 'jrProgressWait' || k === 'jrTrialWait'; };
+    Storage.prototype.getItem = function (k) { return (k === 'jrScanPin' || k === 'jrTrialPin') ? F.saved : (k === 'jrProgressMe' || k === 'jrTrialMe') ? (parent.NOME ? null : 'Jr') : WK(k) ? (F.ls[k] === undefined ? null : F.ls[k]) : gi.call(this, k); };
+    Storage.prototype.setItem = function (k, v) { if (k === 'jrScanPin' || k === 'jrTrialPin') { F.saved = String(v); F.sets.push(String(v)); } if (WK(k)) F.ls[k] = String(v); };
+    Storage.prototype.removeItem = function (k) { if (k === 'jrScanPin' || k === 'jrTrialPin') { F.saved = null; F.sets.push(null); } if (WK(k)) delete F.ls[k]; };
     var D = { n: 1, today: '2026-12-30', days: [{ date: '2026-12-29', on: true, time: '2:30–4:30' }, { date: '2026-12-30', on: true, time: '2:30–4:30' }], classes: [{ id: 'S5-fake', name: '五年级（假）', grades: ['S5'], papers: '', students: ['学生甲', '学生乙', '学生丙'] }],
       people: { 'S5-fake': ['学生甲', '学生乙', '学生丙'] }, names: {}, papers: [{ id: 'CUTI-S5-20261229', date: '2026-12-29', cls: 'S5', name: '复习卷（华文） 1张', faces: 3 }, { id: 'CUTI-S5-20261230', date: '2026-12-30', cls: 'S5', name: '复习卷（数学） 1张', faces: 4 }], state: {}, list_at: '2026-12-30T08:00:00', version: '' };
     // a tiny fake server that keeps what was saved: F.store = false makes it drop the next changes (the answer still comes back); F.other(fn) changes it as another phone would
     F.store = true; F.n = 1; F.reqs = {}; F.ver = {}; F.pv = {};
+    if (K) { D = K.D; F.n = K.n; F.reqs = K.reqs; F.ver = K.ver; F.pv = K.pv; F.vcheck = K.vcheck; } F.data = function () { return D; };
     // F.defer: the server takes the request but writes it only when F.apply(i) is called (a write that comes late); F.vcheck: the trial server of part 2 refuses a change made on an older record (base); F.after: it writes, then fails while reading back (unsure)
     function key(r) { return r.cls + '|' + r.name; }
     function vkey(r) { return r.date + '|' + r.cls + '|' + r.name; }
@@ -59,7 +62,8 @@
   };
   var f = document.getElementById('f'); f.style.width = w ? w + 'px' : '100%'; f.style.height = 'calc(100vh - ' + (document.getElementById('bar').offsetHeight + 4) + 'px)';
   // boot(page, net, saved): load the page again with the fake server (tests call it); resolves when the page has started
-  window.boot = function (pg, nt, sv) {
+  window.boot = function (pg, nt, sv, keep) {
+    if (keep) { var o = f.contentWindow.FAKE; window.KEEPFAKE = JSON.parse(JSON.stringify({ D: o.data(), n: o.n, reqs: o.reqs, ver: o.ver, pv: o.pv, vcheck: o.vcheck, ls: o.ls, saved: o.saved, right: o.right })); }
     var stub = '<script>(' + body + ')(' + JSON.stringify(nt) + ',' + JSON.stringify(sv) + ');<\/script>';
     return fetch(pg === 'old' ? '../progress.html' : pg === 'v1' ? 'progress-v1.html' : pg === 'v2' ? 'progress-v2.html' : pg === 'v3' ? 'progress-v3.html' : pg === 'v4' ? 'progress-v4.html' : pg === 'v5' ? 'progress-v5.html' : pg === 'late' ? 'progress-late.html' : pg === 'trial' ? 'trial-next.html' : pg === 'trialnow' ? 'trial.html' : pg === 'late1' ? 'progress-late-v1.html' : pg === 'late2' ? 'progress-late-v2.html' : 'progress.html', { cache: 'no-store' }).then(function (r) { return r.text(); })
       .then(function (t) { return new Promise(function (ok) { f.onload = function () { setTimeout(ok, 300); }; f.srcdoc = t.replace('<head>', '<head>' + stub); }); });
