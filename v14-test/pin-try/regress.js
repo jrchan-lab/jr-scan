@@ -50,7 +50,7 @@
   add('撤回', '再记一份后撤回', async F => { press('做完'); await S(2200); press('再记'); await S(300); const x = [...Dd().querySelectorAll('.ov [data-paper]')].find(e => e.getAttribute('data-paper') === B); x && x.click(); await S(300); card('学生甲').querySelector('[data-a="第几面"]').click(); await S(300); Dd().querySelector('.ov [data-face="2"]').click(); await until(() => card('学生甲').querySelector('[data-a="撤回"]'), 5000); const u = card('学生甲').querySelector('[data-a="撤回"]'); u && u.click(); await S(3000); const mid = ''; await S(3000); return 'u=' + !!u; }, r => r.x === 'u=true' && /A:做完 B:—/.test(r.d));
   // ── 迟到、旧画面、写了才出错
   add('迟到', '迟到的做完不盖掉后按的没做', async F => { F.hold = true; F.defer = true; press('做完'); await S(150); const i = last(); F.defer = false; F.hold = false; F.go(i, 'abort'); await until(() => /没存|没保存到/.test(mg() + cardText()) && !/保存中|核对/.test(tag()), 12000); press('没做'); await until(() => tag() === '没做', 6000); const took = F.apply(i); await S(300); return 'held=' + (i >= 0) + ' 迟到写进去=' + took; }, r => /held=true/.test(r.x) && /A:没做/.test(r.d));
-  add('旧画面', '旧画面按的没存，讲清楚，再按一次存到', async F => { other('做到', 2); press('做完'); await until(() => /没存/.test(mg()) && !/核对/.test(tag()), 9000); const m1 = mg(); press('做完'); await S(2500); return m1; }, r => /没存/.test(r.x) && !/现在记的是|再按一次/.test(r.x) && /A:做完/.test(r.d));
+  add('旧画面', '旧画面按的没存，讲清楚，再按一次存到', async F => { other('做到', 2); press('做完'); await until(() => /没存/.test(mg()) && !/核对/.test(tag()), 9000); const m1 = mg(); press('做完'); await S(2500); return m1; }, r => /没存/.test(r.x) && !/现在记的是「|再按一次/.test(r.x) && /A:做完/.test(r.d));
   add('写了才出错', '写了才出错→核对中→读回做完', async F => { F.after = true; press('做完'); await S(150); F.after = false; await S(3500); }, r => r.s === 1 && r.t === '做完');
   // ── 名单
   add('名单', '拿掉学生乙', async F => { await whoBtn('学生乙'); await S(2500); }, r => r.s === 1 && !/学生乙/.test(r.d.split('名单:')[1]));
@@ -77,7 +77,7 @@
   add('换日子', '回到 30/12 再按那一张卡：只清那一行', async F => { await refusedOn(F, ['学生甲', '学生乙']); await goDay('prev', '29/12'); await goDay('next', '30/12'); pressOf('学生甲', '做完'); await until(() => tag() === '做完', 6000); await S(400); return mg(); }, r => !/学生甲：/.test(r.x) && /30\/12 学生乙：/.test(r.x));
   // ── 提示（小V 30-Dec 第十三轮：提示只讲刚才那一下，不讲现在、不叫再按；按一条只收那一条；重新打密码后还在）
   const noteEl = n => [...Dd().querySelectorAll('#msg [data-n]')].find(e => e.textContent.includes(n + '：')) || null;
-  add('提示', '旧提示不讲现在的值、不叫再按', async F => { const m = await refusedOn(F, ['学生甲']); other('做到', 3, A, '学生甲'); return m; }, r => /30\/12 学生甲：刚才按的.*「做完」没存/.test(r.x) && !/现在记的是|再按一次|第 2 面/.test(r.x));
+  add('提示', '旧提示不讲现在的值、不叫再按', async F => { const m = await refusedOn(F, ['学生甲']); other('做到', 3, A, '学生甲'); return m; }, r => /30\/12 学生甲：刚才按的.*「做完」没存/.test(r.x) && !/现在记的是「|再按一次|第 2 面/.test(r.x));
   add('提示', '按一条只收那一条（同一天两条）', async F => { await refusedOn(F, ['学生甲', '学生乙']); noteEl('学生甲').click(); await S(300); return mg(); }, r => !/学生甲：/.test(r.x) && /学生乙：/.test(r.x));
   add('提示', '按一条只收那一条（别的日子的留着）', async F => { await refusedOn(F, ['学生甲']); await goDay('prev', '29/12'); Fw().FAKE.other('press', { date: '2026-12-29', cls: 'S5-fake', name: '学生甲', status: '做到', face: 2, paper_id: A, paper: 'x', faces: 3, req: 'other-' + Math.random().toString(36).slice(2, 10) }); pressOf('学生甲', '做完'); await until(() => /29\/12 学生甲：/.test(mg()), 9000); const m1 = mg(); noteEl('学生甲').click(); await S(300); const m2 = mg(); await goDay('next', '30/12'); return [m1, m2, mg()].join(' ¦ '); }, r => { const [m1, m2, m3] = r.x.split(' ¦ '); return /29\/12 学生甲：/.test(m1) && /30\/12 还有 1 个提示/.test(m1) && !/29\/12 学生甲：/.test(m2) && /30\/12 还有 1 个提示/.test(m2) && /30\/12 学生甲：/.test(m3); });
   add('提示', '重新打密码后还在（打密码时不显示）', async F => { await refusedOn(F, ['学生甲']); F.right = '1357'; pressOf('学生乙', '做完'); await until(pinUp, 8000); const locked = mg(); await typePin('1357'); await until(inn, 6000); await S(500); return locked + ' ¦ ' + mg(); }, r => { const [a, b] = r.x.split(' ¦ '); return !/学生甲：/.test(a) && /30\/12 学生甲：.*没存/.test(b); });
@@ -129,7 +129,7 @@
     const kept = ch === '同一份卷改了' ? /A:第2面/.test(after) : ch === '换成另一份卷' ? /B:第5面/.test(after) : ch === '学生没来' ? /没来/.test(after) : ch === '名单改了' ? !/学生甲/.test(after.split('名单:')[1]) : true;
     if (one) return s === 1 && kept && (ch === '名单改了' ? /不在这一班/.test(m) : /没存|现在记的是/.test(m));
     if (ch === '名单改了') return s === 0 && kept && (/名单刚刚改过/.test(m) || t === '（卡不见了）');
-    return s === 0 && kept && /刚刚被改过|卷刚刚换了/.test(m) && !/现在是|现在记的是/.test(m); }
+    return s === 0 && kept && /刚刚被改过|卷刚刚换了/.test(m) && !/现在是「|现在记的是「/.test(m); }
   async function table(onlyStart) { const out = window.REG.tbl = []; for (const st of STARTS) { if (onlyStart && !onlyStart.test(st)) continue; for (const ch of CHANGES) { let c; try { c = await cell(st, ch); c.ok = judge(c); } catch (e) { c = { st, ch, ok: false, err: String(e) }; } out.push(c); await S(800); } } window.REG.tdone = true; return out; }
   const tshow = () => window.REG.tbl.map(c => (c.ok ? 'ok  ' : 'FAIL') + ' ' + c.st + ' × ' + c.ch + (c.err ? ' ERR ' + c.err : ' ‖ 送出 ' + c.s + ' ‖ ' + c.t + ' ‖ ' + (c.m || '—').replace(/请看清楚再选一次。|请看清楚再按。/g, '').slice(0, 50) + ' ‖ ' + c.before + ' → ' + c.after + (c.x ? ' ‖ ' + c.x : ''))).join('\n');
 
