@@ -10,7 +10,7 @@
 (function () {
   var q = new URLSearchParams(location.search), page = q.get('page') || 'new', net = q.get('net') || 'ok', saved = q.get('saved') || '', w = q.get('w') || '';
   function link(k, v, t) { var p = new URLSearchParams(location.search); p.set(k, v); return '<a href="?' + p + '">' + t + '</a>'; }
-  document.getElementById('bar').innerHTML = '页面：<b>' + ({ old: '现在用的', v1: '第一版试用', v2: '第二版试用', v3: '第三版试用', new: '新的' }[page] || '新的') + '</b> ' + link('page', 'old', '现在用的') + ' ' + link('page', 'new', '新的') +
+  document.getElementById('bar').innerHTML = '页面：<b>' + ({ old: '现在用的', v1: '第一版试用', v2: '第二版试用', v3: '第三版试用', v4: '第四版试用', new: '新的' }[page] || '新的') + '</b> ' + link('page', 'old', '现在用的') + ' ' + link('page', 'new', '新的') +
     ' · 网络：<b>' + ({ ok: '有', slow: '一直等', off: '没有' }[net]) + '</b> ' + link('net', 'ok', '有') + ' ' + link('net', 'slow', '一直等') + ' ' + link('net', 'off', '没有') +
     ' · 手机存的密码：<b>' + (saved ? '旧的' : '没有') + '</b> ' + link('saved', '', '没有') + ' ' + link('saved', '1111', '旧的') + ' · 对的假密码 2468';
   var body = function (NET, SAVED) {
@@ -39,7 +39,7 @@
       return b.fn === 'load' ? { ok: true, result: now() } : b.fn === 'press' || b.fn === 'who' ? { ok: true, result: { n: F.n, state: now().state, people: now().people } } : { ok: true, result: {} };
     }
     function reply(res) { return { json: function () { return Promise.resolve(res); }, text: function () { return Promise.resolve(JSON.stringify(res)); } }; }
-    F.go = function (i, how) { var x = F.q[i]; if (!x || x.done) return false; x.done = true; if (how === 'abort') x.no(new DOMException('The operation was aborted.', 'AbortError')); else if (x.off) x.no(new TypeError('Failed to fetch')); else x.ok(reply(x.res)); return true; };
+    F.go = function (i, how) { var x = F.q[i]; if (!x || x.done) return false; x.done = true; if (how === 'abort') x.no(new DOMException('The operation was aborted.', 'AbortError')); else if (how === 'cut') x.no(new TypeError('Failed to fetch')); else if (x.off) x.no(new TypeError('Failed to fetch')); else x.ok(reply(x.res)); return true; };
     window.fetch = function (u, o) {
       var b = JSON.parse(o.body); F.sent.push(b.fn + ':' + b.args[0]);
       if (F.net === 'off' && !F.hold) return new Promise(function (_, no) { setTimeout(function () { no(new TypeError('Failed to fetch')); }, 400); });
@@ -53,7 +53,7 @@
   // boot(page, net, saved): load the page again with the fake server (tests call it); resolves when the page has started
   window.boot = function (pg, nt, sv) {
     var stub = '<script>(' + body + ')(' + JSON.stringify(nt) + ',' + JSON.stringify(sv) + ');<\/script>';
-    return fetch(pg === 'old' ? '../progress.html' : pg === 'v1' ? 'progress-v1.html' : pg === 'v2' ? 'progress-v2.html' : pg === 'v3' ? 'progress-v3.html' : 'progress.html', { cache: 'no-store' }).then(function (r) { return r.text(); })
+    return fetch(pg === 'old' ? '../progress.html' : pg === 'v1' ? 'progress-v1.html' : pg === 'v2' ? 'progress-v2.html' : pg === 'v3' ? 'progress-v3.html' : pg === 'v4' ? 'progress-v4.html' : 'progress.html', { cache: 'no-store' }).then(function (r) { return r.text(); })
       .then(function (t) { return new Promise(function (ok) { f.onload = function () { setTimeout(ok, 300); }; f.srcdoc = t.replace('<head>', '<head>' + stub); }); });
   };
   window.boot(page, net, saved);
