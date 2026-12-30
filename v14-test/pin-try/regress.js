@@ -38,6 +38,8 @@
   add('第五版', '核对时断线→网络回来自己读', async F => { F.hold = true; press('做完'); await S(150); F.net = 'off'; F.hold = false; F.go(last(), 'cut'); await S(3500); F.net = 'ok'; Fw().dispatchEvent(new Event('online')); await S(2500); }, r => r.s === 1 && r.t === '做完');
   add('第五版', '核对时密码已换（小V②）', async F => { F.hold = true; press('做完'); await S(150); F.right = '1357'; F.hold = false; F.go(last(), 'cut'); await S(3500); const up = pinUp(); await typePin('1357'); return 'pin=' + up; }, r => r.s === 1 && r.x === 'pin=true' && r.t === '做完');
   add('第五版', '两次读先后对调（比按早送出的读最后才回）', async F => { F.hold = true; Dd().dispatchEvent(new Event('visibilitychange')); await S(200); const r0 = last(); /* 按之前送出的读：还没记 */ press('做完'); await S(200); const i = last(); F.go(i, 'cut'); await S(600); const r1 = last(); F.hold = false; if (r1 > i) { F.go(r1); await S(1000); } const after1 = tag(); F.go(r0); await S(1500); return 'reads=' + (r1 > i ? 2 : 1) + ' 后读先回=' + after1; }, r => r.s === 1 && /后读先回=做完/.test(r.x) && r.t === '做完' && /A:做完/.test(r.d));
+  add('第五版', '重新进去比旧核对先回（小V①）', async F => { F.hold = true; press('做完'); await S(150); F.go(last(), 'cut'); await until(() => F.q.length > 1, 3000); const r1 = last(); F.right = '1357'; card('学生乙').querySelector('[data-a="没做"]').click(); await S(150); F.go(last()); await until(pinUp, 6000); const up = pinUp(); Dd().getElementById('pin').value = '1357'; Dd().getElementById('pinBox').requestSubmit(); await until(() => F.q.length > r1 + 2, 3000); F.hold = false; F.go(last()); await until(inn, 6000); await S(600); const after = tag(); const x = F.q[r1]; x.res = JSON.parse(JSON.stringify(x.res)); if (x.res.ok) { const st = x.res.result.state[T] || {}; if (st['S5-fake|学生甲']) st['S5-fake|学生甲'].papers = {}; } F.go(r1); await S(1500); return 'pin=' + up + ' 进去后=' + after; }, r => r.s === 2 && /pin=true 进去后=做完/.test(r.x) && r.t === '做完' && /A:做完/.test(r.d));
+  add('第五版', '旧核对比重新进去先回', async F => { F.hold = true; press('做完'); await S(150); F.go(last(), 'cut'); await until(() => F.q.length > 1, 3000); const r1 = last(); F.right = '1357'; card('学生乙').querySelector('[data-a="没做"]').click(); await S(150); F.go(last()); await until(pinUp, 6000); F.go(r1); await S(1500); const still = pinUp(); Dd().getElementById('pin').value = '1357'; Dd().getElementById('pinBox').requestSubmit(); await until(() => F.q.length > r1 + 2, 3000); F.hold = false; F.go(last()); await until(inn, 6000); await S(800); return '旧读回来后还在打密码=' + still; }, r => r.s === 2 && /=true/.test(r.x) && r.t === '做完' && /A:做完/.test(r.d));
   add('第五版', '重新打密码先打错', async F => { F.right = '1357'; press('做完'); await S(3200); await typePin('1111'); const said = Dd().getElementById('pinSay').textContent; await typePin('1357'); return said; }, r => r.s === 1 && /不对/.test(r.x) && inn());
   add('第五版', '真的没网→网络好了再核对', async F => { F.net = 'off'; press('做完'); await S(3500); const mid = cardText(); F.net = 'ok'; const b = btn('再核对', card('学生甲')) || btn('再核对'); b && b.click(); await S(2500); return /还没确认/.test(mid) ? '中间=还没确认' : '中间=' + mid.slice(0, 40); }, r => r.s === 1 && r.x === '中间=还没确认' && /还没记/.test(r.t));
   // ── 撤回那批
@@ -59,6 +61,53 @@
   add('密码', '没网第一次打开', async F => { await boot(PG, 'off', '2468'); await until(() => Dd().getElementById('retrySay').textContent, 8000); const t = Dd().getElementById('retrySay').textContent; Fw().FAKE.net = 'ok'; Dd().getElementById('retryGo').click(); await until(inn, 6000); return t; }, r => /没有网络/.test(r.x) && inn());
   add('密码', '手机存的旧密码', async F => { await boot(PG, 'ok', '1111'); await S(3000); const up = pinUp(); await typePin('2468'); return 'pin=' + up; }, r => r.x === 'pin=true' && inn());
 
+  // ── 第八轮 49 格：开始按 × 中间变了（两步的动作：改动跟着「学生乙」那一下的回应在窗打开时传到手机；按一下的动作：改动只在服务器）
+  const STARTS = ['第几面', '清掉', '换卷', '再记一份', '改名单', '换人后按', '换日期后再按'], CHANGES = ['没变', '同一份卷改了', '换成另一份卷', '学生没来', '名单改了', '过了半夜', '密码换了'];
+  const change = (F, ch, date, who) => { const o = (st, f, pid) => Fw().FAKE.other('press', { date, cls: 'S5-fake', name: '学生甲', status: st, face: f || 0, paper_id: st === '没来' ? '' : (pid || A), paper: 'x', faces: 3, req: 'other-' + Math.random().toString(36).slice(2, 10) });
+    if (ch === '同一份卷改了') o('做到', 2); if (ch === '换成另一份卷') o('做到', 5, B); if (ch === '学生没来') o('没来'); if (ch === '名单改了') otherWho(who || '学生甲', false);
+    if (ch === '过了半夜') Fw().Date.prototype.toDateString = function () { return 'Fri Jan 01 2027'; }; if (ch === '密码换了') F.right = '1357'; };
+  const driveOn = async (date) => { const r = await loadRaw(); const s = ((r.result.state[date] || {})['S5-fake|学生甲']) || { papers: {} }; const L = (r.result.people['S5-fake'] || []).join(','); return (s.absent ? '没来' : ['A', 'B'].map(x => { const p = s.papers[x === 'A' ? A : B]; return x + ':' + (p ? (p.status === '做到' ? '第' + p.face + '面' : p.status) : '—'); }).join(' ')) + ' 名单:' + L; };
+  async function cell(st, ch) {
+    window.NOME = st === '换人后按'; const F = await start(); const d = Dd(); const date = st === '换日期后再按' ? '2026-12-29' : T;
+    if (st === '清掉' || st === '再记一份') { other('做完'); let okp = false; for (let t = 0; t < 8 && !okp; t++) { d.dispatchEvent(new Event('visibilitychange')); okp = await until(() => tag() === '做完', 1500); } if (!okp) throw '准备做完没成功'; }
+    if (st === '换日期后再按') { d.getElementById('prev').click(); await until(() => /29\/12/.test(d.getElementById('day').textContent), 3000); }
+    const before = await driveOn(date), p0 = sent('press'), w0 = sent('who'); let x = '';
+    if (st === '换人后按' || st === '换日期后再按') {   // 按一下：改动只到服务器，画面还没收到
+      if (st === '换人后按') { press('做完'); await until(() => d.querySelector('.ov [data-me]'), 3000); change(F, ch, date); await S(100); const m = d.querySelector('.ov [data-me="Jr"]'); m && m.click(); }
+      else { change(F, ch, date); await S(100); press('做完'); }
+    } else {
+      const R = F.right; F.hold = true; card('学生乙').querySelector('[data-a="没做"]').click(); await until(() => F.q.length, 2000); const i2 = last(); let keep = null;
+      if (st === '第几面') { press('第几面'); await until(() => d.querySelector('.ov [data-face]'), 3000); }
+      if (st === '清掉') { const b = card('学生甲').querySelector('[data-a="清掉"]'); b.click(); keep = b; }
+      if (st === '换卷' || st === '再记一份') { press(st === '换卷' ? '换卷' : '再记'); await until(() => d.querySelector('.ov [data-paper]'), 3000); }
+      if (st === '改名单') { if (!d.querySelector('[data-who="学生乙"]')) d.querySelector('[data-who="open"]').click(); await until(() => d.querySelector('[data-who="学生乙"]'), 3000); keep = d.querySelector('[data-who="学生乙"]').cloneNode(true); }
+      await S(150); change(F, ch, date, st === '改名单' ? '学生乙' : '学生甲');
+      if (ch === '密码换了') F.q[i2].res = { ok: false, error: '密码不对。' };
+      else if (ch !== '没变' && ch !== '过了半夜') { F.hold = false; const r = await loadRaw(); F.q[i2].res = JSON.parse(JSON.stringify(F.q[i2].res)); if (F.q[i2].res.ok) { const q = F.q[i2].res.result; q.state = r.result.state; q.people = r.result.people; q.pv = r.result.pv; q.n = r.result.n; } }
+      F.hold = false; F.go(i2); await S(600);
+      const ov = d.querySelector('.ov');
+      if (st === '第几面') { const f = ov && ov.querySelector('[data-face="3"]'); f ? f.click() : (x = '窗已关'); }
+      if (st === '清掉') { const c = card('学生甲'); const b = c && c.querySelector('[data-a="清掉"]'); b ? b.click() : (x = '没有清掉键可按'); }
+      if (st === '换卷' || st === '再记一份') { const p = ov && ([...ov.querySelectorAll('[data-paper]')].find(e => e.getAttribute('data-paper') === B) || ov.querySelector('[data-paper]')); p ? p.click() : (x = '窗已关'); }
+      if (st === '改名单') { if (inn()) { d.getElementById('list').appendChild(keep); keep.click(); keep.remove(); } else x = '打密码画面'; }
+    }
+    await until(() => !/保存中|核对/.test(tag()), 9000); await S(400);
+    const after = await driveOn(date); window.NOME = false;
+    return { st, ch, s: sent('press') - p0 + sent('who') - w0, t: tag(), m: mg(), before, after, x };
+  }
+  // 预期：没变 → 送出（选卷 = 只改画面，0）；有变 → 两步的不送且讲原因（或卡不见 / 回打密码），按一下的被服务器拒；Drive 永远留另一部手机改的
+  function judge(c) { const { st, ch, s, t, m, before, after } = c; const one = st === '换人后按' || st === '换日期后再按', pick = st === '换卷' || st === '再记一份';
+    if (ch === '没变') return pick ? s === 0 : s === 1 && !/没存|没有送出/.test(m);
+    if (ch === '过了半夜') return s === 0 && /新的一天/.test(m);
+    if (ch === '密码换了') return t === '打密码画面' && (one ? s === 1 : s === 0) && after.split(' 名单')[0] === before.split(' 名单')[0];
+    if (st === '改名单') return ch === '名单改了' ? s === 0 && /名单刚刚改过/.test(m) : s === 1;
+    const kept = ch === '同一份卷改了' ? /A:第2面/.test(after) : ch === '换成另一份卷' ? /B:第5面/.test(after) : ch === '学生没来' ? /没来/.test(after) : ch === '名单改了' ? !/学生甲/.test(after.split('名单:')[1]) : true;
+    if (one) return s === 1 && kept && (ch === '名单改了' ? /不在这一班/.test(m) : /没存|现在记的是/.test(m));
+    if (ch === '名单改了') return s === 0 && kept && (/名单已经没有这一位/.test(m) || t === '（卡不见了）');
+    return s === 0 && kept && /刚刚改过|卷换成了/.test(m); }
+  async function table(onlyStart) { const out = window.REG.tbl = []; for (const st of STARTS) { if (onlyStart && !onlyStart.test(st)) continue; for (const ch of CHANGES) { let c; try { c = await cell(st, ch); c.ok = judge(c); } catch (e) { c = { st, ch, ok: false, err: String(e) }; } out.push(c); await S(800); } } window.REG.tdone = true; return out; }
+  const tshow = () => window.REG.tbl.map(c => (c.ok ? 'ok  ' : 'FAIL') + ' ' + c.st + ' × ' + c.ch + (c.err ? ' ERR ' + c.err : ' ‖ 送出 ' + c.s + ' ‖ ' + c.t + ' ‖ ' + (c.m || '—').replace(/请看清楚再选一次。|请看清楚再按。/g, '').slice(0, 50) + ' ‖ ' + c.before + ' → ' + c.after + (c.x ? ' ‖ ' + c.x : ''))).join('\n');
+
   async function run(pg, vc, only) {
     PG = pg || 'late'; VC = vc === undefined ? PG !== 'old' && PG !== 'new' : vc; const out = window.REG.out = [];
     for (const k of C) { if (only && !only.test(k.group + k.name)) continue; let row;
@@ -68,5 +117,5 @@
     window.REG.done = true; return out;
   }
   const show = () => window.REG.out.map(r => (r.ok ? 'ok  ' : 'FAIL') + ' ' + r.g + ' · ' + r.n + (r.err ? ' ERR ' + r.err : ' ‖ 送出 ' + r.s + ' ‖ ' + r.t + ' ‖ ' + (r.m || '—').slice(0, 60) + ' ‖ ' + r.d + (r.x ? ' ‖ ' + String(r.x).slice(0, 50) : ''))).join('\n');
-  window.REG = { run, show, out: [], cases: C, h: { Fw, Dd, S, card, mg, sent, last, drive, other, otherWho, typePin, press, start, tag } };
+  window.REG = { run, show, table, tshow, out: [], cases: C, h: { Fw, Dd, S, card, mg, sent, last, drive, other, otherWho, typePin, press, start, tag } };
 })();
