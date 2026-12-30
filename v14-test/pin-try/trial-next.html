@@ -233,10 +233,6 @@
   function landed(r) { var s = stateOf(r), x = s.papers[r.paper_id];
     if (r.status === '没来') return !!s.absent; if (r.status === '清掉') return r.paper_id ? !x : !s.absent;
     return !s.absent && !!x && x.status === r.status && (r.status !== '做到' || +x.face === +r.face); }
-  /* 被挡下的那一下：讲另一部手机「在那之前」记了什么（过去的事，以后也不会讲错；不讲「现在」，不叫再按）。Jr 两部手机试 30-Dec */
-  function before(r) { var s = stateOf(r), x = s.papers[r.paper_id]; if (s.absent) return '另一部手机在那之前已经记了「没来」'; if (x) return '另一部手机在那之前已经记了「' + said(x) + '」';
-    var o = Object.keys(s.papers).filter(function (id) { return id !== r.paper_id; }).map(function (id) { return s.papers[id]; }).sort(function (a, b) { return (a.at || '') < (b.at || '') ? 1 : -1; })[0];
-    return o ? '另一部手机在那之前已经把卷换成「' + (o.paper || '另一份卷') + '」，记了「' + said(o) + '」' : '另一部手机在那之前已经改过这一格'; }
   function elseSaid(r) { var s = stateOf(r); if (s.absent || s.papers[r.paper_id]) return ''; var o = Object.keys(s.papers).filter(function (id) { return id !== r.paper_id; }).map(function (id) { return s.papers[id]; }).sort(function (a, b) { return (a.at || '') < (b.at || '') ? 1 : -1; })[0]; return o ? '另一份「' + (o.paper || '另一份卷') + '」现在是「' + said(o) + '」，' : ''; }
   function nowSaid(r) { var s = stateOf(r), x = s.papers[r.paper_id]; return s.absent ? '没来' : x ? said(x) : '还没记'; }
   function whom(r) { return (r.date !== day ? dm(r.date) + ' ' : '') + r.name; }   // another day on the screen: say which day
@@ -245,16 +241,19 @@
      Ways out: the read comes back; 40 s → 还没确认 + 再核对; the network comes back; a password asked again → the read made by 进去 decides it. */
   var seq = 0;
   function unsure(f) { return !!f && (f.check === 'wait' || f.check === 'fail'); }
+  /* 第十五轮（小V）：先分「服务器明讲不收」和「没收到确认」。服务器会给编号时，只有读回看到自己这一笔的编号，才算存到；
+     卡上的结果一样、编号不一样（另一部手机记了一样的），只讲「结果一样，这一下还没收到确认」。旧的服务器没有编号，才照结果一样来判。 */
+  function hasTok() { return !!D && D.pv !== undefined; }
   function judge(key, f) {
-    if (key.indexOf('who|') === 0) { var inNow = (D.people[f.rec.cls] || []).indexOf(f.rec.name) >= 0; delete bad[key];
-      if (inNow === f.rec.on) return say(key, '');
-      if (f.refused) return say(key, f.rec.name + '：刚才' + (f.rec.on ? '加上' : '拿掉') + '这一位没存（名单在那之前已经改过）。请看名单。');
-      return say(key, f.rec.name + '：刚才' + (f.rec.on ? '加上' : '拿掉') + '这一位还没收到确认。请看名单。', { cls: f.rec.cls, req: f.rec.req }); }
-    var r = f.job.recs[0];
-    if (landed(r)) { f.job.recs.shift(); if (f.job.recs.length) { f.check = ''; f.rest = true; } else { delete bad[key]; if (f.job.pick) pick[key] = f.job.pick; else delete pick[key]; } say(key, r.date !== day ? whom(r) + '：「' + said(r) + '」已经存到。' : ''); }
-    else if (f.job.undo && f.refused) { delete bad[key]; say(key, whom(r) + '：' + (f.job.recs.length < (f.job.total || 1) ? '撤回只做了一部分' : '撤回没做到') + '（在那之后有人改过）。请看卡片。'); }
-    else if (f.refused) { delete bad[key]; say(key, whom(r) + '：刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + said(r) + '」没存。' + before(r) + '。请看卡片。'); }
-    else { delete bad[key]; say(key, whom(r) + '：刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + (f.job.undo ? '撤回' : said(r)) + '」还没收到确认。请看卡片。', { d: r.date, c: r.cls, n: r.name, req: r.req }); }   // 没回音 ≠ 没存（小V 第十三轮）：之后读到同一笔（同一个编号）就自己收起，见 seen()
+    if (key.indexOf('who|') === 0) { var inNow = (D.people[f.rec.cls] || []).indexOf(f.rec.name) >= 0, act = '刚才' + (f.rec.on ? '加上' : '拿掉') + '这一位'; delete bad[key];
+      if (f.refused) return say(key, f.rec.name + '：' + act + '没存，名单有变动。请看名单。');
+      if (hasTok() ? ((D.pv || {})[f.rec.cls] || '') === f.rec.req : inNow === f.rec.on) return say(key, '');
+      return say(key, f.rec.name + '：' + act + (inNow === f.rec.on ? '，名单的结果一样，但这一下还没收到确认。' : '还没收到确认。') + '请看名单。', { cls: f.rec.cls, req: f.rec.req }); }
+    var r = f.job.recs[0], what = '刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + (f.job.undo ? '撤回' : said(r)) + '」';
+    if (f.refused) { delete bad[key]; return say(key, whom(r) + '：' + (f.job.undo ? (f.job.recs.length < (f.job.total || 1) ? '撤回只做了一部分' : '撤回没做到') : what + '没存') + '，记录有变动。请看卡片。'); }
+    var n = 0; if (hasTok()) { f.job.recs.forEach(function (x, i) { if (tok(x.date, x.cls, x.name) === x.req) n = i + 1; }); } else { while (n < f.job.recs.length && landed(f.job.recs[n])) n++; }
+    if (n) { f.job.recs.splice(0, n); if (f.job.recs.length) { f.check = ''; f.rest = true; return; } delete bad[key]; if (f.job.pick) pick[key] = f.job.pick; else delete pick[key]; return say(key, r.date !== day ? whom(r) + '：「' + said(r) + '」已经存到。' : ''); }
+    delete bad[key]; say(key, whom(r) + '：' + what + (landed(r) ? '，卡上的结果一样，但这一下还没收到确认。' : '还没收到确认。') + '请看卡片。', { d: r.date, c: r.cls, n: r.name, req: r.req });   // 没回音 ≠ 没存：之后读到同一个编号就自己收起（seen）
   }
   function settle(my) { if (!D) return false; var did = false; Object.keys(bad).forEach(function (k) { var f = bad[k]; if (unsure(f) && f.since < my) { judge(k, f); did = true; } }); return did; }
   function redraw(key) { if (!D) return; if (people() !== drawn || String(key).indexOf('who|') === 0 || Object.keys(whoOpen).length) draw(key); else update(key); }
