@@ -443,7 +443,7 @@
     var e = document.createElement('div'); e.className = kind === 'face' ? 'ov gal' : 'ov'; e.innerHTML = '<div class="ovc" role="dialog" aria-modal="true" aria-label="选择">' + t + (kind === 'face' ? '' : '<button type="button" class="b-act big" data-x="1">回去</button>') + '</div>';
     document.body.appendChild(e); over = { key: key, kind: kind, el: e, need: need, list: list }; var ask = function () { (kind === 'face' ? askFaces : askTops)(need.slice(), true); need.forEach(paintPics); }; ask();
     var started = snap(key);
-    var choose = function (id) { var why = changed(started); if (why) return stop(started, why); closeOver(); var was = pick[key]; pick[key] = id; if (kind === 'pick' && !v.adding) { turn++; setUndo(key, { local: true, wasPick: was }); } update(key); };
+    var choose = function (id) { if (newDay()) return closeOver(); var why = changed(started); if (why) return stop(started, why); closeOver(); var was = pick[key]; pick[key] = id; if (kind === 'pick' && !v.adding) { turn++; setUndo(key, { local: true, wasPick: was }); } update(key); };
     var chooseFace = function (n) { closeOver(); press(key, '做到', n, started); };
     e.onclick = function (ev) {
       if (ev.target === e || ev.target.closest('[data-x]')) return closeOver();
