@@ -71,4 +71,17 @@
   window.boot(page, net, saved);
 })();
 </script>
+<pre id="runOut" style="white-space:pre-wrap;font-size:12px"></pre>
+<script>
+// ?run=late&only=分几笔&table=1&trial=1 : 自己跑整批考题，结果写在页底（给没有开发者工具的浏览器用，第十六轮）
+(function () { var q = new URLSearchParams(location.search), pg = q.get('run'); if (!pg) return; var o = document.getElementById('runOut'), say = function (t) { o.textContent = t; document.title = t.split('\n')[0]; };
+  setTimeout(async function () { say('跑考题中…'); eval(await (await fetch('regress.js', { cache: 'no-store' })).text()); var only = q.get('only') ? new RegExp(q.get('only')) : undefined, parts = [];
+    var tick = setInterval(function () { var cur = REG.show(); say('跑考题中… ' + cur.split('\n').filter(function (l) { return /^ok/.test(l); }).length + ' 过 / ' + cur.split('\n').filter(function (l) { return /^FAIL/.test(l); }).length + ' 不过\n' + parts.join('\n') + '\n' + cur); }, 3000);
+    var sum = function (name, t) { var L = t.split('\n'); return name + '：' + L.filter(function (l) { return /^ok/.test(l); }).length + '/' + L.filter(function (l) { return /^(ok|FAIL)/.test(l); }).length; };
+    try { await REG.run(pg, true, only); var a = REG.show(); parts.push(sum('考题 ' + pg, a), a);
+      if (q.get('table')) { await REG.table(); var t = REG.tshow(); parts.push(sum('49 格', t), t); }
+      if (q.get('trial')) { await REG.run('trial', true, only); var r = REG.show(); parts.push(sum('试用页本身', r), r); }
+    } catch (e) { parts.push('出错：' + e); }
+    clearInterval(tick); say('做完 · ' + parts.filter(function (x) { return /^(考题|49 格|试用页)/.test(x); }).join(' · ') + '\n' + parts.join('\n')); }, 2500); })();
+</script>
 </body></html>
