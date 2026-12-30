@@ -84,7 +84,7 @@
 </main>
 <script>
 (function () {
-  var EXEC_URL = '';   // 试用服务器的地址：Jr 部署好以后才填
+  var EXEC_URL = '';   // 试用服务器（假学生、假密码）
   var ME = ['Jr', '妈妈'];   // who presses on this phone (JR 27-Dec 00:34); kept on the phone, sent with every press
   var $ = function (id) { return document.getElementById(id); }, D = null, day = '', pin = '', loadedOn = '', whoOpen = {}, me = '';
   // per card (key = day|class|name): pick = the paper on the card · busy · bad = a press that is not saved yet · shown = the HTML on the screen
@@ -93,10 +93,15 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /* 提示：整页一行（加载、日子、密码）+ 每个学生 / 每班名单各自一行（小V 30-Dec：两个学生同时按，一个的提示不会被另一个清掉；成功只清自己的） */
   var gmsg = '', notes = {};
-  function paint() { var t = [gmsg].concat(Object.keys(notes).map(function (k) { return notes[k]; })).filter(Boolean).join('\n'); $('msg').hidden = !t; $('msg').textContent = t; $('msg').className = D ? 'warn over' : 'warn'; }
+  /* 第十二轮（小V 30-Dec）：学生的提示属于那一天。提示前面一定写日期；画面上只显示正在看的那一天的提示，别的日子的只剩一行「29/12 还有 1 个提示」。
+     回到那一天，提示会再出现（直到在那张卡再按、或按提示收起）：没存到的那一下不能悄悄不见，所以选「再出现」，不选「换日子就清掉」。名单的提示不分日子。 */
+  function dayOf(k) { var m = /^(\d{4}-\d\d-\d\d)\|/.exec(k); return m ? m[1] : ''; }
+  function paint() { var mine = [], away = {}; Object.keys(notes).forEach(function (k) { var d = dayOf(k); if (!d || d === day) mine.push(notes[k]); else away[d] = (away[d] || 0) + 1; });
+    var far = Object.keys(away).sort().map(function (d) { return dm(d) + ' 还有 ' + away[d] + ' 个提示（回去 ' + dm(d) + ' 才看得到）。'; });
+    var t = [gmsg].concat(mine, far).filter(Boolean).join('\n'); $('msg').hidden = !t; $('msg').textContent = t; $('msg').className = D ? 'warn over' : 'warn'; }
   function msg(t) { gmsg = t || ''; paint(); }
   $('msg').onclick = function () { notes = {}; msg(''); };   // 看过了：按一下提示就收起
-  function say(key, t) { if (t) notes[key] = t; else delete notes[key]; paint(); }
+  function say(key, t) { var d = dayOf(key); if (t && d && t.indexOf(dm(d)) !== 0) t = dm(d) + ' ' + t; if (t) notes[key] = t; else delete notes[key]; paint(); }
   // p = the password this request carries (default: the one in use now). Every answer is checked against the password and login round it was sent with (小V 29-Dec)
   function call(fn, args, p) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 40000);

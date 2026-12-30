@@ -1,0 +1,12 @@
+# gen_trial.py — trial.html = progress-late.html + 试用服务器地址 + 手机存的密码跟正式分开。  python3 gen_trial.py [/exec 网址]
+import re, sys, pathlib
+here = pathlib.Path(__file__).parent; s = (here / 'progress-late.html').read_text(encoding='utf-8')
+url = sys.argv[1] if len(sys.argv) > 1 else ''
+if not url:
+    old = re.search(r"var EXEC_URL = '([^']*)';", (here / 'trial.html').read_text(encoding='utf-8')); url = old.group(1) if old else ''
+assert url == '' or re.fullmatch(r'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec', url), url
+s = s.replace('jrScanPin', 'jrTrialPin').replace('jrProgressMe', 'jrTrialMe')
+s = re.sub(r'<title>[^<]*</title>', '<title>记进度 · 两部手机试用（假学生）</title>', s, count=1)
+s, n = re.subn(r"var EXEC_URL = '[^']*';", "var EXEC_URL = '%s';   // 试用服务器（假学生、假密码）" % url, s); assert n == 1
+assert 'jrScanPin' not in s and 'AKfycbxA_' not in s
+(here / 'trial.html').write_text(s, encoding='utf-8', newline='\n'); print('trial.html', 'url=' + (url or '（还没有）'))
