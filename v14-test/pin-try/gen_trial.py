@@ -8,5 +8,6 @@ assert url == '' or re.fullmatch(r'https://script\.google\.com/macros/s/[A-Za-z0
 s = s.replace('jrScanPin', 'jrTrialPin').replace('jrProgressMe', 'jrTrialMe')
 s = re.sub(r'<title>[^<]*</title>', '<title>记进度 · 两部手机试用（假学生）</title>', s, count=1)
 s, n = re.subn(r"var EXEC_URL = '[^']*';", "var EXEC_URL = '%s';   // 试用服务器（假学生、假密码）" % url, s); assert n == 1
+assert s.count('密码（跟扫描网页一样）') == 1; s = s.replace('密码（跟扫描网页一样）', '试用的假密码：2468，不要打真的密码')
 assert 'jrScanPin' not in s and 'AKfycbxA_' not in s
 (here / 'trial.html').write_text(s, encoding='utf-8', newline='\n'); print('trial.html', 'url=' + (url or '（还没有）'))

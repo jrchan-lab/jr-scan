@@ -77,14 +77,14 @@
 <div class="count say" id="count"><span id="info"></span><span class="bar" id="bar" hidden><i id="fill"></i></span><span id="frac" hidden></span></div>
 </header><main>
 <p class="warn" id="msg" role="status" hidden></p>
-<form id="pinBox" hidden><p>密码（跟扫描网页一样）</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="密码" aria-describedby="pinSay" style="width:160px"> <button class="b-main" id="pinGo">进去</button><p class="pinsay" id="pinSay" role="status" aria-live="polite"></p></form>
+<form id="pinBox" hidden><p>试用的假密码：2468，不要打真的密码</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="密码" aria-describedby="pinSay" style="width:160px"> <button class="b-main" id="pinGo">进去</button><p class="pinsay" id="pinSay" role="status" aria-live="polite"></p></form>
 <div id="retryBox" hidden><p class="pinsay bad" id="retrySay" role="status" aria-live="polite"></p><button type="button" class="b-main" id="retryGo">再试</button></div>
 <div id="list"></div>
 <p class="sub" id="foot"></p>
 </main>
 <script>
 (function () {
-  var EXEC_URL = '';   // 试用服务器（假学生、假密码）
+  var EXEC_URL = 'https://script.google.com/macros/s/AKfycbzYlQAcEv3rv6DJc1jttAk1n0DDF7KJgmjsCxObxwX0yv21WbzJ7iuq1KpA6jDrwpda-g/exec';   // 试用服务器（假学生、假密码）
   var ME = ['Jr', '妈妈'];   // who presses on this phone (JR 27-Dec 00:34); kept on the phone, sent with every press
   var $ = function (id) { return document.getElementById(id); }, D = null, day = '', pin = '', loadedOn = '', whoOpen = {}, me = '';
   // per card (key = day|class|name): pick = the paper on the card · busy · bad = a press that is not saved yet · shown = the HTML on the screen
