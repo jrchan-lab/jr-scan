@@ -215,7 +215,7 @@
     var f = bad[key]; if (!f) return; if (!D) { f.check = 'fail'; return; } var p = pin, g = gen; f.check = 'wait'; update(key);
     var gone = function () { if (bad[key] !== f) return true; if (stale(g, p) || !D) { f.check = 'fail'; return true; } return false; };   // a lock in between: it stays 还没确认 with 再核对, never stuck on 核对中
     call('load', [], p).then(function (v) { if (gone()) return; take(v); var r = f.job.recs[0];
-      if (landed(r)) { f.job.recs.shift(); if (f.job.recs.length) { f.check = ''; f.rest = true; } else { delete bad[key]; if (f.job.pick) pick[key] = f.job.pick; else delete pick[key]; } if (r.date !== day) msg(whom(r) + '：「' + said(r) + '」已经存到。'); }
+      if (landed(r)) { f.job.recs.shift(); if (f.job.recs.length) { f.check = ''; f.rest = true; } else { delete bad[key]; if (f.job.pick) pick[key] = f.job.pick; else delete pick[key]; } msg(r.date !== day ? whom(r) + '：「' + said(r) + '」已经存到。' : ''); }
       else { delete bad[key]; msg(whom(r) + '：现在记的是「' + nowSaid(r) + '」，不是你按的「' + said(r) + '」（可能没存到，或另一部手机改过）。要改就再按一次。'); }
       if (people() !== drawn) draw(key); else update(key);
     }, function () { if (gone()) return; f.check = 'fail'; var r = f.job.recs[0]; if (r.date !== day) msg(whom(r) + '：「' + said(r) + '」还没确认有没有存到。回去 ' + dm(r.date) + ' 按「再核对」。'); update(key); });
@@ -482,7 +482,7 @@
   }
   function go(step) {
     var on = D.days.filter(function (d) { return d.on && d.date <= D.today; }).map(function (d) { return d.date; }).concat(D.today).filter(function (d, i, L) { return L.indexOf(d) === i; }).sort();
-    var m = step < 0 ? on.filter(function (d) { return d < day; }).pop() : on.filter(function (d) { return d > day; })[0]; if (m) { endUndo(); disarm(); day = m; draw(); earlyPics(); window.scrollTo(0, 0); }
+    var m = step < 0 ? on.filter(function (d) { return d < day; }).pop() : on.filter(function (d) { return d > day; })[0]; if (m) { endUndo(); disarm(); day = m; msg(''); draw(); earlyPics(); window.scrollTo(0, 0); }
   }
   // the line beside the box says what happened to THIS try: checking · wrong · no network (JR 29-Dec 22:04)
   function pinSay(t, how) { $('pinSay').textContent = t || ''; $('pinSay').className = 'pinsay' + (how ? ' ' + how : ''); $('pin').classList.toggle('bad', how === 'bad'); }
