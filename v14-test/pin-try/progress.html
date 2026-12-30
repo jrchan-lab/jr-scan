@@ -156,13 +156,14 @@
     var act = function (a, t, cls) { return '<button type="button" class="' + (cls || 'b-act') + '" data-a="' + a + '">' + t + '</button>'; }, slot = function (t, cls) { return '<span class="' + (cls || 'b-act') + ' slot" aria-hidden="true">' + t + '</span>'; };
     var tag = busy[key] ? ['mute', '保存中…'] : f ? (f.check === 'wait' ? ['mute', '核对中…'] : f.check === 'fail' ? ['bad', '还没确认'] : ['bad', '没保存到']) : v.adding ? ['wait', '已记 ' + v.ids.length + ' 份'] : !r ? ['wait', '● 还没记'] : r.status === '做完' || r.status === '做到' ? ['ok', TICK('') + '<span>' + said(r) + '</span>'] : ['mute', r.status];
     var last = p ? lastTime(v.k, p.id).replace(/^\S+ /, '') : '';
-    var line = f && !busy[key] ? (f.job.undo ? '撤回' : f.job.recs[0].status === '清掉' ? '清掉' : '「' + said(f.job.recs[0]) + '」') + (f.check === 'wait' ? '还没确认 · 正在核对' : f.check === 'fail' ? '还没确认 · 按「再核对」' : '没保存到 · ' + (f.old ? '密码换了' : f.said ? '看下面那句' : '没有网络')) : !p ? '只能按「没来」' : [v.adding ? '要记' : '', p.faces ? p.faces + ' 面' : '', last ? '上次' + last : ''].filter(Boolean).join(' · ');
-    var side = !p ? slot('换卷') : !r ? act('换卷', '换卷') : r.status === '没来' || v.P.concat(v.ids).filter(function (x) { return (x.id || x) !== p.id; }).length === 0 ? slot('再记一份') : act('再记', '再记一份');
+    var line = f && !busy[key] ? (f.job.undo ? '撤回' : f.job.recs[0].status === '清掉' ? '清掉' : '「' + said(f.job.recs[0]) + '」') + (f.check === 'wait' ? '还没确认 · 正在核对' : f.check === 'fail' ? '还没确认 · 按「再核对」' : f.rest ? '只存了一部分 · 按「再存一次」' : '没保存到 · ' + (f.old ? '密码换了' : f.said ? '看下面那句' : '没有网络')) : !p ? '只能按「没来」' : [v.adding ? '要记' : '', p.faces ? p.faces + ' 面' : '', last ? '上次' + last : ''].filter(Boolean).join(' · ');
+    var hold = f && f.check && !busy[key];   // 正在核对 / 还没确认: nothing on this card may change Drive until we know (小V 30-Dec)
+    var side = !p || hold ? slot(!p || !r ? '换卷' : '再记一份') : !r ? act('换卷', '换卷') : r.status === '没来' || v.P.concat(v.ids).filter(function (x) { return (x.id || x) !== p.id; }).length === 0 ? slot('再记一份') : act('再记', '再记一份');
     var four = ['做完', '第几面', '没做', '没来'].map(function (a, i) {
       var on = !!r && (r.status === '做到' ? '第几面' : r.status) === a;
-      return '<button type="button" class="' + (on ? 'b-quiet on' : r ? 'b-quiet' : ['b-main', 'b-sec', 'b-quiet', 'b-quiet'][i]) + '" data-a="' + a + '" aria-pressed="' + on + '"' + (!p && i < 3 ? ' disabled' : '') + '>' + a + (on ? TICK('ck') : '') + '</button>';
+      return '<button type="button" class="' + (on ? 'b-quiet on' : r ? 'b-quiet' : ['b-main', 'b-sec', 'b-quiet', 'b-quiet'][i]) + '" data-a="' + a + '" aria-pressed="' + on + '"' + ((!p && i < 3) || hold ? ' disabled' : '') + '>' + a + (on ? TICK('ck') : '') + '</button>';
     }).join('');
-    var left = !busy[key] && ((undo && undo.key === key) || (f && !f.job.undo)) ? act('撤回', '撤回') : slot('撤回');
+    var left = !busy[key] && !hold && ((undo && undo.key === key) || (f && !f.job.undo)) ? act('撤回', '撤回') : slot('撤回');
     var right = f && !busy[key] ? (f.check === 'fail' ? act('核对', '再核对') : f.check === 'wait' ? slot('再存一次') : act('再存', '再存一次')) : v.adding ? act('先不记', '先不记') : r ? act('清掉', armed === key ? '再按一次清掉' : TRASH + '清掉记录', 'b-clr' + (armed === key ? ' arm' : '')) : slot('清掉记录', 'b-clr');
     return '<div class="r1"><span class="nm">' + esc(v.k.name) + '</span><span class="st ' + tag[0] + '">' + tag[1] + '</span></div>' +
       '<div class="r2"><span class="pw"><span class="pn"><span>' + esc(p ? p.short : '还没有卷') + '</span>' + v.P.concat(p || []).map(function (x) { return '<span class="gh" aria-hidden="true">' + esc(x.short) + '</span>'; }).join('') + '</span><span class="pf' + (f && !busy[key] && f.check !== 'wait' ? ' bad' : '') + '">' + (esc(line) || '&nbsp;') + '</span></span>' + side + '</div>' +
@@ -200,7 +201,7 @@
     Promise.resolve(next()).then(function () {
       if (job.pick) pick[key] = job.pick; else delete pick[key];
       msg(''); if (!job.undo && mine === turn) setUndo(key, job);
-    }, function (e) { bad[key] = { job: job, said: !!e.said }; if (e.name === 'AbortError') { bad[key].check = 'wait'; recheck(key); } else if (e.message === '密码不对。') { bad[key].old = true; if (!stale(g, p)) lock(e.message, p); } else if (e.said && D) msg('没保存到：' + e.message); })
+    }, function (e) { bad[key] = { job: job, said: !!e.said }; if (e.name === 'AbortError') { if (stale(g, p) || !D) bad[key].check = 'fail'; else recheck(key); } else if (e.message === '密码不对。') { bad[key].old = true; if (!stale(g, p)) lock(e.message, p); } else if (e.said && D) msg('没保存到：' + e.message); })
       .then(function () { delete busy[key]; if (D && people() !== drawn) draw(key); else update(key); });
   }
   // 40 s without an answer is not "no network": Drive may have saved it. Read the records again and say what they hold now; never send the change again by itself (小V 30-Dec)
@@ -209,13 +210,15 @@
     if (r.status === '没来') return !!s.absent; if (r.status === '清掉') return r.paper_id ? !x : !s.absent;
     return !s.absent && !!x && x.status === r.status && (r.status !== '做到' || +x.face === +r.face); }
   function nowSaid(r) { var s = stateOf(r), x = s.papers[r.paper_id]; return s.absent ? '没来' : x ? said(x) : '还没记'; }
+  function whom(r) { return (r.date !== day ? dm(r.date) + ' ' : '') + r.name; }   // another day on the screen: say which day
   function recheck(key) {
-    var f = bad[key]; if (!f || !D) return; var p = pin, g = gen; f.check = 'wait'; update(key);
-    call('load', [], p).then(function (v) { if (stale(g, p) || bad[key] !== f || !D) return; take(v); var r = f.job.recs[0];
-      if (landed(r)) { f.job.recs.shift(); if (f.job.recs.length) f.check = ''; else { delete bad[key]; if (f.job.pick) pick[key] = f.job.pick; else delete pick[key]; } }
-      else { delete bad[key]; msg(cards[key].name + '：现在记的是「' + nowSaid(r) + '」，不是你按的「' + said(r) + '」（可能没存到，或另一部手机改过）。要改就再按一次。'); }
+    var f = bad[key]; if (!f) return; if (!D) { f.check = 'fail'; return; } var p = pin, g = gen; f.check = 'wait'; update(key);
+    var gone = function () { if (bad[key] !== f) return true; if (stale(g, p) || !D) { f.check = 'fail'; return true; } return false; };   // a lock in between: it stays 还没确认 with 再核对, never stuck on 核对中
+    call('load', [], p).then(function (v) { if (gone()) return; take(v); var r = f.job.recs[0];
+      if (landed(r)) { f.job.recs.shift(); if (f.job.recs.length) { f.check = ''; f.rest = true; } else { delete bad[key]; if (f.job.pick) pick[key] = f.job.pick; else delete pick[key]; } if (r.date !== day) msg(whom(r) + '：「' + said(r) + '」已经存到。'); }
+      else { delete bad[key]; msg(whom(r) + '：现在记的是「' + nowSaid(r) + '」，不是你按的「' + said(r) + '」（可能没存到，或另一部手机改过）。要改就再按一次。'); }
       if (people() !== drawn) draw(key); else update(key);
-    }, function () { if (stale(g, p) || bad[key] !== f) return; f.check = 'fail'; update(key); });
+    }, function () { if (gone()) return; f.check = 'fail'; var r = f.job.recs[0]; if (r.date !== day) msg(whom(r) + '：「' + said(r) + '」还没确认有没有存到。回去 ' + dm(r.date) + ' 按「再核对」。'); update(key); });
   }
   function press(key, st, face) {
     if (newDay()) return; if (!me) return askMe(function () { press(key, st, face); });
@@ -224,7 +227,8 @@
     run(key, { recs: [rec], rec: rec, was: JSON.parse(JSON.stringify(v.s)), wasPick: pick[key], pick: v.p ? v.p.id : '' });
   }
   function takeBack(key) {
-    var u = undo && undo.key === key ? undo.job : bad[key] && bad[key].job; if (!u) return; endUndo();
+    if (bad[key] && !(undo && undo.key === key)) { var f = bad[key]; if (f.check || f.job.undo) return; delete bad[key]; if (f.job.wasPick) pick[key] = f.job.wasPick; else delete pick[key]; msg(''); update(key); return; }
+    var u = undo && undo.key === key ? undo.job : null; if (!u) return; endUndo();
     if (u.local) { if (u.wasPick) pick[key] = u.wasPick; else delete pick[key]; update(key); return; }
     run(key, { undo: true, recs: backTo(cards[key], u.was, u.rec), pick: u.wasPick });
   }
@@ -416,6 +420,7 @@
     if (w === 'open') { var o = b.getAttribute('data-c'); whoOpen[o] = !whoOpen[o]; draw(); return; }
     if (w !== null) { var cid = b.getAttribute('data-c'); who(cid, w, b.getAttribute('data-on') === '1', w ? null : bad['who|' + cid].rec); return; }
     var box = b.closest('[data-k]'), key = box && box.getAttribute('data-k'); if (!a || !key || busy[key]) return;
+    if (bad[key] && bad[key].check && a !== '核对') return;
     endUndo(key); if (a !== '清掉' || armed !== key) disarm(); turn++;
     if (a === '做完' || a === '没做' || a === '没来') press(key, a);
     else if (a === '第几面') { update(key); openOver(key, 'face'); }
@@ -430,13 +435,14 @@
   /* who is in a class */
   function who(cid, name, on, rec) {
     var key = 'who|' + cid; if (busy[key] || (!rec && newDay())) return; if (!me) return askMe(function () { who(cid, name, on, rec); }); rec = rec || { cls: cid, name: name, on: on, by: me, req: newReq() }; busy[key] = true; delete bad[key]; draw();
-    var p = pin, g = gen; call('who', [rec], p).then(function (v) { take(v); if (D) msg(''); }, function (e) { bad[key] = { why: why(e), rec: rec }; if (e.name === 'AbortError') { bad[key].check = 'wait'; setTimeout(function () { whoCheck(cid); }); } else if (e.message === '密码不对。') { bad[key].old = true; if (!stale(g, p)) lock(e.message, p); } }).then(function () { delete busy[key]; draw(); });
+    var p = pin, g = gen; call('who', [rec], p).then(function (v) { take(v); if (D) msg(''); }, function (e) { bad[key] = { why: why(e), rec: rec }; if (e.name === 'AbortError') { if (stale(g, p) || !D) bad[key].check = 'fail'; else { bad[key].check = 'wait'; setTimeout(function () { whoCheck(cid); }); } } else if (e.message === '密码不对。') { bad[key].old = true; if (!stale(g, p)) lock(e.message, p); } }).then(function () { delete busy[key]; draw(); });
   }
   function whoCheck(cid) {
-    var key = 'who|' + cid, f = bad[key]; if (!f || !D) return; var p = pin, g = gen; f.check = 'wait'; draw();
-    call('load', [], p).then(function (v) { if (stale(g, p) || bad[key] !== f || !D) return; take(v); var inNow = (D.people[cid] || []).indexOf(f.rec.name) >= 0; delete bad[key];
+    var key = 'who|' + cid, f = bad[key]; if (!f) return; if (!D) { f.check = 'fail'; return; } var p = pin, g = gen; f.check = 'wait'; draw();
+    var gone = function () { if (bad[key] !== f) return true; if (stale(g, p) || !D) { f.check = 'fail'; return true; } return false; };
+    call('load', [], p).then(function (v) { if (gone()) return; take(v); var inNow = (D.people[cid] || []).indexOf(f.rec.name) >= 0; delete bad[key];
       msg(f.rec.name + '：名单上现在' + (inNow ? '在' : '不在') + '这一班' + (inNow === f.rec.on ? '。' : '，跟你按的不一样（可能没存到，或另一部手机改过）。要改就再按一次名字。')); draw();
-    }, function () { if (stale(g, p) || bad[key] !== f) return; f.check = 'fail'; draw(); });
+    }, function () { if (gone()) return; f.check = 'fail'; draw(); });
   }
   function whoBox(c) {
     var key = 'who|' + c.id, have = D.people[c.id], all = [].concat.apply([], c.grades.map(function (g) { return D.names[g] || []; })).concat(c.students).filter(function (n, i, L) { return L.indexOf(n) === i; });
@@ -499,7 +505,7 @@
     if (!D) count('加载中…');
     call('load', [], p).then(function (v) { if (stale(g, p)) return; var old = D && D.today; if (D && v.n < D.n && v.today === old) return;
       D = v; loadedOn = phoneDate(); $('pinBox').hidden = true;
-      if (v.today !== old) { closeOver(); endUndo(); disarm(); day = v.today; pick = {}; whoOpen = {}; window.scrollTo(0, 0); var lost = Object.keys(bad).filter(function (k) { return /^\d{4}-/.test(k) && k.slice(0, 10) !== day; })[0]; note = (note || '') + (lost ? dm(lost.slice(0, 10)) + ' 还有没保存到的，按左上角 ‹ 回去再存一次。' : ''); }
+      if (v.today !== old) { closeOver(); endUndo(); disarm(); day = v.today; pick = {}; whoOpen = {}; window.scrollTo(0, 0); var lost = Object.keys(bad).filter(function (k) { return /^\d{4}-/.test(k) && k.slice(0, 10) !== day; })[0]; note = (note || '') + (lost ? dm(lost.slice(0, 10)) + ' 还有没保存到或还没确认的，按左上角 ‹ 回去看。' : ''); }
       Object.keys(pics).forEach(function (id) { if (!Object.keys(pics[id]).length) delete pics[id]; });   // none last time: ask again, it may have been made since
       msg(note); draw(); earlyPics(); firstMe(); },
       function (e) { if (stale(g, p)) return; if (e.message === '密码不对。') return lock(e.message, p);
