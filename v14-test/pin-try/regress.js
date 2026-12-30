@@ -69,7 +69,7 @@
   const driveOn = async (date) => { const r = await loadRaw(); const s = ((r.result.state[date] || {})['S5-fake|学生甲']) || { papers: {} }; const L = (r.result.people['S5-fake'] || []).join(','); return (s.absent ? '没来' : ['A', 'B'].map(x => { const p = s.papers[x === 'A' ? A : B]; return x + ':' + (p ? (p.status === '做到' ? '第' + p.face + '面' : p.status) : '—'); }).join(' ')) + ' 名单:' + L; };
   async function cell(st, ch) {
     window.NOME = st === '换人后按'; let F = await start(); let d = Dd(); const date = st === '换日期后再按' ? '2026-12-29' : T;
-    if (st === '清掉' || st === '再记一份') { let okp = false; for (let k = 0; k < 3 && !okp; k++) { if (k) { F = await start(); d = Dd(); } other('做完'); for (let t = 0; t < 5 && !okp; t++) { d.dispatchEvent(new Event('visibilitychange')); okp = await until(() => /做完/.test(tag()) && card('学生甲').querySelector('[data-a="清掉"]'), 1500); } } if (!okp) throw '准备做完没成功：' + tag(); }
+    if (st === '清掉' || st === '再记一份') { let okp = false; for (let k = 0; k < 3 && !okp; k++) { if (k) { F = await start(); d = Dd(); } press('做完'); okp = await until(() => /做完/.test(tag()) && card('学生甲').querySelector('[data-a="清掉"]'), 5000); }   /* 用网页自己按做完（分页在背后时，切回页面那一下不会读） */ if (!okp) throw '准备做完没成功：' + tag(); }
     if (st === '换日期后再按') { d.getElementById('prev').click(); await until(() => /29\/12/.test(d.getElementById('day').textContent), 3000); }
     const before = await driveOn(date), p0 = sent('press'), w0 = sent('who'); let x = '', p1 = 0;
     if (st === '换人后按' || st === '换日期后再按') {   // 按一下：改动只到服务器，画面还没收到
