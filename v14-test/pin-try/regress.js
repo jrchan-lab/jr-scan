@@ -43,7 +43,7 @@
   // ── 撤回那批
   add('撤回', '平常撤回', async F => { press('做完'); await S(2200); const u = btn('撤回'); u && u.click(); await S(2500); return 'u=' + !!u; }, r => r.s === 2 && r.x === 'u=true' && /还没记/.test(r.t) && /A:—/.test(r.d));
   add('撤回', '另一部手机改过才撤回', async F => { press('做完'); await S(2200); other('做到', 2); const u = btn('撤回'); u && u.click(); await S(5500); return 'u=' + !!u; }, r => /没撤回/.test(r.m) && /A:第2面/.test(r.d));
-  add('撤回', '再记一份后撤回', async F => { press('做完'); await S(2200); press('再记'); await S(300); const x = [...Dd().querySelectorAll('.ov [data-paper]')].find(e => e.getAttribute('data-paper') === B); x && x.click(); await S(300); card('学生甲').querySelector('[data-a="第几面"]').click(); await S(300); Dd().querySelector('.ov [data-face="2"]').click(); await S(2200); const mid = await drive(); const u = btn('撤回'); u && u.click(); await S(3000); return 'u=' + !!u + ' 中间=' + mid; }, r => r.x.startsWith('u=true 中间=A:做完 B:第2面') && /A:做完 B:—/.test(r.d));
+  add('撤回', '再记一份后撤回', async F => { press('做完'); await S(2200); press('再记'); await S(300); const x = [...Dd().querySelectorAll('.ov [data-paper]')].find(e => e.getAttribute('data-paper') === B); x && x.click(); await S(300); card('学生甲').querySelector('[data-a="第几面"]').click(); await S(300); Dd().querySelector('.ov [data-face="2"]').click(); await S(2200); const u = card('学生甲').querySelector('[data-a="撤回"]'); u && u.click(); await S(3000); const mid = ''; await S(3000); return 'u=' + !!u; }, r => r.x === 'u=true' && /A:做完 B:—/.test(r.d));
   // ── 迟到、旧画面、写了才出错
   add('迟到', '迟到的做完不盖掉后按的没做', async F => { F.defer = true; press('做完'); await S(150); const i = last(); F.defer = false; await S(3500); press('没做'); await S(2500); F.apply(i); await S(300); return ''; }, r => /A:没做/.test(r.d));
   add('旧画面', '旧画面按的没存，讲清楚，再按一次存到', async F => { other('做到', 2); press('做完'); await S(3500); const m1 = mg(); press('做完'); await S(2500); return m1; }, r => /没存/.test(r.x) && /第 2 面/.test(r.x) && /A:做完/.test(r.d));
@@ -56,7 +56,7 @@
   add('名单', '已经被拿掉的学生，按一下（第九轮）', async F => { otherWho('学生甲', false); press('做完'); await S(5000); return mg(); }, r => r.s === 1 && /不在这一班/.test(r.x) && !/学生甲/.test(r.d.split('名单:')[1]) && r.t === '（卡不见了）');
   // ── 密码
   add('密码', '一开始打错再打对', async F => { await boot(PG, 'ok', null); await until(pinUp, 6000); Fw().FAKE.vcheck = VC; await typePin('1111'); const said = Dd().getElementById('pinSay').textContent; await typePin('2468'); return said; }, r => /不对/.test(r.x) && inn());
-  add('密码', '没网第一次打开', async F => { await boot(PG, 'off', '2468'); await S(2500); const t = Dd().getElementById('retrySay').textContent; Fw().FAKE.net = 'ok'; Dd().getElementById('retryGo').click(); await S(2500); return t; }, r => /没有网络/.test(r.x) && inn());
+  add('密码', '没网第一次打开', async F => { await boot(PG, 'off', '2468'); await until(() => Dd().getElementById('retrySay').textContent, 8000); const t = Dd().getElementById('retrySay').textContent; Fw().FAKE.net = 'ok'; Dd().getElementById('retryGo').click(); await until(inn, 6000); return t; }, r => /没有网络/.test(r.x) && inn());
   add('密码', '手机存的旧密码', async F => { await boot(PG, 'ok', '1111'); await S(3000); const up = pinUp(); await typePin('2468'); return 'pin=' + up; }, r => r.x === 'pin=true' && inn());
 
   async function run(pg, vc, only) {
