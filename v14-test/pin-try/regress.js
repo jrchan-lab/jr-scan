@@ -68,15 +68,15 @@
     if (ch === '过了半夜') Fw().Date.prototype.toDateString = function () { return 'Fri Jan 01 2027'; }; if (ch === '密码换了') F.right = '1357'; };
   const driveOn = async (date) => { const r = await loadRaw(); const s = ((r.result.state[date] || {})['S5-fake|学生甲']) || { papers: {} }; const L = (r.result.people['S5-fake'] || []).join(','); return (s.absent ? '没来' : ['A', 'B'].map(x => { const p = s.papers[x === 'A' ? A : B]; return x + ':' + (p ? (p.status === '做到' ? '第' + p.face + '面' : p.status) : '—'); }).join(' ')) + ' 名单:' + L; };
   async function cell(st, ch) {
-    window.NOME = st === '换人后按'; const F = await start(); const d = Dd(); const date = st === '换日期后再按' ? '2026-12-29' : T;
-    if (st === '清掉' || st === '再记一份') { other('做完'); let okp = false; for (let t = 0; t < 8 && !okp; t++) { d.dispatchEvent(new Event('visibilitychange')); okp = await until(() => tag() === '做完', 1500); } if (!okp) throw '准备做完没成功'; }
+    window.NOME = st === '换人后按'; let F = await start(); let d = Dd(); const date = st === '换日期后再按' ? '2026-12-29' : T;
+    if (st === '清掉' || st === '再记一份') { let okp = false; for (let k = 0; k < 3 && !okp; k++) { if (k) { F = await start(); d = Dd(); } other('做完'); for (let t = 0; t < 5 && !okp; t++) { d.dispatchEvent(new Event('visibilitychange')); okp = await until(() => /做完/.test(tag()) && card('学生甲').querySelector('[data-a="清掉"]'), 1500); } } if (!okp) throw '准备做完没成功：' + tag(); }
     if (st === '换日期后再按') { d.getElementById('prev').click(); await until(() => /29\/12/.test(d.getElementById('day').textContent), 3000); }
-    const before = await driveOn(date), p0 = sent('press'), w0 = sent('who'); let x = '';
+    const before = await driveOn(date), p0 = sent('press'), w0 = sent('who'); let x = '', p1 = 0;
     if (st === '换人后按' || st === '换日期后再按') {   // 按一下：改动只到服务器，画面还没收到
       if (st === '换人后按') { press('做完'); await until(() => d.querySelector('.ov [data-me]'), 3000); change(F, ch, date); await S(100); const m = d.querySelector('.ov [data-me="Jr"]'); m && m.click(); }
       else { change(F, ch, date); await S(100); press('做完'); }
     } else {
-      const R = F.right; F.hold = true; card('学生乙').querySelector('[data-a="没做"]').click(); await until(() => F.q.length, 2000); const i2 = last(); let keep = null;
+      const R = F.right; F.hold = true; card('学生乙').querySelector('[data-a="没做"]').click(); await until(() => F.q.length, 2000); const i2 = last(); let keep = null; p1 = 1;   /* 学生乙那一下不算 */
       if (st === '第几面') { press('第几面'); await until(() => d.querySelector('.ov [data-face]'), 3000); }
       if (st === '清掉') { const b = card('学生甲').querySelector('[data-a="清掉"]'); b.click(); keep = b; }
       if (st === '换卷' || st === '再记一份') { press(st === '换卷' ? '换卷' : '再记'); await until(() => d.querySelector('.ov [data-paper]'), 3000); }
@@ -93,7 +93,7 @@
     }
     await until(() => !/保存中|核对/.test(tag()), 9000); await S(400);
     const after = await driveOn(date); window.NOME = false;
-    return { st, ch, s: sent('press') - p0 + sent('who') - w0, t: tag(), m: mg(), before, after, x };
+    return { st, ch, s: sent('press') - p0 + sent('who') - w0 - p1, t: tag(), m: mg(), before, after, x };
   }
   // 预期：没变 → 送出（选卷 = 只改画面，0）；有变 → 两步的不送且讲原因（或卡不见 / 回打密码），按一下的被服务器拒；Drive 永远留另一部手机改的
   function judge(c) { const { st, ch, s, t, m, before, after } = c; const one = st === '换人后按' || st === '换日期后再按', pick = st === '换卷' || st === '再记一份';
