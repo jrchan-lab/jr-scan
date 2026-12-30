@@ -210,7 +210,7 @@
     }, function (e) {
       if (!e.said || e.unsure) { bad[key] = { job: job, check: 'wait', since: ++seq }; return recheck(key); }   // no answer, the line broke after it left, or Drive failed after writing: it may be there
       if (e.message === '记录已经改过。') { bad[key] = { job: job, check: 'wait', since: ++seq, refused: true }; return recheck(key); }
-      if (e.message === '这位学生不在这一班。') { var nm = cards[key] ? cards[key].name : ''; return load(nm + '：名单刚刚改过，这一位已经不在这一班。刚才那一下没存。'); }   // another phone took the pupil off this class (第九轮)   // not taken: the record changed first (a later press, another phone); read it and say what it is
+      if (e.message === '这位学生不在这一班。') { var nm = cards[key] ? cards[key].name : ''; var note = nm + '：名单刚刚改过，这一位已经不在这一班。刚才那一下没存。'; msg(note); return load(note); }   // another phone took the pupil off this class (第九轮)   // not taken: the record changed first (a later press, another phone); read it and say what it is
       bad[key] = { job: job, said: true }; if (e.message === '密码不对。') { bad[key].old = true; if (!stale(g, p)) lock(e.message, p); } else if (D) msg('没保存到：' + e.message); })
       .then(function () { delete busy[key]; if (D && people() !== drawn) draw(key); else update(key); });
   }
