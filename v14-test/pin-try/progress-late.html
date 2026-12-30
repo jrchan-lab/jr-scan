@@ -16,7 +16,7 @@
   header, main { max-width:460px; margin:0 auto; } main { padding:4px 12px calc(110px + env(safe-area-inset-bottom)); }
   header { position:sticky; top:0; z-index:5; background:var(--bg); padding:calc(8px + env(safe-area-inset-top)) 12px 10px; }
   h1, h2, h3 { font-family:var(--head); line-height:1.25; } h1 { font-size:20px; margin:0; text-align:center; } h2 { font-size:17px; margin:16px 4px 8px; } h3 { font-size:18px; margin:0 0 6px; } p { margin:6px 0; }
-  .sub { color:var(--mute); font-size:15px; } .r4.cn { background:var(--wait); color:var(--waitink); border-radius:10px; padding:0 10px; gap:8px; font-size:13.5px; line-height:1.3; cursor:pointer; } .r4.cn span { flex:1; width:auto !important; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; } .r4.cn b { flex:none; width:auto !important; font-weight:500; padding:0 4px; } .warn .nt { display:block; cursor:pointer; } .warn .nt + .nt { margin-top:6px; padding-top:6px; border-top:1px solid currentColor; } .warn { white-space:pre-line; background:var(--wait); color:var(--waitink); border-radius:12px; padding:10px 14px; margin:8px 0; font-size:16px; overflow-wrap:anywhere; }
+  .sub { color:var(--mute); font-size:15px; } .warn .nt { display:block; cursor:pointer; } .warn .nt + .nt { margin-top:6px; padding-top:6px; border-top:1px solid currentColor; } .warn { white-space:pre-line; background:var(--wait); color:var(--waitink); border-radius:12px; padding:10px 14px; margin:8px 0; font-size:16px; overflow-wrap:anywhere; }
   /* with the list open a message floats above it: it must not push the cards */
   .warn.over { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); max-width:436px; margin:0 auto; z-index:10; box-shadow:0 0 0 1px var(--waitink),0 6px 24px rgba(0,0,0,.5); }
   .top { display:grid; grid-template-columns:54px minmax(0,1fr) 54px; align-items:center; gap:8px; }
@@ -97,14 +97,11 @@
      回到那一天，提示会再出现（直到在那张卡再按、或按提示收起）：没存到的那一下不能悄悄不见，所以选「再出现」，不选「换日子就清掉」。名单的提示不分日子。 */
   function dayOf(k) { var m = /^(\d{4}-\d\d-\d\d)\|/.exec(k); return m ? m[1] : ''; }
   /* 「还没收到确认」的提示：读回来看到同一笔（同一个编号，不是看进度一样）才自己收起；看不到就留着，叫人看卡片。不会自己再送一次。 */
-  /* 第十四轮（Jr 两部手机试）：学生的提示放在那个学生自己的卡上（手指在的地方），占「撤回 / 清掉」那一行，同样高，别的卡不会跳。
-     卡上不用再写名字和日期，也不用「请看卡片」。按一下就收起，撤回 / 清掉回来。卡不在画面上（例如名单拿掉了）才放到下面那一格。 */
-  function onCard(t) { return t.replace(/^\d+\/\d+ /, '').replace(/^[^：]*：/, '').replace(/「[^「」]*」(?=「)/, '').replace('请看卡片。', '').trim(); }
   function seen() { if (!D) return; Object.keys(pend).forEach(function (k) { var x = pend[k], now = x.cls ? ((D.pv || {})[x.cls] || '') : tok(x.d, x.c, x.n); if (x.req && now === x.req) { delete pend[k]; delete notes[k]; } }); }
-  function paint() { seen(); var mine = [], away = {}; if (D) Object.keys(notes).forEach(function (k) { var d = dayOf(k); if (d && d === day && cards[k] && cards[k].el) return; if (!d || d === day) mine.push(k); else away[d] = (away[d] || 0) + 1; });   // 打密码的画面不显示学生的提示，进去后再出现
+  function paint() { seen(); var mine = [], away = {}; if (D) Object.keys(notes).forEach(function (k) { var d = dayOf(k); if (!d || d === day) mine.push(k); else away[d] = (away[d] || 0) + 1; });   // 打密码的画面不显示学生的提示，进去后再出现
     var e = $('msg'), rows = (gmsg ? [['', gmsg]] : []).concat(mine.map(function (k) { return [k, notes[k]]; }), Object.keys(away).sort().map(function (d) { return ['', dm(d) + ' 还有 ' + away[d] + ' 个提示（回去 ' + dm(d) + ' 才看得到）。']; }));
     e.textContent = ''; rows.forEach(function (x) { var r = document.createElement('span'); r.className = 'nt'; r.textContent = x[1]; if (x[0]) r.setAttribute('data-n', x[0]); else if (x[1] === gmsg) r.setAttribute('data-n', '!'); e.appendChild(r); });
-    e.hidden = !rows.length; e.className = D ? 'warn over' : 'warn'; if (D) update(); }
+    e.hidden = !rows.length; e.className = D ? 'warn over' : 'warn'; }
   function msg(t) { gmsg = t || ''; paint(); }
   $('msg').onclick = function (ev) { var n = ev.target.closest('[data-n]'); if (!n) return; var k = n.getAttribute('data-n'); if (k === '!') gmsg = ''; else { delete notes[k]; delete pend[k]; } paint(); };   // 按一条提示 = 只收起那一条
   function say(key, t, wait) { delete pend[key]; if (t && wait) pend[key] = wait; var d = dayOf(key); if (t && d && t.indexOf(dm(d)) !== 0) t = dm(d) + ' ' + t; if (t) notes[key] = t; else delete notes[key]; paint(); }
@@ -183,7 +180,7 @@
     var right = f && !busy[key] ? (f.check === 'fail' ? act('核对', '再核对') : f.check === 'wait' ? slot('再存一次') : act('再存', '再存一次')) : v.adding ? act('先不记', '先不记') : r ? act('清掉', armed === key ? '再按一次清掉' : TRASH + '清掉记录', 'b-clr' + (armed === key ? ' arm' : '')) : slot('清掉记录', 'b-clr');
     return '<div class="r1"><span class="nm">' + esc(v.k.name) + '</span><span class="st ' + tag[0] + '">' + tag[1] + '</span></div>' +
       '<div class="r2"><span class="pw"><span class="pn"><span>' + esc(p ? p.short : '还没有卷') + '</span>' + v.P.concat(p || []).map(function (x) { return '<span class="gh" aria-hidden="true">' + esc(x.short) + '</span>'; }).join('') + '</span><span class="pf' + (f && !busy[key] && f.check !== 'wait' ? ' bad' : '') + '">' + (esc(line) || '&nbsp;') + '</span></span>' + side + '</div>' +
-      '<div class="g4">' + four + '</div>' + (notes[key] && !f && !busy[key] ? '<div class="r4 cn" data-n="' + esc(key) + '" data-full="' + esc(notes[key]) + '" role="status"><span>' + esc(onCard(notes[key])) + '</span><b aria-label="收起">✕</b></div>' : '<div class="r4">' + left + right + '</div>');
+      '<div class="g4">' + four + '</div><div class="r4">' + left + right + '</div>';
   }
   // redraws only the cards that really changed, and keeps the pressed one where it was on the screen
   function update(key) {
@@ -236,6 +233,10 @@
   function landed(r) { var s = stateOf(r), x = s.papers[r.paper_id];
     if (r.status === '没来') return !!s.absent; if (r.status === '清掉') return r.paper_id ? !x : !s.absent;
     return !s.absent && !!x && x.status === r.status && (r.status !== '做到' || +x.face === +r.face); }
+  /* 被挡下的那一下：讲另一部手机「在那之前」记了什么（过去的事，以后也不会讲错；不讲「现在」，不叫再按）。Jr 两部手机试 30-Dec */
+  function before(r) { var s = stateOf(r), x = s.papers[r.paper_id]; if (s.absent) return '另一部手机在那之前已经记了「没来」'; if (x) return '另一部手机在那之前已经记了「' + said(x) + '」';
+    var o = Object.keys(s.papers).filter(function (id) { return id !== r.paper_id; }).map(function (id) { return s.papers[id]; }).sort(function (a, b) { return (a.at || '') < (b.at || '') ? 1 : -1; })[0];
+    return o ? '另一部手机在那之前已经把卷换成「' + (o.paper || '另一份卷') + '」，记了「' + said(o) + '」' : '另一部手机在那之前已经改过这一格'; }
   function elseSaid(r) { var s = stateOf(r); if (s.absent || s.papers[r.paper_id]) return ''; var o = Object.keys(s.papers).filter(function (id) { return id !== r.paper_id; }).map(function (id) { return s.papers[id]; }).sort(function (a, b) { return (a.at || '') < (b.at || '') ? 1 : -1; })[0]; return o ? '另一份「' + (o.paper || '另一份卷') + '」现在是「' + said(o) + '」，' : ''; }
   function nowSaid(r) { var s = stateOf(r), x = s.papers[r.paper_id]; return s.absent ? '没来' : x ? said(x) : '还没记'; }
   function whom(r) { return (r.date !== day ? dm(r.date) + ' ' : '') + r.name; }   // another day on the screen: say which day
@@ -252,7 +253,7 @@
     var r = f.job.recs[0];
     if (landed(r)) { f.job.recs.shift(); if (f.job.recs.length) { f.check = ''; f.rest = true; } else { delete bad[key]; if (f.job.pick) pick[key] = f.job.pick; else delete pick[key]; } say(key, r.date !== day ? whom(r) + '：「' + said(r) + '」已经存到。' : ''); }
     else if (f.job.undo && f.refused) { delete bad[key]; say(key, whom(r) + '：' + (f.job.recs.length < (f.job.total || 1) ? '撤回只做了一部分' : '撤回没做到') + '（在那之后有人改过）。请看卡片。'); }
-    else if (f.refused) { delete bad[key]; say(key, whom(r) + '：刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + said(r) + '」没存（另一部手机在那之前已经改过）。请看卡片。'); }
+    else if (f.refused) { delete bad[key]; say(key, whom(r) + '：刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + said(r) + '」没存。' + before(r) + '。请看卡片。'); }
     else { delete bad[key]; say(key, whom(r) + '：刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + (f.job.undo ? '撤回' : said(r)) + '」还没收到确认。请看卡片。', { d: r.date, c: r.cls, n: r.name, req: r.req }); }   // 没回音 ≠ 没存（小V 第十三轮）：之后读到同一笔（同一个编号）就自己收起，见 seen()
   }
   function settle(my) { if (!D) return false; var did = false; Object.keys(bad).forEach(function (k) { var f = bad[k]; if (unsure(f) && f.since < my) { judge(k, f); did = true; } }); return did; }
@@ -475,7 +476,6 @@
     };
   }
   $('list').onclick = function (ev) {
-    var cn = ev.target.closest('.cn'); if (cn) { var nk = cn.getAttribute('data-n'); delete notes[nk]; delete pend[nk]; paint(); return; }
     var b = ev.target.closest('button'); if (!b) return;
     var w = b.getAttribute('data-who'), a = b.getAttribute('data-a');
     if (b.hasAttribute('data-change')) return askMe();
@@ -537,7 +537,7 @@
     L.innerHTML = '<div class="clsh me"><span>这部手机：<b>' + (me || '还没选') + '</b></span><button type="button" class="b-act" data-change="1">' + (me ? '换人' : '选谁按') + '</button></div>' + classes().map(function (c) {
       return '<div class="clsh"><h2>' + esc(c.name) + '</h2>' + (D.people[c.id].length ? '<button type="button" class="b-act" data-who="open" data-c="' + esc(c.id) + '">' + (whoOpen[c.id] ? '名字好了' : '改名单') + '</button>' : '') + '</div><section>' + D.people[c.id].map(function (n) { var k = day + '|' + c.id + '|' + n; cards[k] = { c: c, name: n, day: day }; return '<div class="c pupil" data-name="' + esc(n) + '" data-k="' + esc(k) + '"></div>'; }).join('') + whoBox(c) + '</section>';
     }).join('');
-    L.querySelectorAll('[data-k]').forEach(function (e) { cards[e.getAttribute('data-k')].el = e; }); update(); head(); paint();
+    L.querySelectorAll('[data-k]').forEach(function (e) { cards[e.getAttribute('data-k')].el = e; }); update(); head();
     $('foot').textContent = (T.time ? '上课 ' + lesson(T.time) + '。' : '') + (D.list_at.slice(0, 10) < day ? '卷单是 ' + clock(D.list_at) + ' 的。今天的新卷可能还没进来。' : '卷单更新：' + clock(D.list_at) + '。') + (D.version ? '小程序：' + D.version + '，会记下谁按的。' : '小程序还是旧的，还不会记下谁按的。');
     window.scrollTo(0, y); if (cards[key]) window.scrollBy(0, cards[key].el.getBoundingClientRect().top - top);
   }
