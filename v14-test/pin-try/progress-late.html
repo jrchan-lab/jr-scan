@@ -230,7 +230,7 @@
       return msg(f.rec.name + '：名单上现在' + (inNow ? '在' : '不在') + '这一班' + (inNow === f.rec.on ? '。' : f.refused ? '。刚才那一下没存（名单在那之前已经改过）。要改就再按一次名字。' : '，跟你按的不一样（可能没存到，或另一部手机改过）。要改就再按一次名字。')); }
     var r = f.job.recs[0];
     if (landed(r)) { f.job.recs.shift(); if (f.job.recs.length) { f.check = ''; f.rest = true; } else { delete bad[key]; if (f.job.pick) pick[key] = f.job.pick; else delete pick[key]; } msg(r.date !== day ? whom(r) + '：「' + said(r) + '」已经存到。' : ''); }
-    else if (f.job.undo && f.refused) { delete bad[key]; msg(whom(r) + '：没撤回完。现在记的是「' + nowSaid(r) + '」（在那之后有人改过）。'); }
+    else if (f.job.undo && f.refused) { delete bad[key]; msg(whom(r) + '：' + (f.job.recs.length < (f.job.total || 1) ? '没撤回完' : '没撤回') + '。现在记的是「' + nowSaid(r) + '」（在那之后有人改过）。'); }
     else { delete bad[key]; msg(whom(r) + '：现在记的是「' + nowSaid(r) + '」' + (f.refused ? '。刚才按的「' + said(r) + '」没存（记录在那之前已经改过）' : '，不是你按的「' + said(r) + '」（可能没存到，或另一部手机改过）') + '。要改就再按一次。'); }
   }
   function settle(my) { if (!D) return false; var did = false; Object.keys(bad).forEach(function (k) { var f = bad[k]; if (unsure(f) && f.since < my) { judge(k, f); did = true; } }); return did; }
@@ -254,7 +254,7 @@
     var u = undo && undo.key === key ? undo.job : null; if (!u) return; endUndo();
     if (u.local) { if (u.wasPick) pick[key] = u.wasPick; else delete pick[key]; update(key); return; }
     if (!mine(u)) { msg(cards[key].name + '：没撤回。现在记的是「' + nowSaid(u.rec) + '」（在那之后有人改过）。'); update(key); return; }
-    run(key, { undo: true, recs: chain(backTo(cards[key], u.was, u.rec), u.rec), pick: u.wasPick });
+    var L = chain(backTo(cards[key], u.was, u.rec), u.rec); run(key, { undo: true, recs: L, total: L.length, pick: u.wasPick });
   }
 
   /* the card in the middle */
