@@ -19,8 +19,8 @@
     Storage.prototype.getItem = function (k) { return k === 'jrScanPin' ? F.saved : k === 'jrProgressMe' ? (parent.NOME ? null : 'Jr') : gi.call(this, k); };
     Storage.prototype.setItem = function (k, v) { if (k === 'jrScanPin') { F.saved = String(v); F.sets.push(String(v)); } };
     Storage.prototype.removeItem = function (k) { if (k === 'jrScanPin') { F.saved = null; F.sets.push(null); } };
-    var D = { n: 1, today: '2026-12-30', days: [{ date: '2026-12-29', on: true, time: '2:30–4:30' }, { date: '2026-12-30', on: true, time: '2:30–4:30' }], classes: [{ id: 'S5-fake', name: '五年级（假）', grades: ['S5'], papers: '', students: ['学生甲', '学生乙'] }],
-      people: { 'S5-fake': ['学生甲', '学生乙'] }, names: {}, papers: [{ id: 'CUTI-S5-20261229', date: '2026-12-29', cls: 'S5', name: '复习卷（华文） 1张', faces: 3 }, { id: 'CUTI-S5-20261230', date: '2026-12-30', cls: 'S5', name: '复习卷（数学） 1张', faces: 4 }], state: {}, list_at: '2026-12-30T08:00:00', version: '' };
+    var D = { n: 1, today: '2026-12-30', days: [{ date: '2026-12-29', on: true, time: '2:30–4:30' }, { date: '2026-12-30', on: true, time: '2:30–4:30' }], classes: [{ id: 'S5-fake', name: '五年级（假）', grades: ['S5'], papers: '', students: ['学生甲', '学生乙', '学生丙'] }],
+      people: { 'S5-fake': ['学生甲', '学生乙', '学生丙'] }, names: {}, papers: [{ id: 'CUTI-S5-20261229', date: '2026-12-29', cls: 'S5', name: '复习卷（华文） 1张', faces: 3 }, { id: 'CUTI-S5-20261230', date: '2026-12-30', cls: 'S5', name: '复习卷（数学） 1张', faces: 4 }], state: {}, list_at: '2026-12-30T08:00:00', version: '' };
     // a tiny fake server that keeps what was saved: F.store = false makes it drop the next changes (the answer still comes back); F.other(fn) changes it as another phone would
     F.store = true; F.n = 1; F.reqs = {}; F.ver = {}; F.pv = {};
     // F.defer: the server takes the request but writes it only when F.apply(i) is called (a write that comes late); F.vcheck: the trial server of part 2 refuses a change made on an older record (base); F.after: it writes, then fails while reading back (unsure)

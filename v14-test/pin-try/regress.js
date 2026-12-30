@@ -16,6 +16,7 @@
   const cardText = n => { const c = card(n || '学生甲'); return c ? c.textContent.replace(/\s+/g, ' ') : ''; };
   const loadRaw = async () => { const F = Fw().FAKE, h = F.hold, n = F.net; F.hold = false; F.net = 'ok'; const r = await (await Fw().fetch('x', { body: JSON.stringify({ fn: 'load', args: [F.right] }) })).json(); F.hold = h; F.net = n; F.sent.pop(); return r; };
   const drive = async (name) => { const r = await loadRaw(); const s = ((r.result.state[T] || {})['S5-fake|' + (name || '学生甲')]) || { papers: {} }; const L = (r.result.people['S5-fake'] || []).join(','); return (s.absent ? '没来' : ['A', 'B'].map(x => { const p = s.papers[x === 'A' ? A : B]; return x + ':' + (p ? (p.status === '做到' ? '第' + p.face + '面' : p.status) : '—'); }).join(' ')) + ' 名单:' + L; };
+  const otherOf = (name, st, face, pid) => other(st, face, pid, name);
   const other = (st, face, pid, name) => Fw().FAKE.other('press', { date: T, cls: 'S5-fake', name: name || '学生甲', status: st, face: face || 0, paper_id: st === '没来' ? '' : (pid || A), paper: 'x', faces: 3, req: 'other-' + Math.random().toString(36).slice(2, 10) });
   const otherWho = (name, on) => Fw().FAKE.other('who', { cls: 'S5-fake', name, on, req: 'other-w' + Math.random().toString(36).slice(2, 9) });
   const typePin = async v => { const d = Dd(); d.getElementById('pin').value = v; d.getElementById('pinBox').requestSubmit(); await S(2800); };
@@ -56,6 +57,15 @@
   add('名单', '名单断线·没存', async F => { F.hold = true; F.net = 'off'; await whoBtn('学生乙'); await S(150); F.net = 'ok'; F.hold = false; F.go(last()); await S(3500); }, r => r.s === 1 && /学生乙/.test(r.d.split('名单:')[1]));
   add('名单', '旧画面改名单不收', async F => { otherWho('学生丙', true); await whoBtn('学生乙'); await S(5500); }, r => /学生乙/.test(r.d.split('名单:')[1]) && /学生乙/.test(r.m));
   add('名单', '已经被拿掉的学生，按一下（第九轮）', async F => { otherWho('学生甲', false); press('做完'); await S(5000); return mg(); }, r => r.s === 1 && /不在这一班/.test(r.x) && !/学生甲/.test(r.d.split('名单:')[1]) && r.t === '（卡不见了）');
+  // ── 几个学生同时按（小V 30-Dec 第十一轮：一个被拒、一个存到，被拒那个的提示不能被成功那个清掉）
+  const pressOf = (n, a) => card(n).querySelector('[data-a="' + a + '"]').click();
+  const many = async (F, order) => { other('做到', 2, A, '学生乙'); /* 另一部手机先改了乙，这部还没收到 */ F.hold = true; const q = {}; for (const n of ['学生甲', '学生乙', '学生丙'].slice(0, order.length)) { pressOf(n, '做完'); await until(() => F.q.length > Object.keys(q).length, 2000); q[n] = last(); }
+    F.hold = false; for (const n of order) { F.go(q[n]); await S(1200); } await until(() => !/保存中|核对/.test(tag('学生甲') + tag('学生乙') + (card('学生丙') ? tag('学生丙') : '')), 9000); await S(600); return mg(); };
+  add('同时按', '两个一起·被拒的先回', async F => many(F, ['学生乙', '学生甲']), r => r.s === 2 && /学生乙：.*没存/.test(r.x) && r.t === '做完');
+  add('同时按', '两个一起·成功的先回', async F => many(F, ['学生甲', '学生乙']), r => r.s === 2 && /学生乙：.*没存/.test(r.x) && r.t === '做完');
+  add('同时按', '三个一起（乙被拒，甲丙存到）', async F => { const m = await many(F, ['学生甲', '学生乙', '学生丙']); return m + ' ‖ 丙=' + tag('学生丙'); }, r => r.s === 3 && /学生乙：.*没存/.test(r.x) && r.t === '做完' && /丙=做完/.test(r.x));
+  add('同时按', '两个都被拒，两行都留着', async F => { other('没来', 0, '', '学生甲'); const m = await many(F, ['学生甲', '学生乙']); return m; }, r => r.s === 2 && /学生甲：/.test(r.x) && /学生乙：/.test(r.x));
+  add('同时按', '被拒的那个再按就存到，只清自己那一行', async F => { other('没来', 0, '', '学生甲'); await many(F, ['学生甲', '学生乙']); await until(() => /学生甲：/.test(mg()), 3000); pressOf('学生甲', '做完'); await until(() => tag() === '做完', 6000); await S(400); return mg(); }, r => /学生乙：/.test(r.x) && !/学生甲：/.test(r.x) && r.t === '做完');
   // ── 密码
   add('密码', '一开始打错再打对', async F => { await boot(PG, 'ok', null); await until(pinUp, 6000); Fw().FAKE.vcheck = VC; await typePin('1111'); const said = Dd().getElementById('pinSay').textContent; await typePin('2468'); return said; }, r => /不对/.test(r.x) && inn());
   add('密码', '没网第一次打开', async F => { await boot(PG, 'off', '2468'); await until(() => Dd().getElementById('retrySay').textContent, 8000); const t = Dd().getElementById('retrySay').textContent; Fw().FAKE.net = 'ok'; Dd().getElementById('retryGo').click(); await until(inn, 6000); return t; }, r => /没有网络/.test(r.x) && inn());
