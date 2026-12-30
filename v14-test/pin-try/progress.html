@@ -504,7 +504,7 @@
   function forget(p) { try { if (p && localStorage.getItem('jrScanPin') === p) localStorage.removeItem('jrScanPin'); } catch (x) {} }
   function retry(t) { $('retryBox').hidden = !t; $('retrySay').textContent = t || ''; }
   function lock(t, p) { gen++; closeOver(); endUndo(); disarm(); D = null; cards = {}; $('list').textContent = ''; count(''); $('foot').textContent = ''; retry(''); $('pinBox').hidden = false; msg('');
-    if (t === '密码不对。') { p = p === undefined ? pin : p; forget(p); if (pin === p) pin = ''; pinSay(OLDPIN, 'bad'); } else pinSay(t, t ? 'bad' : ''); }
+    if (t === '密码不对。') { p = p === undefined ? pin : p; forget(p); if (pin === p) pin = ''; pinSay(OLDPIN + (Object.keys(bad).some(function (k) { return unsure(bad[k]); }) ? '进去后会先核对刚才还没确认的那一下。' : ''), 'bad'); } else pinSay(t, t ? 'bad' : ''); }
   function firstMe() { if (!me && !over && Object.keys(cards).length) askMe(); }
   function load(note) {
     if (!pin) { lock(''); return; }
