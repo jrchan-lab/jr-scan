@@ -31,7 +31,7 @@
       if (fn === 'who') F.pv[r.cls] = r.req || ''; else F.ver[vkey(r)] = r.req || '';
       if (fn === 'who') { var L = D.people[r.cls] = D.people[r.cls] || [], i = L.indexOf(r.name); if (r.on && i < 0) L.push(r.name); if (!r.on && i >= 0) L.splice(i, 1); return; }
       var day = D.state[r.date] = D.state[r.date] || {}, s = day[key(r)] = day[key(r)] || { absent: false, at: '', papers: {} };
-      if (r.status === '没来') s.absent = true; else if (r.status === '清掉') { if (r.paper_id) delete s.papers[r.paper_id]; else s.absent = false; }
+      if (r.status === '没来') { s.absent = true; s.papers = {}; } else if (r.status === '清掉') { if (r.paper_id) delete s.papers[r.paper_id]; else s.absent = false; }
       else { s.absent = false; s.papers[r.paper_id] = { status: r.status, face: r.face || 0, paper: r.paper, faces: r.faces, at: '2026-12-30T15:0' + (F.n % 10) + ':00' }; }
     }
     F.other = function (fn, r) { var keep = F.store; F.store = true; apply(fn, r); F.store = keep; };
@@ -60,7 +60,7 @@
   // boot(page, net, saved): load the page again with the fake server (tests call it); resolves when the page has started
   window.boot = function (pg, nt, sv) {
     var stub = '<script>(' + body + ')(' + JSON.stringify(nt) + ',' + JSON.stringify(sv) + ');<\/script>';
-    return fetch(pg === 'old' ? '../progress.html' : pg === 'v1' ? 'progress-v1.html' : pg === 'v2' ? 'progress-v2.html' : pg === 'v3' ? 'progress-v3.html' : pg === 'v4' ? 'progress-v4.html' : pg === 'v5' ? 'progress-v5.html' : pg === 'late' ? 'progress-late.html' : 'progress.html', { cache: 'no-store' }).then(function (r) { return r.text(); })
+    return fetch(pg === 'old' ? '../progress.html' : pg === 'v1' ? 'progress-v1.html' : pg === 'v2' ? 'progress-v2.html' : pg === 'v3' ? 'progress-v3.html' : pg === 'v4' ? 'progress-v4.html' : pg === 'v5' ? 'progress-v5.html' : pg === 'late' ? 'progress-late.html' : pg === 'late1' ? 'progress-late-v1.html' : 'progress.html', { cache: 'no-store' }).then(function (r) { return r.text(); })
       .then(function (t) { return new Promise(function (ok) { f.onload = function () { setTimeout(ok, 300); }; f.srcdoc = t.replace('<head>', '<head>' + stub); }); });
   };
   window.boot(page, net, saved);

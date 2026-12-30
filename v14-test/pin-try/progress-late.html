@@ -163,7 +163,7 @@
       var on = !!r && (r.status === '做到' ? '第几面' : r.status) === a;
       return '<button type="button" class="' + (on ? 'b-quiet on' : r ? 'b-quiet' : ['b-main', 'b-sec', 'b-quiet', 'b-quiet'][i]) + '" data-a="' + a + '" aria-pressed="' + on + '"' + ((!p && i < 3) || hold ? ' disabled' : '') + '>' + a + (on ? TICK('ck') : '') + '</button>';
     }).join('');
-    var left = !busy[key] && !hold && ((undo && undo.key === key) || (f && !f.job.undo)) ? act('撤回', '撤回') : slot('撤回');
+    var left = !busy[key] && !hold && ((undo && undo.key === key && mine(undo.job)) || (f && !f.job.undo)) ? act('撤回', '撤回') : slot('撤回');
     var right = f && !busy[key] ? (f.check === 'fail' ? act('核对', '再核对') : f.check === 'wait' ? slot('再存一次') : act('再存', '再存一次')) : v.adding ? act('先不记', '先不记') : r ? act('清掉', armed === key ? '再按一次清掉' : TRASH + '清掉记录', 'b-clr' + (armed === key ? ' arm' : '')) : slot('清掉记录', 'b-clr');
     return '<div class="r1"><span class="nm">' + esc(v.k.name) + '</span><span class="st ' + tag[0] + '">' + tag[1] + '</span></div>' +
       '<div class="r2"><span class="pw"><span class="pn"><span>' + esc(p ? p.short : '还没有卷') + '</span>' + v.P.concat(p || []).map(function (x) { return '<span class="gh" aria-hidden="true">' + esc(x.short) + '</span>'; }).join('') + '</span><span class="pf' + (f && !busy[key] && f.check !== 'wait' ? ' bad' : '') + '">' + (esc(line) || '&nbsp;') + '</span></span>' + side + '</div>' +
@@ -193,10 +193,15 @@
     if (!rec.paper_id) { var ids = Object.keys(was.papers).sort(function (a, b) { return was.papers[a].at < was.papers[b].at ? -1 : 1; }); return ids.length ? ids.map(function (id) { return one(was.papers[id].status, id, was.papers[id]); }) : [one('清掉')]; }
     var r = was.papers[rec.paper_id]; return [r ? one(r.status, rec.paper_id, r) : one('清掉', rec.paper_id, rec)];
   }
+  // 撤回 only takes back MY press: its first line carries that press's own number, each next line the number of the line before it.
+  // Anyone else's press in between makes the trial server refuse it, and the page reads back (小V 30-Dec ④).
+  function chain(L, rec) { L.forEach(function (x, i) { x.base = i ? L[i - 1].req : rec.req; }); return L; }
+  function versions() { return !!D && D.pv !== undefined; }   // an older server sends no numbers: then 撤回 works as before
+  function mine(u) { return !u || u.local || !versions() || tok(u.rec.date, u.rec.cls, u.rec.name) === u.rec.req; }
   // sends the lines one by one; what Drive answered is what the card shows. A line that failed keeps its number, so sending it again never makes two.
   function run(key, job) {
     if (busy[key]) return;
-    var mine = ++turn, p = pin, g = gen, next = function () { if (job.recs.length && job.recs[0].base === undefined) job.recs[0].base = tok(job.recs[0].date, job.recs[0].cls, job.recs[0].name); return job.recs.length ? call('press', [job.recs[0]], p).then(function (v) { take(v); job.recs.shift(); return next(); }) : null; };
+    var mine = ++turn, p = pin, g = gen, next = function () { return job.recs.length ? call('press', [job.recs[0]], p).then(function (v) { take(v); job.recs.shift(); return next(); }) : null; };
     delete bad[key]; busy[key] = true; if (undo && undo.key === key) endUndo(); update(key);
     Promise.resolve(next()).then(function () {
       if (job.pick) pick[key] = job.pick; else delete pick[key];
@@ -225,6 +230,7 @@
       return msg(f.rec.name + '：名单上现在' + (inNow ? '在' : '不在') + '这一班' + (inNow === f.rec.on ? '。' : f.refused ? '。刚才那一下没存（名单在那之前已经改过）。要改就再按一次名字。' : '，跟你按的不一样（可能没存到，或另一部手机改过）。要改就再按一次名字。')); }
     var r = f.job.recs[0];
     if (landed(r)) { f.job.recs.shift(); if (f.job.recs.length) { f.check = ''; f.rest = true; } else { delete bad[key]; if (f.job.pick) pick[key] = f.job.pick; else delete pick[key]; } msg(r.date !== day ? whom(r) + '：「' + said(r) + '」已经存到。' : ''); }
+    else if (f.job.undo && f.refused) { delete bad[key]; msg(whom(r) + '：没撤回完。现在记的是「' + nowSaid(r) + '」（在那之后有人改过）。'); }
     else { delete bad[key]; msg(whom(r) + '：现在记的是「' + nowSaid(r) + '」' + (f.refused ? '。刚才按的「' + said(r) + '」没存（记录在那之前已经改过）' : '，不是你按的「' + said(r) + '」（可能没存到，或另一部手机改过）') + '。要改就再按一次。'); }
   }
   function settle(my) { if (!D) return false; var did = false; Object.keys(bad).forEach(function (k) { var f = bad[k]; if (unsure(f) && f.since < my) { judge(k, f); did = true; } }); return did; }
@@ -247,7 +253,8 @@
     if (bad[key] && !(undo && undo.key === key)) { var f = bad[key]; if (f.check || f.job.undo) return; delete bad[key]; if (f.job.wasPick) pick[key] = f.job.wasPick; else delete pick[key]; msg(''); update(key); return; }
     var u = undo && undo.key === key ? undo.job : null; if (!u) return; endUndo();
     if (u.local) { if (u.wasPick) pick[key] = u.wasPick; else delete pick[key]; update(key); return; }
-    run(key, { undo: true, recs: backTo(cards[key], u.was, u.rec), pick: u.wasPick });
+    if (!mine(u)) { msg(cards[key].name + '：没撤回。现在记的是「' + nowSaid(u.rec) + '」（在那之后有人改过）。'); update(key); return; }
+    run(key, { undo: true, recs: chain(backTo(cards[key], u.was, u.rec), u.rec), pick: u.wasPick });
   }
 
   /* the card in the middle */
