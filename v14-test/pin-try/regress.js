@@ -159,7 +159,7 @@
     PG = pg || 'late'; VC = vc === undefined ? PG !== 'old' && PG !== 'new' : vc; const out = window.REG.out = [];
     for (const k of C) { if (only && !only.test(k.group + k.name)) continue; let row;
       try { const F = await start(); const p0 = sent('press'), w0 = sent('who'); const x = await k.fn(F); const r = await done(F, p0, w0, x); row = { ...r, ok: !!k.want(r) }; }
-      catch (e) { row = { ok: false, err: String(e) }; }
+      catch (e) { row = { ok: false, err: String(e) + ' @' + String((e.stack || '').split('\n')[1] || '').trim().slice(0, 80) }; }
       out.push({ g: k.group, n: k.name, ...row }); await S(800); }
     window.REG.done = true; return out;
   }
