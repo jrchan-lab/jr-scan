@@ -219,6 +219,7 @@
   function landed(r) { var s = stateOf(r), x = s.papers[r.paper_id];
     if (r.status === '没来') return !!s.absent; if (r.status === '清掉') return r.paper_id ? !x : !s.absent;
     return !s.absent && !!x && x.status === r.status && (r.status !== '做到' || +x.face === +r.face); }
+  function elseSaid(r) { var s = stateOf(r); if (s.absent || s.papers[r.paper_id]) return ''; var o = Object.keys(s.papers).filter(function (id) { return id !== r.paper_id; }).map(function (id) { return s.papers[id]; }).sort(function (a, b) { return (a.at || '') < (b.at || '') ? 1 : -1; })[0]; return o ? '另一份「' + (o.paper || '另一份卷') + '」现在是「' + said(o) + '」，' : ''; }
   function nowSaid(r) { var s = stateOf(r), x = s.papers[r.paper_id]; return s.absent ? '没来' : x ? said(x) : '还没记'; }
   function whom(r) { return (r.date !== day ? dm(r.date) + ' ' : '') + r.name; }   // another day on the screen: say which day
   /* 未确认 (小V 30-Dec): a change that left this phone and got no clear answer. It ends only when the records are read back by a read that started
@@ -232,7 +233,7 @@
     var r = f.job.recs[0];
     if (landed(r)) { f.job.recs.shift(); if (f.job.recs.length) { f.check = ''; f.rest = true; } else { delete bad[key]; if (f.job.pick) pick[key] = f.job.pick; else delete pick[key]; } msg(r.date !== day ? whom(r) + '：「' + said(r) + '」已经存到。' : ''); }
     else if (f.job.undo && f.refused) { delete bad[key]; msg(whom(r) + '：' + (f.job.recs.length < (f.job.total || 1) ? '没撤回完' : '没撤回') + '。' + (r.paper ? '「' + r.paper + '」' : '') + '现在记的是「' + nowSaid(r) + '」（在那之后有人改过）。'); }
-    else { delete bad[key]; msg(whom(r) + '：现在记的是「' + nowSaid(r) + '」' + (f.refused ? '。刚才按的「' + said(r) + '」没存（记录在那之前已经改过）' : '，不是你按的「' + said(r) + '」（可能没存到，或另一部手机改过）') + '。要改就再按一次。'); }
+    else { delete bad[key]; msg(whom(r) + '：' + elseSaid(r) + (r.paper ? '「' + r.paper + '」' : '') + '现在记的是「' + nowSaid(r) + '」' + (f.refused ? '。刚才按的「' + said(r) + '」没存（记录在那之前已经改过）' : '，不是你按的「' + said(r) + '」（可能没存到，或另一部手机改过）') + '。要改就再按一次。'); }
   }
   function settle(my) { if (!D) return false; var did = false; Object.keys(bad).forEach(function (k) { var f = bad[k]; if (unsure(f) && f.since < my) { judge(k, f); did = true; } }); return did; }
   function redraw(key) { if (!D) return; if (people() !== drawn || String(key).indexOf('who|') === 0 || Object.keys(whoOpen).length) draw(key); else update(key); }
