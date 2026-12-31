@@ -285,8 +285,17 @@
   function settle(my) { if (!D) return false; var did = false; Object.keys(bad).forEach(function (k) { var f = bad[k]; if (unsure(f) && f.since < my) { judge(k, f); did = true; } else if (many(f) && f.rest && !busy[k] && hasTok()) { advance(k, f); did = true; } }); saveWait(); return did; }
   function redraw(key) { if (!D) return; if (people() !== drawn || String(key).indexOf('who|') === 0 || Object.keys(whoOpen).length) draw(key); else update(key); }
   function again() { var k = Object.keys(bad).filter(function (x) { return bad[x].check === 'wait' && !bad[x].reading; })[0]; if (k) recheck(k); }
+  /* 第十七轮（小V ①）：「再存一次」也要对画面。没存的那一下是哪份卷，跟卡上现在的不一样（卷单换了、老师换了卷），就不送，
+     讲清楚哪一份没存，把那一下拿掉，老师照卡上现在的重新按。分几笔的撤回照旧靠一笔接一笔的编号。 */
+  function resave(key) {
+    var f = bad[key]; if (!f || !f.job) return update(key);
+    if (!f.job.undo) { var r = f.job.recs[0], s = seenOf(key), v = view(key), byPaper = !(r.status === '没来' || (r.status === '清掉' && !r.paper_id)), now = v.p ? v.p.full : '';
+      if (s.day !== r.date || (byPaper && (s.paper || '') !== (r.paper_id || '')) || (r.status === '做到' && v.p && +r.face > +v.p.faces)) {
+        delete bad[key]; say(key, whom(r) + '：刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + said(r) + '」没存。' + (now && byPaper && (s.paper || '') !== (r.paper_id || '') ? '现在卡上是「' + now + '」，' : '这一格刚刚变了，') + '要记就在卡上重新按。', null, true); return draw(); } }
+    run(key, f.job);
+  }
   function recheck(key) {
-    var f = bad[key]; if (!unsure(f)) return; if (!D || !pin) { f.check = 'wait'; f.reading = 0; return; }   // locked: 进去 reads and decides it
+    var f = bad[key]; if (!unsure(f)) { if (D) redraw(key); return; } /* 已经核对完（读回已经处理掉）：只把卡画回来，不再锁住（小V ②） */ if (!D || !pin) { f.check = 'wait'; f.reading = 0; return; }   // locked: 进去 reads and decides it
     var p = pin, g = gen, my = ++seq; f.check = 'wait'; f.reading = my; redraw(key);
     call('load', [], p).then(function (v) { if (stale(g, p) || !D) return; take(v); settle(my); redraw(key); },
       function (e) { if (stale(g, p)) return; if (e.message === '密码不对。') return lock(e.message, p);   // the password changed: ask it again, keep the change waiting
@@ -491,8 +500,9 @@
     var e = document.createElement('div'); e.className = kind === 'face' ? 'ov gal' : 'ov'; e.innerHTML = '<div class="ovc" role="dialog" aria-modal="true" aria-label="选择">' + t + (kind === 'face' ? '' : '<button type="button" class="b-act big" data-x="1">回去</button>') + '</div>';
     document.body.appendChild(e); over = { key: key, kind: kind, el: e, need: need, list: list }; var ask = function () { (kind === 'face' ? askFaces : askTops)(need.slice(), true); need.forEach(paintPics); }; ask();
     var started = seenOf(key);
-    var choose = function (id) { if (newDay()) return closeOver(); var why = changed(started); if (why) return stop(started, why); closeOver(); var was = pick[key]; pick[key] = id; if (kind === 'pick' && !v.adding) { turn++; setUndo(key, { local: true, wasPick: was }); } update(key); };
-    var chooseFace = function (n) { closeOver(); press(key, '做到', n, started); };
+    var choose = function (id) { if (newDay()) return closeOver(); var why = changed(started); if (why) return stop(started, why); closeOver(); var was = pick[key]; pick[key] = id;
+      if (kind === 'pick' && (view(key).p || {}).id !== id) { if (was) pick[key] = was; else delete pick[key]; say(key, cards[key].name + '：选的那份卷刚刚拿掉了，卷没有换。请看卡片，再选一次。', null, true); return update(key); } /* 第十七轮（小V ③） */ if (kind === 'pick' && !v.adding) { turn++; setUndo(key, { local: true, wasPick: was }); } update(key); };
+    var chooseFace = function (n) { closeOver(); if (newDay()) return; var why = changed(started), p0 = view(key).p; if (why) return stop(started, why); if (!p0 || +n > +p0.faces) return stop(started, '这份卷的面数刚刚改了'); press(key, '做到', n, started); };   /* 先照旧对卡（卷换了、记录改了……），再看面数 */
     e.onclick = function (ev) {
       if (ev.target === e || ev.target.closest('[data-x]')) return closeOver();
       if (ev.target.closest('[data-again]')) return ask();
@@ -517,7 +527,7 @@
     else if (a === '第几面') { update(key); openOver(key, 'face'); }
     else if (a === '换卷' || a === '再记') { update(key); openOver(key, a === '换卷' ? 'pick' : 'more'); }
     else if (a === '撤回') takeBack(key);
-    else if (a === '再存') run(key, bad[key].job);
+    else if (a === '再存') resave(key);
     else if (a === '核对') recheck(key);
     else if (a === '先不记') { delete pick[key]; update(key); }
     else if (a === '清掉') { if (armed === key) { var s0 = armedAt; disarm(); press(key, '清掉', 0, s0); } else { armed = key; armedAt = seenOf(key); armTimer = setTimeout(function () { armed = ''; update(); }, 3000); update(key); } }
@@ -605,7 +615,7 @@
     if (!D) count('加载中…');
     call('load', [], p).then(function (v) { if (stale(g, p)) return; var old = D && D.today; if (D && v.n < D.n && v.today === old) return;
       failN = 0; var seen = JSON.stringify(Object.assign({}, v, { n: 0 })), same = quiet && D && seen === lastSeen && v.today === old; lastSeen = seen; fresh = Date.now(); spot(v);   // 卷单、班、日子、名字有一样变了都重画（小V 一）
-      D = v; loadedOn = phoneDate(); $('pinBox').hidden = true; if (same) { settle(my); paint(); return; }
+      D = v; loadedOn = phoneDate(); $('pinBox').hidden = true; if (same) { if (settle(my)) draw(); paint(); return; } /* 读回跟上次一样，但核对处理了还没确认的那一下：卡也要重画（小V ②） */
       if (v.today !== old) { closeOver(); endUndo(); disarm(); day = v.today; pick = {}; whoOpen = {}; window.scrollTo(0, 0); var lost = Object.keys(bad).filter(function (k) { return /^\d{4}-/.test(k) && k.slice(0, 10) !== day; })[0]; note = (note || '') + (lost ? dm(lost.slice(0, 10)) + ' 还有没保存到或还没确认的，按左上角 ‹ 回去看。' : ''); }
       Object.keys(pics).forEach(function (id) { if (!Object.keys(pics[id]).length) delete pics[id]; });   // none last time: ask again, it may have been made since
       if (!quiet || note) msg(note); restoreWait(); settle(my); draw(); paint(); if (!quiet) earlyPics(); firstMe(); again(); },
