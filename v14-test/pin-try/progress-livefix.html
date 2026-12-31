@@ -211,7 +211,7 @@
     load(nm + '：刚才' + (f.job.undo ? '的撤回' : '按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + said(r) + '」') + '没存。卡上是刚读到的记录，请看卡片。');
   }
   function takeBack(key) {
-    if (bad[key] && !(undo && undo.key === key)) { var f0 = bad[key]; delete bad[key]; if (f0.job.wasPick) pick[key] = f0.job.wasPick; else delete pick[key]; update(key); return; }   /* 31-Dec 小改：没存到的那一下，撤回只在这部手机拿掉，不送 */
+    if (bad[key] && !(undo && undo.key === key)) return fresh(key);   /* 31-Dec 小改：没存到的那一下，撤回只在这部手机拿掉，不送，读最新的 */
     var u = undo && undo.key === key ? undo.job : null; if (!u) return; endUndo();
     if (u.local) { if (u.wasPick) pick[key] = u.wasPick; else delete pick[key]; update(key); return; }
     run(key, { undo: true, recs: backTo(cards[key], u.was, u.rec), pick: u.wasPick });
