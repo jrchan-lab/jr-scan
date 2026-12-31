@@ -263,12 +263,12 @@ Z.page('days', function (root) {
   function stale() { if (born === kl()) return false; load(''); toast('已经是新的一天，刚才那一下没有记。看清楚日子再按。'); return true; } function kl() { return new Date(Date.now() + 288e5).toISOString().slice(0, 10); }
   /* the lit one pressed again: nothing to write (yesterday's would turn into 补的), only a look whether it still stands */
   function same(r, p, st, face) { var x = r && !r.absent && p && r.papers && r.papers[p.id]; return !!r && (st === '没来' ? !!r.absent : !!x && x.status === st && (st !== '做到' || x.face === face)); }
-  function press(c, n, st, face, v, pid) { if (stale() || /go|ask|fail/.test(MARKS.of(day, c.id, n))) return; var p = on1(c, n), r = rec(day, c, n); if ((v != null && v !== MARKS.ver(day, c.id, n)) || (pid != null && pid !== ((p || {}).id || ''))) { draw(); return toast(n + '：刚刚有人改过，刚才那一下没有送出。看清楚再按。'); }
+  function press(c, n, st, face, v, pid) { auto = ''; if (stale() || /go|ask|fail/.test(MARKS.of(day, c.id, n))) return; var p = on1(c, n), r = rec(day, c, n); if ((v != null && v !== MARKS.ver(day, c.id, n)) || (pid != null && pid !== ((p || {}).id || ''))) { draw(); return toast(n + '：刚刚有人改过，刚才那一下没有送出。看清楚再按。'); }
     if (same(r, p, st, face)) { MARKS.off(day + '|' + c.id + '|' + n); toast(n + '：已经是「' + word(st, face) + '」，不用再记'); return MARKS.look(); }
     var was = before(c, [n]), k = day + '|' + c.id + '|' + n, x = line(c, n, st === '清掉' && r && r.absent ? null : p, st, face, MARKS.ver(day, c.id, n)); MARKS.press([x], { by: v0(), what: { was: was, t: n + '：' + (st === '清掉' ? '清掉了' : word(st, face)), pick: PICK[k], pk: k } }); if (st !== '做完' && st !== '做到' && st !== '没做') delete PICK[k]; }
   /* who it is for was settled when he began (the pictures may have been open for a while): whoever was pressed since then is left out, and that is said */
   function aim(c, f) { return { c: c, day: day, p: (mine(c) || {}).id, L: blank(c).filter(function (n) { return !f || !cur(c, n).own; }).map(function (n) { return { n: n, v: MARKS.ver(day, c.id, n) }; }) }; }
-  function fire(m, st, face) { if (stale()) return; if (m.day !== day || m.p !== (mine(m.c) || {}).id) return toast('日子或卷换了，刚才那一下没有记。'); var c = m.c, now = blank(c), L = m.L.filter(function (x) { return now.indexOf(x.n) >= 0 && x.v === MARKS.ver(day, c.id, x.n); }), left = m.L.length - L.length, p = mine(c); if (!L.length) return toast('刚刚都有人记了，这一下没有记。');
+  function fire(m, st, face) { auto = ''; if (stale()) return; if (m.day !== day || m.p !== (mine(m.c) || {}).id) return toast('日子或卷换了，刚才那一下没有记。'); var c = m.c, now = blank(c), L = m.L.filter(function (x) { return now.indexOf(x.n) >= 0 && x.v === MARKS.ver(day, c.id, x.n); }), left = m.L.length - L.length, p = mine(c); if (!L.length) return toast('刚刚都有人记了，这一下没有记。');
     var N = L.map(function (x) { return x.n; }), was = before(c, N), j = MARKS.press(L.map(function (x) { return line(c, x.n, st === '做完' ? on1(c, x.n) : p, st, face, x.v); }), { by: v0(), what: { all: 1, left: left, was: was, t: st === '做到' ? '第 ' + face + ' 面' : st } }); whole = { j: j, day: day, c: c.id, was: was }; draw(); }
   function takeBack(j, was) { var L = MARKS.back(j, was); if (whole && whole.j === j) whole = null; if (L.length) MARKS.press(L, { undo: true, by: v0(), what: { back: 1 } }); }
   /* the answer: the ✓ comes only with it */
@@ -324,13 +324,18 @@ Z.page('days', function (root) {
   function load(want) { FAKE('sample').then(function (v) { var first = !TODAY || v.today !== TODAY, had = day; C = v.classes; X = v; TODAY = v.today; P = v.papers.map(function (p) { return p; }); S = v.state; born = kl(); MARKS.see(JSON.parse(JSON.stringify({ n: v.n, state: v.state, people: v.people, pv: v.pv }))); merge(MARKS.state());
     /* the days before yesterday, made up so that the calendar has something to say: all written down, but for one */
     for (var i = 2; i <= 40; i++) { var d = add(TODAY, -i); C.forEach(function (c) { if (c.days.indexOf(dow(d)) < 0) return; c.students.forEach(function (n, j) { if (i === 5 && j === 0) return; S[d] = S[d] || {}; if (!S[d][c.id + '|' + n]) S[d][c.id + '|' + n] = (i + j) % 7 === 0 ? { absent: true, papers: {} } : { absent: false, papers: { 'DEMO-OLD': { status: '做完', face: 0, faces: 2, paper: '旧的卷' } } }; }); }); }
-    if (first || want) { day = TODAY; wk = sunday(TODAY); mon = TODAY.slice(0, 7); } if (C.some(function (c) { return c.id === want; })) cid = want; var g = hereDay(); if (want && g && g <= TODAY && on(g).length) { day = g; wk = sunday(g); mon = g.slice(0, 7); } draw(); }); }
+    /* came in by the address and nothing pressed yet: the newest paper of the list just read, and it is said */
+    if (auto) { var ac = C.filter(function (c) { return auto === day + '|' + c.id; })[0], a0 = ac && sheets(ac)[0]; if (a0 && PICK[auto] && PICK[auto] !== a0.id) { delete PICK[auto]; delete NEWEST[auto]; toast(ac.name + '：换成新的卷，' + a0.name); } auto = ''; }
+    if (first || want) { day = TODAY; wk = sunday(TODAY); mon = TODAY.slice(0, 7); } wanted(want); draw(); }); }
+  /* the class and the day the address asks for. Done before the read as well: until it has come, the old day must not stand there to be pressed on */
+  var auto = '';
+  function wanted(want) { if (C.some(function (c) { return c.id === want; })) cid = want; var g = hereDay(); if (want && g && g <= TODAY && on(g).length) { day = g; wk = sunday(g); mon = g.slice(0, 7); } }
   function hereDay() { var d = new URLSearchParams(location.search).get('d') || ''; return Z.at('days') && /^20\d\d-\d\d-\d\d$/.test(d) ? d : ''; }
   var here = function () { return Z.at('days') ? new URLSearchParams(location.search).get('c') : ''; }, asked = null, tell = '';
   load(here());
   MARKS.on(came);
   BOX.on(function () { if (Z.at('days') && C.length) load(''); });   // a photo that waited has arrived
-  return { show: function (w) { var c = here(), k = location.href; if (w.say) toast(w.say); if (tell) { toast(tell); tell = ''; } load(c && asked !== k ? c : ''); asked = k; }, move: function () { load(here()); }, tell: function (w) { tell = w.say; }, hide: function () { alt = false; arm = null; clearTimeout(tt); $('toast').hidden = true; ['dlg', 'fd'].forEach(function (d) { if ($(d).open) $(d).close(); }); } };
+  return { show: function (w) { var c = here(), k = location.href; if (w.say) toast(w.say); if (tell) { toast(tell); tell = ''; } if (c && asked !== k && C.length) { day = TODAY; wk = sunday(TODAY); mon = TODAY.slice(0, 7); wanted(c); auto = PICK[day + '|' + cid] ? '' : day + '|' + cid; draw(); } load(c && asked !== k ? c : ''); asked = k; }, move: function () { load(here()); }, tell: function (w) { tell = w.say; }, hide: function () { alt = false; arm = null; clearTimeout(tt); $('toast').hidden = true; ['dlg', 'fd'].forEach(function (d) { if ($(d).open) $(d).close(); }); } };
 });
 Z.page('scan', function (root) {
   /* A set = the photos of one pupil: { c, p, n, typed, d (day it was taken), req, G: [photos] }. ALL = the sets that have photos and are not saved yet; sel = the one in hand. One set is the ordinary case; more than one comes from the camera that stays open */
