@@ -73,7 +73,7 @@
   window.boot2 = function (pg, poll) {
     var g = document.getElementById('f2'); if (!g) { g = document.createElement('iframe'); g.id = 'f2'; g.style.cssText = 'width:390px;height:700px;border:1px solid #999;vertical-align:top'; f.parentNode.insertBefore(g, f.nextSibling); }
     var stub2 = '<script>(function () { var ls = {}; Storage.prototype.getItem = function (k) { return /Pin$/.test(k) ? "2468" : /Me$/.test(k) ? "Jr" : (k in ls ? ls[k] : null); }; Storage.prototype.setItem = function (k, v) { ls[k] = String(v); }; Storage.prototype.removeItem = function (k) { delete ls[k]; }; window.JRPOLL = ' + (+poll || 0) + '; window.fetch = function (u, o) { return parent.document.getElementById("f").contentWindow.fetch(u, o); }; })();<\/script>';
-    return fetch(pg === 'trial' ? 'trial-next.html' : pg === 'trialnow' ? 'trial.html' : 'progress-late.html', { cache: 'no-store' }).then(function (r) { return r.text(); })
+    return fetch(pg === 'trial' ? 'trial-next.html' : pg === 'trialnow' ? 'trial.html' : (/^progress-late-v\d+b?\.html$/.test(q.get('src') || '') ? q.get('src') : 'progress-late.html'), { cache: 'no-store' }).then(function (r) { return r.text(); })
       .then(function (t) { return new Promise(function (ok) { g.onload = function () { setTimeout(ok, 300); }; g.srcdoc = t.replace('<head>', '<head>' + stub2); }); });
   };
   window.boot(page, net, saved);
