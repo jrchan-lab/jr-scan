@@ -287,7 +287,7 @@
   function again() { var k = Object.keys(bad).filter(function (x) { return bad[x].check === 'wait' && !bad[x].reading; })[0]; if (k) recheck(k); }
   /* 第十七轮（小V ①）：「再存一次」也要对画面。没存的那一下是哪份卷，跟卡上现在的不一样（卷单换了、老师换了卷），就不送，
      讲清楚哪一份没存，把那一下拿掉，老师照卡上现在的重新按。分几笔的撤回照旧靠一笔接一笔的编号。 */
-  function retry(key) {
+  function resave(key) {
     var f = bad[key]; if (!f || !f.job) return update(key);
     if (!f.job.undo) { var r = f.job.recs[0], s = seenOf(key), v = view(key), byPaper = !(r.status === '没来' || (r.status === '清掉' && !r.paper_id)), now = v.p ? v.p.full : '';
       if (s.day !== r.date || (byPaper && (s.paper || '') !== (r.paper_id || '')) || (r.status === '做到' && v.p && +r.face > +v.p.faces)) {
@@ -527,7 +527,7 @@
     else if (a === '第几面') { update(key); openOver(key, 'face'); }
     else if (a === '换卷' || a === '再记') { update(key); openOver(key, a === '换卷' ? 'pick' : 'more'); }
     else if (a === '撤回') takeBack(key);
-    else if (a === '再存') retry(key);
+    else if (a === '再存') resave(key);
     else if (a === '核对') recheck(key);
     else if (a === '先不记') { delete pick[key]; update(key); }
     else if (a === '清掉') { if (armed === key) { var s0 = armedAt; disarm(); press(key, '清掉', 0, s0); } else { armed = key; armedAt = seenOf(key); armTimer = setTimeout(function () { armed = ''; update(); }, 3000); update(key); } }
