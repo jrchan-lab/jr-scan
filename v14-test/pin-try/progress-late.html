@@ -207,8 +207,8 @@
   var armedAt = null;
   function disarm() { clearTimeout(armTimer); armed = ''; armedAt = null; }
   // 第二十轮（小V V-027）：撤回要放回的卷，现在卷单上的面数跟当时记的不一样 → 一笔都不送，列出卷名（不替老师把 3 改成 4）
-  function moved(L) { var out = []; (L || []).forEach(function (r) { if (r.status !== '做到' || !r.paper_id) return; var p = (D.papers || []).filter(function (x) { return x.id === r.paper_id; })[0]; if (!p) return; var k = +p.faces || 0, was = +r.faces || 0;
-    if (k && k !== was) out.push('「' + (r.paper || p.name || r.paper_id) + '」原来' + (was ? ' ' + was + ' 面' : '没写面数') + '，现在 ' + k + ' 面'); }); return out; }
+  function moved(L, key) { var out = [], nm = function (r, p) { var x = cards[key] ? view(key).find(r.paper_id) : null; return (x && x.full) || r.paper || p.name || r.paper_id; }; (L || []).forEach(function (r) { if (r.status !== '做到' || !r.paper_id) return; var p = (D.papers || []).filter(function (x) { return x.id === r.paper_id; })[0]; if (!p) return; var k = +p.faces || 0, was = +r.faces || 0;
+    if (k && k !== was) out.push('「' + nm(r, p) + '」原来 + (was ? ' ' + was + ' 面' : '没写面数') + '，现在 ' + k + ' 面'); }); return out; }
   // the presses that bring Drive back to `was` after `rec`: only what that press changed. The old lines stay in the file, the last one counts.
   function backTo(k, was, rec) {
     var one = function (st, id, r) { return { date: k.day, cls: k.c.id, name: k.name, status: st, paper_id: id || '', paper: r ? r.paper : '', faces: r ? r.faces : 0, face: r ? r.face || 0 : 0, by: me, undo: true, req: newReq() }; };
@@ -297,7 +297,7 @@
     var f = bad[key]; if (!f || !f.job) return update(key); if (newDay()) return;
     if (!f.job.undo && f.job.seen) { var r = f.job.recs[0], why = gate(f.job.seen, { anyPin: true, face: r.status === '做到' ? r.face : 0 });   // 第十九轮（小V V-022）：做到第几面的，再存前也查面数（3 面变 2 面不送第 3 面）；第十八轮：跟别的按键过同一个关卡；密码换过不算（重打密码后再存是对的，旧编号服务器会挡）
       if (why) { delete bad[key]; say(key, whom(r) + '：刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + said(r) + '」没存，' + why + '。请看卡片。', null, true); return draw(); } }
-    if (f.job.undo) { var mv = moved(f.job.recs), r0 = f.job.recs[0]; if (mv.length) { delete bad[key]; saveWait(); say(key, whom(r0) + '：撤回没做完' + (many(f) ? '（已恢复 ' + doneOf(f) + '/' + f.job.total + '）' : '') + '，' + mv.join('、') + '，剩下的没有再送。请看卡片。', null, true); return draw(); } }   // 第二十轮：撤回半路再存，也先查面数（原样再送一定被挡）
+    if (f.job.undo) { var mv = moved(f.job.recs, key), r0 = f.job.recs[0]; if (mv.length) { delete bad[key]; saveWait(); say(key, whom(r0) + '：撤回没做完' + (many(f) ? '（已恢复 ' + doneOf(f) + '/' + f.job.total + '）' : '') + '，' + mv.join('、') + '，剩下的没有再送。请看卡片。', null, true); return draw(); } }   // 第二十轮：撤回半路再存，也先查面数（原样再送一定被挡）
     run(key, f.job);
   }
   /* 第十八轮（小V ④）：撤回没做完（已恢复 0/2、1/2）时，这张卡只能按「再存一次」或「放弃剩下的」；别的键不能把没恢复的那一份静静丢掉。 */
@@ -349,7 +349,7 @@
     var u = undo && undo.key === key ? undo.job : null; if (!u) return; endUndo(); if (!u.local && newDay()) return;
     if (u.local) { if (u.wasPick) pick[key] = u.wasPick; else delete pick[key]; update(key); return; }
     if (!mine(u)) { say(key, labK(key) + '：撤回没做到（在那之后有人改过）。请看卡片。'); update(key); return; }
-    var L = chain(backTo(cards[key], u.was, u.rec), u.rec), mv = moved(L); if (mv.length) { say(key, labK(key) + '：撤回没有送出，' + mv.join('、') + '。请看卡片。', null, true); update(key); return; }   // 第二十轮：先一次过查完才送
+    var L = chain(backTo(cards[key], u.was, u.rec), u.rec), mv = moved(L, key); if (mv.length) { say(key, labK(key) + '：撤回没有送出，' + mv.join('、') + '。请看卡片。', null, true); update(key); return; }   // 第二十轮：先一次过查完才送
     run(key, { undo: true, recs: L, total: L.length, pick: u.wasPick });
   }
 
