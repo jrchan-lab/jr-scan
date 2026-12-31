@@ -624,58 +624,133 @@
   "badCount": 0,
   "news": [
    {
-    "id": "n1",
-    "order": 1,
-    "what": "中学轮流回学校",
-    "on": "2026-12-28",
-    "from": "2027-01-02",
-    "hits": true,
-    "years": "中一到中三",
-    "us": "放学时间会变，晚班可能有人迟到。",
-    "next": "先列出谁的时间会变，再给你看。",
-    "job": "时间会变的学生",
-    "made": [
-     "三位的放学时间会变，都是中二。",
-     "建议那个星期，中二晚半小时开始。",
-     "家长那边还没有讲，要你点头。"
+    "day": "2026-12-31",
+    "at": "2026-12-31T09:14:00+08:00",
+    "lead": "今天没有要你马上做的事",
+    "items": [
+     {
+      "id": "2026-12-31-1",
+      "kind": "教育",
+      "what": "7 万多个 6 岁孩子，明年读一年级",
+      "text": "教育总监 30 Dec 讲，2027 年大约 7 万 3500 个 6 岁孩子报读。要不要强制，两年内才决定。",
+      "two": false,
+      "src": [
+       {
+        "n": "The Star",
+        "u": "https://www.thestar.com.my/news/nation/2026/12/31/73500early-school-entry-registrations"
+       }
+      ],
+      "us": "2028 年的二年级，会有小一岁的学生。",
+      "who": "教育总监对记者讲的。Bernama 报道，The Star 和 FMT 转同一份。",
+      "view": "人数可以信，因为是管这件事的人亲口讲。最后几人真的来上课，还不知道。",
+      "guess": true
+     },
+     {
+      "id": "2026-12-31-2",
+      "kind": "长见识",
+      "what": "中东一条海峡，为什么影响我们打油",
+      "text": "战前，全世界大约五分之一的石油经过霍尔木兹海峡。27 到 29 Dec 又有油轮被打中，油价反而跌了。",
+      "two": true,
+      "src": [
+       {
+        "n": "EIA",
+        "u": "https://www.eia.gov/international/content/analysis/special_topics/World_Oil_Transit_Chokepoints/"
+       },
+       {
+        "n": "Arab News",
+        "u": "https://www.arabnews.pk/world/tanker-struck-by-unknown-projectile-off-omans-khasab-ukmto-says-3011241"
+       },
+       {
+        "n": "StockAnalysis",
+        "u": "https://stockanalysis.com/news/oil-falls-us-crude-inventories-build-december-2026/"
+       },
+       {
+        "n": "paultan.org",
+        "u": "https://paultan.org/2026/12/30/malaysian-fuel-prices-dec-31-jan-6-2027-no-change-diesel-at-rm4-22-ron95-at-rm3-37-ron97-at-rm3-70/"
+       },
+       {
+        "n": "FMT",
+        "u": "https://www.freemalaysiatoday.com/category/nation/2026/11/30/malaysia-cuts-reliance-on-hormuz-oil-to-11-amid-crisis"
+       }
+      ],
+      "points": [
+       {
+        "k": "油价",
+        "t": "30 Dec 一桶大约 87 美元，因为美国存油突然变多。"
+       },
+       {
+        "k": "打油",
+        "t": "有 BUDI95 付 RM1.99 一公升，没有补贴是 RM3.37，到 6 Jan。"
+       },
+       {
+        "k": "谁付",
+        "t": "差的 RM1.38 是政府付。财政部估计今年大约 RM400 亿。"
+       },
+       {
+        "k": "靠多少",
+        "t": "副经济部长讲，我们靠这条海峡的原油，从 53% 减到 11%。",
+        "one": true
+       }
+      ],
+      "word": {
+       "w": "补贴",
+       "t": "东西没有变便宜，是有人帮你付了一部分。所以看到的价钱，不等于真正的成本。"
+      }
+     }
     ],
-    "src": "假的公告",
-    "url": "outside.html"
+    "wait": [
+     "中一新课本几时发，还没有公布"
+    ],
+    "shut": [
+     "教育部网站",
+     "中国报"
+    ]
    },
    {
-    "id": "n2",
-    "order": 2,
-    "what": "中一换新课本",
-    "on": "2026-12-27",
-    "from": "2027-01-18",
-    "hits": true,
-    "years": "中一",
-    "us": "照旧课本找的题，页码会对不上。",
-    "next": "新旧课本对一次，列出哪几课不同。",
-    "job": "新旧课本的不同",
-    "made": [
-     "有四课换了次序。",
-     "已经出好的卷，不用改。"
+    "day": "2026-12-30",
+    "at": "2026-12-30T09:12:00+08:00",
+    "lead": "开学援助金，学校自己定日期发",
+    "items": [
+     {
+      "id": "2026-12-30-1",
+      "kind": "教育",
+      "what": "RM200 开学援助金，11 Jan 起发",
+      "text": "到 28 Feb 为止，每间学校自己定日期。吉打、吉兰丹、登嘉楼 10 Jan 起。",
+      "two": true,
+      "src": [
+       {
+        "n": "Utusan Melayu+",
+        "u": "https://utusanmelayuplus.com/bantuan-awal-persekolahan-rm200-diagihkan-bermula-10-januari/"
+       },
+       {
+        "n": "Sinar Harian",
+        "u": "https://newswav.com/article/agihan-bantuan-awal-persekolahan-2027-bermula-10-januari-depan-A2612_w168nk"
+       },
+       {
+        "n": "Oh! Media",
+        "u": "https://newswav.com/article/bap-rm200-mula-10-januari-kpm-tegaskan-tak-boleh-dipotong-untuk-yuran-pibg-A2612_A4Krf9"
+       }
+      ],
+      "us": "领钱那天，可能有学生晚到。",
+      "guess": true,
+      "points": [
+       {
+        "k": "谁有",
+        "t": "公民学生，一年级到中五。"
+       },
+       {
+        "k": "怎样领",
+        "t": "学校发现金。学校不可以扣家协费。"
+       }
+      ]
+     }
     ],
-    "src": "假的报纸",
-    "url": "outside.html"
-   },
-   {
-    "id": "n3",
-    "order": 3,
-    "what": "高年级英文少一节课",
-    "on": "2026-12-28",
-    "from": "2027-01-04",
-    "hits": false,
-    "years": "四、五、六年级",
-    "us": "功课可能少一点，我们的课不用动。",
-    "next": "开学一个月后，看功课有没有少。",
-    "job": "英文功课有没有少",
-    "made": [
-     "一个月后才有得看，已经记下日子。"
+    "wait": [
+     "中一新课本几时发，还没有公布"
     ],
-    "src": "假的公告",
-    "url": "outside.html"
+    "shut": [
+     "教育部网站"
+    ]
    }
   ],
   "lessons": [
