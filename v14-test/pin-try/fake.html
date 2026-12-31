@@ -66,7 +66,7 @@
   window.boot = function (pg, nt, sv, keep) {
     if (keep) { var o = f.contentWindow.FAKE; window.KEEPFAKE = JSON.parse(JSON.stringify({ D: o.data(), n: o.n, reqs: o.reqs, ver: o.ver, pv: o.pv, vcheck: o.vcheck, ls: o.ls, saved: o.saved, right: o.right })); }
     var stub = '<script>(' + body + ')(' + JSON.stringify(nt) + ',' + JSON.stringify(sv) + ');<\/script>';
-    return fetch(pg === 'old' ? '../progress.html' : pg === 'v1' ? 'progress-v1.html' : pg === 'v2' ? 'progress-v2.html' : pg === 'v3' ? 'progress-v3.html' : pg === 'v4' ? 'progress-v4.html' : pg === 'v5' ? 'progress-v5.html' : pg === 'late' ? 'progress-late.html' : pg === 'trial' ? 'trial-next.html' : pg === 'trialnow' ? 'trial.html' : pg === 'late1' ? 'progress-late-v1.html' : pg === 'late2' ? 'progress-late-v2.html' : 'progress.html', { cache: 'no-store' }).then(function (r) { return r.text(); })
+    return fetch(pg === 'old' ? '../progress.html' : pg === 'v1' ? 'progress-v1.html' : pg === 'v2' ? 'progress-v2.html' : pg === 'v3' ? 'progress-v3.html' : pg === 'v4' ? 'progress-v4.html' : pg === 'v5' ? 'progress-v5.html' : pg === 'late' ? (/^progress-late-v\d+b?\.html$/.test(q.get('src') || '') ? q.get('src') : 'progress-late.html') : pg === 'trial' ? 'trial-next.html' : pg === 'trialnow' ? 'trial.html' : pg === 'late1' ? 'progress-late-v1.html' : pg === 'late2' ? 'progress-late-v2.html' : 'progress.html', { cache: 'no-store' }).then(function (r) { return r.text(); })
       .then(function (t) { return new Promise(function (ok) { f.onload = function () { setTimeout(ok, 300); }; f.srcdoc = t.replace('<head>', '<head>' + stub); }); });
   };
   // boot2(page): 第二部手机。自己的手机存储（密码 2468、名字 Jr），跟第一部用同一个假服务器（31-Dec，两台机一起考）

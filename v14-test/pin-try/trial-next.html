@@ -18,6 +18,8 @@
   h1, h2, h3 { font-family:var(--head); line-height:1.25; } h1 { font-size:20px; margin:0; text-align:center; } h2 { font-size:17px; margin:16px 4px 8px; } h3 { font-size:18px; margin:0 0 6px; } p { margin:6px 0; }
   .sub { color:var(--mute); font-size:15px; } .warn .nt { display:block; cursor:pointer; } .warn .nt + .nt { margin-top:6px; padding-top:6px; border-top:1px solid currentColor; } .warn { white-space:pre-line; background:var(--wait); color:var(--waitink); border-radius:12px; padding:10px 14px; margin:8px 0; font-size:16px; overflow-wrap:anywhere; }
   /* with the list open a message floats above it: it must not push the cards */
+  .warn.loud { background:#3a1d1d; color:var(--bad); font-weight:600; box-shadow:0 0 0 2px var(--bad),0 6px 24px rgba(0,0,0,.5); } .warn.flash { animation:flash .4s ease-in-out 3; } @keyframes flash { 50% { transform:scale(1.03); } }
+  .miss { outline:2px solid var(--bad); outline-offset:3px; border-radius:14px; }   /* 31-Dec：没存的那一位，卡外面红框；下面的提示变红、跳三下 */
   .warn.over { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); max-width:436px; margin:0 auto; z-index:10; box-shadow:0 0 0 1px var(--waitink),0 6px 24px rgba(0,0,0,.5); }
   .top { display:grid; grid-template-columns:54px minmax(0,1fr) 54px; align-items:center; gap:8px; }
   .count { display:flex; align-items:center; gap:10px; margin-top:8px; font-size:15px; color:var(--mute); } .count.say { justify-content:center; text-align:center; } .bar { flex:1; height:6px; border-radius:3px; background:var(--line); overflow:hidden; } .bar i { display:block; height:100%; width:0; background:var(--accink); }
@@ -101,10 +103,12 @@
   function paint() { seen(); var mine = [], away = {}; if (D) Object.keys(notes).forEach(function (k) { var d = dayOf(k); if (!d || d === day) mine.push(k); else away[d] = (away[d] || 0) + 1; });   // 打密码的画面不显示学生的提示，进去后再出现
     var e = $('msg'), rows = (gmsg ? [['', gmsg]] : []).concat(mine.map(function (k) { return [k, notes[k]]; }), Object.keys(away).sort().map(function (d) { return ['', dm(d) + ' 还有 ' + away[d] + ' 个提示（回去 ' + dm(d) + ' 才看得到）。']; }));
     e.textContent = ''; rows.forEach(function (x) { var r = document.createElement('span'); r.className = 'nt'; r.textContent = x[1]; if (x[0]) r.setAttribute('data-n', x[0]); else if (x[1] === gmsg) r.setAttribute('data-n', '!'); e.appendChild(r); });
-    e.hidden = !rows.length; e.className = D ? 'warn over' : 'warn'; }
+    var loud = mine.some(function (k) { return MISS.test(notes[k]); }); e.hidden = !rows.length; e.className = (D ? 'warn over' : 'warn') + (loud ? ' loud' : '') + (flashing ? ' flash' : ''); markMiss(); }
+  var MISS = /没存|撤回没做到|只做了一部分/, flashing = false;
+  function markMiss() { Object.keys(cards || {}).forEach(function (k) { var e = cards[k] && cards[k].el; if (e) e.classList.toggle('miss', !!D && MISS.test(notes[k] || '')); }); }
   function msg(t) { gmsg = t || ''; paint(); }
   $('msg').onclick = function (ev) { var n = ev.target.closest('[data-n]'); if (!n) return; var k = n.getAttribute('data-n'); if (k === '!') gmsg = ''; else { delete notes[k]; delete pend[k]; } paint(); };   // 按一条提示 = 只收起那一条
-  function say(key, t, wait) { delete pend[key]; delete hint[key]; if (t && wait) pend[key] = wait; var d = dayOf(key); if (t && d && t.indexOf(dm(d)) !== 0) t = dm(d) + ' ' + t; if (t) notes[key] = t; else delete notes[key]; paint(); }
+  function say(key, t, wait) { if (t && MISS.test(t) && t !== notes[key]) { flashing = true; setTimeout(function () { flashing = false; paint(); }, 1300); try { if (navigator.vibrate) navigator.vibrate(200); } catch (x) {} } delete pend[key]; delete hint[key]; if (t && wait) pend[key] = wait; var d = dayOf(key); if (t && d && t.indexOf(dm(d)) !== 0) t = dm(d) + ' ' + t; if (t) notes[key] = t; else delete notes[key]; paint(); }
   // p = the password this request carries (default: the one in use now). Every answer is checked against the password and login round it was sent with (小V 29-Dec)
   function call(fn, args, p) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 40000);
@@ -606,6 +610,7 @@
       .then(function () { if (loadNow === mine) loadNow = 0; });
   }
   var turnLoad = 0;
+  var draw0 = draw, update0 = update; draw = function (k) { draw0(k); markMiss(); }; update = function (k) { update0(k); markMiss(); };
   $('retryGo').onclick = function () { load(); };
   window.addEventListener('online', function () { if (!$('retryBox').hidden) return load(); var k = Object.keys(bad).filter(function (x) { return bad[x].check === 'fail'; })[0]; if (k) recheck(k); });
   $('prev').onclick = function () { if (D) go(-1); }; $('next').onclick = function () { if (D) go(1); };
