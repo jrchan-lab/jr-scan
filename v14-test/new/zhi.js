@@ -22,9 +22,9 @@ window.Z = (function () {
   history.scrollRestoration = 'manual';
   addEventListener('popstate', function () { var k = place(location.href); if (k && k !== cur) arrive(k, {}); });
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (a.target && a.target !== '_self') || !place(a.href)) return; e.preventDefault(); go(a.href); });
-  /* the class that is here now, or comes next today */
+  /* the class that is here now, or comes next today; when all are over, the last one, with has: the last one it is true for */
   function mins(t) { var m = /(\d+):(\d+)\s*(AM|PM)?/.exec(t || ''); return m ? (m[1] % 12 + (m[3] === 'PM' ? 12 : 0)) * 60 + +m[2] : -1; }
-  function now(L) { var n = new Date(Date.now() + 288e5), t = n.getUTCHours() * 60 + n.getUTCMinutes(), C = L.map(function (c) { var p = String(c.time).split('–'); return { id: c.id, s: mins(p[0] + ' ' + (/[AP]M/.test(p[0]) ? '' : (String(p[1]).match(/[AP]M/) || [''])[0])), e: mins(p[1]) }; }), on = C.filter(function (c) { return c.e > t; }).sort(function (a, b) { return a.s - b.s; })[0]; return (on || C[C.length - 1] || {}).id || ''; }
+  function now(L, has) { var n = new Date(Date.now() + 288e5), t = n.getUTCHours() * 60 + n.getUTCMinutes(), C = L.map(function (c) { var p = String(c.time).split('–'); return { id: c.id, s: mins(p[0] + ' ' + (/[AP]M/.test(p[0]) ? '' : (String(p[1]).match(/[AP]M/) || [''])[0])), e: mins(p[1]) }; }), on = C.filter(function (c) { return c.e > t; }).sort(function (a, b) { return a.s - b.s; })[0]; return (on || (has && C.filter(function (c) { return has(c.id); }).pop()) || C[C.length - 1] || {}).id || ''; }
   return { root: root, go: go, now: now, at: function (k) { return cur === k; }, page: function (k, f) { making[k] = f; if (k === cur) { var p = make(k); if (p.show) p.show({}); } },
     /* a listener of the window that only hears while its place is on the screen */
     on: function (k, type, f, w) { (w || window).addEventListener(type, function (e) { if (cur === k) f(e); }); },
