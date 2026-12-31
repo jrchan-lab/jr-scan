@@ -161,7 +161,7 @@
     const p0 = sent('press'); const c = () => card('学生甲'), k = a => c() && c().querySelector('[data-a="' + a + '"]');
     if (bt === '做完') { gch(F, ch, bt); await S(100); k('做完').click(); }   // 按一下：改动只到服务器，画面还是旧的
     else {
-      const read = ch !== '过了半夜'; if (read) await heldRead(F, () => gch(F, ch, bt), 400); else gch(F, ch, bt);   // 读得快一点：撤回只有 6 秒
+      const read = ch !== '过了半夜'; if (read) { gch(F, ch, bt); F.hold = true; shown(); d.dispatchEvent(new Event('visibilitychange')); if (!await until(() => F.q.some(q => q.fn === 'load' && !q.done), 3000)) throw '读回没有出去'; } else gch(F, ch, bt);   // 马上读（切回页面那一下），扣住：撤回只有 6 秒
       if (bt === '第几面') { k('第几面').click(); await until(() => d.querySelector('.ov [data-face]'), 3000); }
       if (bt === '换卷' || bt === '再记一份') { k(bt === '换卷' ? '换卷' : '再记').click(); await until(() => d.querySelector('.ov [data-paper]'), 3000); }
       if (bt === '清掉') k('清掉').click();
@@ -175,7 +175,7 @@
     return { st: bt, ch, s: sent('press') - p0, t: tag(), m: mg(), vis: c() ? visPaper() : '', after: await drive(), x };
   }
   function gjudge(c) { const { st, ch, s, t, m, after, x, vis } = c, rec = after.split(' 名单')[0];
-    if (/再按|重新按|再选/.test(m)) return false;   // 提示只讲事实，不教下一步（那一句会过时）
+    if (/再按|重新按|再选/.test(m.replace(/现在很多人在按，等一下再按。/g, ''))) return false;   // 假服务器自己那一句不算（那是服务器的话，不是网页的）   // 提示只讲事实，不教下一步（那一句会过时）
     if (ch === '过了半夜') return s === 0 && /新的一天/.test(m);
     if (ch === '密码换了') return t === '打密码画面' && s === (st === '做完' ? 1 : 0);
     const ok0 = { 做完: s === 1 && /A:做完/.test(rec), 第几面: s === 1 && /A:第3面/.test(rec), 换卷: s === 0 && /数学/.test(vis), 再记一份: s === 0 && /数学/.test(vis) && /A:做完/.test(rec), 清掉: s === 1 && /A:— B:—/.test(rec), 再存一次: s === 1 && /A:做完/.test(rec), 撤回: s === 1 && /A:— B:—/.test(rec) }[st];

@@ -300,7 +300,7 @@
   function openUndo(f) { return !!f && !!f.job && !!f.job.undo && !f.check; }
   function giveUp(key) {
     var f = bad[key]; if (!openUndo(f)) return update(key); var L = f.job.recs, r = L[0];
-    var what = L.map(function (x) { return x.status === '没来' ? '「没来」' : x.paper ? '「' + x.paper + '」' : '「' + said(x) + '」'; }).join('、');
+    var v = cards[key] ? view(key) : null, what = L.map(function (x) { var q = v && x.paper_id && v.find(x.paper_id); return x.status === '没来' ? '「没来」' : q && q.full ? '「' + q.full + '」' : x.paper ? '「' + x.paper + '」' : '「' + said(x) + '」'; }).join('、');
     delete bad[key]; saveWait(); say(key, whom(r) + '：撤回没做完，放弃了。还没恢复的：' + what + '。请看卡片。', null, true); draw();
   }
   function recheck(key) {
@@ -327,7 +327,7 @@
     if (!act.anyPaper && (v.p ? v.p.id : '') !== s.paper) return '这一格的卷刚刚换了';
     if (tok(s.day, s.cls, s.name) !== s.v || !!v.s.absent !== s.absent) return '这一格刚刚被改过（另一部手机，或刚才的另一下）';
     if (act.face) { if ((v.p ? +v.p.faces || 0 : 0) !== s.faces) return '这份卷的面数刚刚改了'; if (s.faces && +act.face > s.faces) return '这份卷没有第 ' + act.face + ' 面'; }
-    if (act.id && !choices(s.key, act.kind).some(function (x) { return x.id === act.id; })) { var x = v.find(act.id) || (D.papers.filter(function (q) { return q.id === act.id; })[0]); return '选的' + (x && x.full ? '「' + x.full + '」' : '那一份') + '刚刚从卷单拿掉了，卷没有换'; }
+    if (act.id && !choices(s.key, act.kind).some(function (x) { return x.id === act.id; })) { var x = v.find(act.id) || (D.papers.filter(function (q) { return q.id === act.id; })[0]); return '选的' + (x && x.full ? '「' + x.full + '」' : act.name ? '「' + act.name + '」' : '那一份') + '刚刚从卷单拿掉了，卷没有换'; }
     return '';
   }
   function changed(s) { return gate(s); }
@@ -518,7 +518,7 @@
     var e = document.createElement('div'); e.className = kind === 'face' ? 'ov gal' : 'ov'; e.innerHTML = '<div class="ovc" role="dialog" aria-modal="true" aria-label="选择">' + t + (kind === 'face' ? '' : '<button type="button" class="b-act big" data-x="1">回去</button>') + '</div>';
     document.body.appendChild(e); over = { key: key, kind: kind, el: e, need: need, list: list }; var ask = function () { (kind === 'face' ? askFaces : askTops)(need.slice(), true); need.forEach(paintPics); }; ask();
     var started = seenOf(key);
-    var choose = function (id) { if (newDay()) return closeOver(); var why = gate(started, { kind: kind, id: id }); if (why) return stop(started, why); closeOver(); var was = pick[key]; pick[key] = id;   /* 换卷、再记一份同一个关卡（第十八轮 小V ①） */
+    var choose = function (id) { if (newDay()) return closeOver(); var why = gate(started, { kind: kind, id: id, name: (list[id] || {}).full }); if (why) return stop(started, why); closeOver(); var was = pick[key]; pick[key] = id;   /* 换卷、再记一份同一个关卡（第十八轮 小V ①） */
       if ((view(key).p || {}).id !== id) { if (was) pick[key] = was; else delete pick[key]; return stop(started, '选的那一份现在不能选，卷没有换'); } if (kind === 'pick' && !v.adding) { turn++; setUndo(key, { local: true, wasPick: was }); } update(key); };
     var chooseFace = function (n) { closeOver(); if (newDay()) return; var why = gate(started, { face: n }); if (why) return stop(started, why); press(key, '做到', n, started); };   /* 第十八轮：先过总关卡（卡还在、卷、编号、面数），再送 */
     e.onclick = function (ev) {
