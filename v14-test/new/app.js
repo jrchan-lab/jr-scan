@@ -760,7 +760,7 @@ function shift(v, who){ const d = dayNo(new Date())-dayNo(new Date(v.base+"T12:0
 /* ---- the example ---- nobody's password, nothing asked for but the made-up list. The waiting is put on, so that it looks as it will with the real one */
 let DEMO = null, demoWho = ""; const nap = n => new Promise(r=>setTimeout(r,n));
 async function demo(){
-  DEMO = await fetch("demo.json").then(r=>r.json()).catch(()=>null); if (!DEMO) { $("msg").hidden = false; $("msg").textContent = NONET; 
+  DEMO = await fetch("demo.json",{cache:"no-cache"}).then(r=>r.json()).catch(()=>null); if (!DEMO) { $("msg").hidden = false; $("msg").textContent = NONET; 
     /* asked again, never by loading the page anew: he may be on another place with a number half typed or photos not saved yet */
     await new Promise(r=>{ setTimeout(r, 8000); addEventListener("online", r, { once:true }); }); return demo(); } $("msg").hidden = true;
   window.ZHI = { data:DEMO, draw:demoTake };   // only here, with the made-up list: the tests change it, as a new line in the sheet would
