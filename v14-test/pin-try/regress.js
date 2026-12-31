@@ -156,7 +156,7 @@
     if (ch === '密码换了') F.right = '1357'; if (ch === '过了半夜') Fw().Date.prototype.toDateString = function () { return 'Fri Jan 01 2027'; }; };
   async function gcell(bt, ch) {
     const F = await start(); const d = Dd(); let x = '';
-    if (bt === '再记一份' || bt === '清掉' || bt === '撤回') { press('做完'); if (!await until(() => tag() === '做完' && card('学生甲').querySelector('[data-a="清掉"]'), 6000)) throw '准备做完没成功：' + tag(); await S(300); }
+    if (bt === '再记一份' || bt === '清掉' || bt === '撤回') { press('做完'); if (!await until(() => tag() === '做完' && card('学生甲').querySelector('[data-a="清掉"]'), 6000)) throw '准备做完没成功：' + tag(); await S(bt === '撤回' ? 300 : 6500); }   // 网页送出后 6 秒不读：等过了才叫它读
     if (bt === '再存一次') { F.fail = '现在很多人在按，等一下再按。'; press('做完'); if (!await until(() => /没保存到/.test(tag()), 8000)) throw '准备没保存到没成功：' + tag(); F.fail = ''; }
     const p0 = sent('press'); const c = () => card('学生甲'), k = a => c() && c().querySelector('[data-a="' + a + '"]');
     if (bt === '做完' || bt === '撤回') { gch(F, ch, bt); await S(100); const b = k(bt); b ? b.click() : (x = '没有这个键'); }   // 按一下：改动只到服务器，画面还是旧的（撤回那 6 秒网页不读，所以撤回也是这样）
