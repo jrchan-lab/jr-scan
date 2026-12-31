@@ -292,7 +292,7 @@
      讲清楚哪一份没存，把那一下拿掉，老师照卡上现在的重新按。分几笔的撤回照旧靠一笔接一笔的编号。 */
   function resave(key) {
     var f = bad[key]; if (!f || !f.job) return update(key); if (newDay()) return;
-    if (!f.job.undo && f.job.seen) { var r = f.job.recs[0], why = gate(f.job.seen, { anyPin: true });   // 第十八轮：跟别的按键过同一个关卡；密码换过不算（重打密码后再存是对的，旧编号服务器会挡）
+    if (!f.job.undo && f.job.seen) { var r = f.job.recs[0], why = gate(f.job.seen, { anyPin: true, face: r.status === '做到' ? r.face : 0 });   // 第十九轮（小V V-022）：做到第几面的，再存前也查面数（3 面变 2 面不送第 3 面）；第十八轮：跟别的按键过同一个关卡；密码换过不算（重打密码后再存是对的，旧编号服务器会挡）
       if (why) { delete bad[key]; say(key, whom(r) + '：刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + said(r) + '」没存，' + why + '。请看卡片。', null, true); return draw(); } }
     run(key, f.job);
   }

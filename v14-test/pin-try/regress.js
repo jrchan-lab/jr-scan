@@ -255,7 +255,7 @@
 
   async function run(pg, vc, only) {
     PG = pg || 'late'; VC = vc === undefined ? PG !== 'old' && PG !== 'new' : vc; const out = window.REG.out = [];
-    for (const k of C) { if (only && !only.test(k.group + k.name)) continue; let row;
+    for (const k of C) { if (only && !only.test(k.group + k.name)) continue; if (k.group === '正式页小改' && PG !== 'livefix' && PG !== 'old') continue; let row;   // 那 4 题考的是正式页小改副本的「刷新」键，新页没有这个键（31-Dec）
       try { const F = await start(); const p0 = sent('press'), w0 = sent('who'); const x = await k.fn(F); const r = await done(F, p0, w0, x); row = { ...r, ok: !!k.want(r) }; }
       catch (e) { row = { ok: false, err: String(e) + ' @' + String((e.stack || '').split('\n')[1] || '').trim().slice(0, 80) }; }
       out.push({ g: k.group, n: k.name, ...row }); await S(800); }
