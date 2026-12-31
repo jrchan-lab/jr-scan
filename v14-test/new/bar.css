@@ -23,3 +23,7 @@ body.air4{background:none}.air4::before{content:"";position:fixed;inset:0;z-inde
 @media (min-width:860px){.air4::before{background-position:0 0,var(--rail) 0,0 0,0 0}}
 @media (prefers-reduced-transparency:reduce){:root{--glass:#24403a}}
 @media print{.bar4{display:none}}
+
+a.ln{color:var(--ink)}
+/* made-up pupils on real Google: said on every page, so that nobody writes down a real class here */
+html.try::after{content:"试用，全部是假学生";position:fixed;z-index:60;left:0;right:0;top:0;padding:2px 0;text-align:center;font:700 12px/1.4 "Noto Sans SC",sans-serif;background:#ffb486;color:#2a1608;pointer-events:none}.try body{padding-top:20px}

@@ -27,7 +27,8 @@
     <canvas aria-hidden="true"></canvas>
     <header class="top"><h1 class="hid">小知</h1><button type="button" id="fresh" hidden></button><time id="date" hidden></time><a id="up" href="./#today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>今天</a><a id="sysgo" href="./#sys" aria-label="系统" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 17.6h5.6M10 20.4h4M12 3.6a6 6 0 0 0-3.7 10.7c.6.5.9 1.1.9 1.8v1.5h5.6v-1.5c0-.7.3-1.3.9-1.8A6 6 0 0 0 12 3.6z"/></svg>系统<b hidden></b></a><button type="button" id="lock" hidden>锁上</button></header>
     <p class="msg" id="msg" role="status" hidden></p>
-    <form id="door" hidden><label for="pin">密码，跟记进度一样</label><div><input id="pin" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button>进去</button></div></form>
+    <form id="door" hidden><label for="pin" id="doorl">密码，跟记进度一样</label><div><input id="pin" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button>进去</button></div><button type="button" id="dooroff" hidden>先不开</button></form>
+    <div id="whom" hidden><p>谁在用这部手机？</p><button type="button" data-me="Jr">Jr</button><button type="button" data-me="妈妈">妈妈</button></div>
     <div id="try" hidden><p>全部是假的例子，不用密码。</p><button type="button" data-try="Jr">看你的</button><button type="button" data-try="妈妈">看妈妈的</button><button type="button" data-try="Jr" data-hot="1">看有紧急的事</button><button type="button" id="fresh0" hidden>重新开始</button></div>
     <div class="read" id="read"><i class="gx"></i><i class="gx"></i><i class="gx"></i></div>
     <div id="alarm" hidden></div>
@@ -37,6 +38,7 @@
   </section>
   <div class="page" id="page">
     <p class="warn" id="warn" hidden></p>
+    <p class="warn" id="shut" hidden></p>
     <p class="warn" id="badrows" hidden></p>
     <div id="today"><div id="ask"></div><div id="wait"><i class="gx"></i><i class="gx"></i></div><div id="rest"></div><div id="side"></div></div>
     <div id="doors"></div>
