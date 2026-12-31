@@ -89,8 +89,9 @@
     var sum = function (name, t) { var L = t.split('\n'); return name + '：' + L.filter(function (l) { return /^ok/.test(l); }).length + '/' + L.filter(function (l) { return /^(ok|FAIL)/.test(l); }).length; };
     try { await REG.run(pg, true, only); var a = REG.show(); parts.push(sum('考题 ' + pg, a), a);
       if (q.get('table')) { await REG.table(); var t = REG.tshow(); parts.push(sum('49 格', t), t); }
+      if (q.get('gate')) { await REG.gtable(q.get('gate') === '1' ? undefined : new RegExp(q.get('gate'))); var g = REG.gshow(); parts.push(sum('总关卡表', g), g); }   // 第十八轮：每一个键 × 每一种中间改动
       if (q.get('trial')) { await REG.run('trial', true, only); var r = REG.show(); parts.push(sum('试用页本身', r), r); }
     } catch (e) { parts.push('出错：' + e); }
-    clearInterval(tick); say('做完 · ' + parts.filter(function (x) { return /^(考题|49 格|试用页)/.test(x); }).join(' · ') + '\n' + parts.join('\n')); }, 2500); })();
+    clearInterval(tick); say('做完 · ' + parts.filter(function (x) { return /^(考题|49 格|总关卡表|试用页)/.test(x); }).join(' · ') + '\n' + parts.join('\n')); }, 2500); })();
 </script>
 </body></html>
