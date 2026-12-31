@@ -293,3 +293,11 @@ body[data-v=sys] :is(.sky,#stage>canvas){display:none!important}
 @media (min-width:860px){.lk{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
 /* a low window (JR's Chrome at 145 per cent is 1327 by 572): the words and the line give way, the question and the list stay */
 @media (min-width:860px) and (max-height:660px){.top{min-height:46px}.read,.asks .read{height:5.3rem}.big.long,.big{font-size:2.6rem;line-height:1.35}.sys .read{height:auto;min-height:5.3rem}.sky,.p-stops .sky{height:calc(var(--f14)*13.6);margin-top:-22px}.page{padding-top:4px;padding-bottom:6px}.asks .ask{padding:12px 22px 14px;gap:4px}.an h3{font-size:var(--f22)}.af{margin-top:8px}.af .btn{min-height:46px}.labs{min-height:32px}.row{min-height:46px;padding:7px 0}.row.thin{min-height:42px}#side .lab:not(:first-child){padding-top:14px}}
+
+/* ---- 审题 ---- */
+.ks.wh{align-items:center;gap:6px}.ks.wh .m{margin-right:4px}.btn.oq{justify-self:stretch;min-height:48px;font-size:var(--f16);font-weight:400}.qs{display:grid;gap:22px;padding-top:6px}.q1{display:grid;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.16)}.qh{display:flex;align-items:center;gap:0 18px;flex-wrap:wrap;color:var(--ink);font-size:var(--f17)}.ql{display:flex;gap:18px;margin-left:auto}
+.q1 input{min-height:46px;padding:8px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:#12261f;color:var(--ink);font:var(--f16) var(--sans);font-size:max(16px,var(--f16))}.q1 .ans{display:grid;gap:8px}.q1 .src{width:100%;border-radius:10px;display:block}
+.chg{color:var(--look);font-size:var(--f15)}.rh .m,.rh .chg{font-size:var(--f15);margin-right:auto}.rv.was>*:not(.rh),.rv.was .zm{display:none}
+.out{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:14px 16px;border-radius:16px;background:rgba(226,255,240,.09);color:var(--ink);font:var(--f16)/1.7 var(--sans);user-select:text;-webkit-user-select:text}
+.rowsin .gap{height:76px}
+#sheet #toast{bottom:calc(12px + env(safe-area-inset-bottom,0px))}#sheet:has(#sf:not([hidden])) #toast{bottom:calc(116px + env(safe-area-inset-bottom,0px))}
