@@ -63,7 +63,7 @@
       return new Promise(function (r) { setTimeout(function () { r(reply(res)); }, res.ok ? 700 : 2200); });
     };
   };
-  var f = document.getElementById('f'); f.style.width = w ? w + 'px' : '100%'; f.style.height = 'calc(100vh - ' + (document.getElementById('bar').offsetHeight + 4) + 'px)';
+  var f = document.getElementById('f'); f.style.width = w ? w + 'px' : '100%'; f.style.height = q.get('h') ? q.get('h') + 'px' : 'calc(100vh - ' + (document.getElementById('bar').offsetHeight + 4) + 'px)';   // ?h=6000：整页拍下来
   // boot(page, net, saved): load the page again with the fake server (tests call it); resolves when the page has started
   window.boot = function (pg, nt, sv, keep) {
     if (keep) { var o = f.contentWindow.FAKE; window.KEEPFAKE = JSON.parse(JSON.stringify({ D: o.data(), n: o.n, reqs: o.reqs, ver: o.ver, pv: o.pv, vcheck: o.vcheck, ls: o.ls, saved: o.saved, right: o.right })); }
