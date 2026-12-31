@@ -502,7 +502,7 @@
     var started = seenOf(key);
     var choose = function (id) { if (newDay()) return closeOver(); var why = changed(started); if (why) return stop(started, why); closeOver(); var was = pick[key]; pick[key] = id;
       if (kind === 'pick' && (view(key).p || {}).id !== id) { if (was) pick[key] = was; else delete pick[key]; say(key, cards[key].name + '：选的那份卷刚刚拿掉了，卷没有换。请看卡片，再选一次。', null, true); return update(key); } /* 第十七轮（小V ③） */ if (kind === 'pick' && !v.adding) { turn++; setUndo(key, { local: true, wasPick: was }); } update(key); };
-    var chooseFace = function (n) { closeOver(); var p0 = view(key).p; if (!p0 || p0.id !== started.paper || +n > +p0.faces) return stop(started, '这份卷的面数刚刚改了'); press(key, '做到', n, started); };
+    var chooseFace = function (n) { closeOver(); if (newDay()) return; var why = changed(started), p0 = view(key).p; if (why) return stop(started, why); if (!p0 || +n > +p0.faces) return stop(started, '这份卷的面数刚刚改了'); press(key, '做到', n, started); };   /* 先照旧对卡（卷换了、记录改了……），再看面数 */
     e.onclick = function (ev) {
       if (ev.target === e || ev.target.closest('[data-x]')) return closeOver();
       if (ev.target.closest('[data-again]')) return ask();
