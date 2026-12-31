@@ -131,7 +131,7 @@
   add('第二轮', '多快读：没有另一部在用时慢慢读；读到另一部记的东西以后变快', async F => { Fw().JRPOLL = undefined; Fw().JRPOLLS = [1200, 7000]; await S(1500); const n0 = sent('load'); await S(4500); const idle = sent('load') - n0; other('做完', 0, A, '学生乙'); await until(() => tag('学生乙') === '做完', 12000); const n1 = sent('load'); await S(4500); const fast = sent('load') - n1; Fw().JRPOLL = 0; return '平时 4.5 秒读了=' + idle + ' 另一部在用时 4.5 秒读了=' + fast; }, r => { const m = /平时 4.5 秒读了=(\d+) 另一部在用时 4.5 秒读了=(\d+)/.exec(r.x); return !!m && +m[1] <= 1 && +m[2] >= 2; });
   // ── 31-Dec 第十七轮（小V）：再存一次也对画面；断线后网络回来卡不锁；选的卷 / 面刚刚没了要讲
   const visPaper = () => (card('学生甲').querySelector('.pn > span') || {}).textContent || '';
-  const heldRead = async (F, change) => { Fw().JRPOLL = 2000; change(F.data()); F.hold = true; await until(() => F.q.some(x => x.fn === 'load'), 9000); Fw().JRPOLL = 0; };
+  const heldRead = async (F, change, ms) => { Fw().JRPOLL = ms || 2000; change(F.data()); F.hold = true; await until(() => F.q.some(x => x.fn === 'load'), 9000); Fw().JRPOLL = 0; };
   const letGo = async F => { F.q.forEach((x, k) => { if (!x.done) F.go(k); }); F.hold = false; await S(1500); };
   add('第十七轮', '华文没保存到，卷单换成数学后按「再存一次」：不送华文，讲清楚，照卡上的重新按', async F => { F.fail = '现在很多人在按，等一下再按。'; press('做完'); await until(() => /没保存到/.test(mg()), 9000); F.fail = ''; const D = F.data(); D.papers = D.papers.filter(p => p.id !== A); D.list_at = 'x-' + Date.now(); Fw().JRPOLL = 2000; const moved = await until(() => /数学/.test(visPaper()), 9000); Fw().JRPOLL = 0; const b = card('学生甲').querySelector('[data-a="再存"]'); b && b.click(); await S(2500); return '画面换了=' + moved + ' 有再存=' + !!b + ' ¦ ' + mg(); }, r => /画面换了=true 有再存=true/.test(r.x) && /「做完」没存，这一格的卷刚刚换了。请看卡片/.test(r.x) && !/重新按|再按/.test(r.x) && /A:— B:—/.test(r.d) && r.s === 1);
   add('第十七轮', '断线时按做完、核对也失败；网络回来自己读到一样的：卡不再锁住，按得了', async F => { F.net = 'off'; press('做完'); const stuck = await until(() => /还没确认/.test(tag()), 15000); F.net = 'ok'; Fw().JRPOLL = 2000; const free = await until(() => !card('学生甲').querySelector('[data-a="做完"]').disabled && !/还没确认|核对/.test(tag()), 12000); Fw().JRPOLL = 0; const t1 = tag(); press('做完'); await until(() => tag() === '做完', 8000); await S(500); return '先卡住=' + stuck + ' 后来能按=' + free + ' 那时卡=' + t1; }, r => /先卡住=true 后来能按=true/.test(r.x) && r.t === '做完' && /A:做完/.test(r.d));
@@ -161,7 +161,7 @@
     const p0 = sent('press'); const c = () => card('学生甲'), k = a => c() && c().querySelector('[data-a="' + a + '"]');
     if (bt === '做完') { gch(F, ch, bt); await S(100); k('做完').click(); }   // 按一下：改动只到服务器，画面还是旧的
     else {
-      const read = ch !== '过了半夜'; if (read) await heldRead(F, () => gch(F, ch, bt)); else gch(F, ch, bt);
+      const read = ch !== '过了半夜'; if (read) await heldRead(F, () => gch(F, ch, bt), 400); else gch(F, ch, bt);   // 读得快一点：撤回只有 6 秒
       if (bt === '第几面') { k('第几面').click(); await until(() => d.querySelector('.ov [data-face]'), 3000); }
       if (bt === '换卷' || bt === '再记一份') { k(bt === '换卷' ? '换卷' : '再记').click(); await until(() => d.querySelector('.ov [data-paper]'), 3000); }
       if (bt === '清掉') k('清掉').click();

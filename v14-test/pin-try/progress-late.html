@@ -157,7 +157,7 @@
   function newReq() { var a = new Uint8Array(8); crypto.getRandomValues(a); var id = Date.now().toString(36) + '-' + Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); myReq[id] = true; return id; }
   // the phone's own date, only to notice that midnight has passed since the last load; which day it is always comes from the server
   function phoneDate() { return new Date().toDateString(); }
-  function newDay() { if (loadedOn === phoneDate()) return false; load('已经是新的一天，刚才那一下没有记。看清楚日子再按。'); return true; }
+  function newDay() { if (loadedOn === phoneDate()) return false; load('已经是新的一天，刚才那一下没有记。请看日子。'); return true; }
 
   /* what one card shows, from Drive's own answer (D.state) */
   function view(key) {
@@ -650,7 +650,10 @@
   var onScreen = {};
   function seenOf(key) { return onScreen[key] || snap(key); }
   function keepScreen() { onScreen = {}; if (!D) return; Object.keys(cards).forEach(function (k) { try { onScreen[k] = snap(k); } catch (x) {} }); }
-  var draw0 = draw, update0 = update; draw = function (k) { draw0(k); keepScreen(); markMiss(); }; update = function (k) { update0(k); keepScreen(); markMiss(); };
+  /* 第十八轮：学生刚被移出这一班，卡不见了，可是这一张卡还有没存的那一下（再存一次、撤回没做完）：不留旧的那一句，换成事实 */
+  function orphans() { if (!D) return; Object.keys(bad).forEach(function (k) { var f = bad[k]; if (k.indexOf('who|') === 0 || cards[k] || busy[k] || unsure(f) || !f.job) return; var r = f.job.recs[0]; if (!r || r.date !== day) return;
+    delete bad[k]; saveWait(); say(k, whom(r) + '：名单刚刚改过，这一位已经不在这一班。' + (f.job.undo ? '撤回没做完，还没恢复的没有再送。' : '刚才的「' + said(r) + '」没存。'), null, true); }); }
+  var draw0 = draw, update0 = update; draw = function (k) { draw0(k); orphans(); keepScreen(); markMiss(); }; update = function (k) { update0(k); keepScreen(); markMiss(); };
   $('retryGo').onclick = function () { load(); };
   window.addEventListener('online', function () { if (!$('retryBox').hidden) return load(); var k = Object.keys(bad).filter(function (x) { return bad[x].check === 'fail'; })[0]; if (k) recheck(k); });
   $('prev').onclick = function () { if (D) go(-1); }; $('next').onclick = function () { if (D) go(1); };
