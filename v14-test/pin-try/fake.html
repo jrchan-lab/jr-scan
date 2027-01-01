@@ -40,7 +40,7 @@
       else { s.absent = false; s.papers[r.paper_id] = { status: r.status, face: r.face || 0, paper: r.paper, faces: r.faces, at: '2026-12-30T15:0' + (F.n % 10) + ':00' }; }
     }
     F.other = function (fn, r) { var keep = F.store; F.store = true; apply(fn, r); F.store = keep; };
-    function now() { var x = JSON.parse(JSON.stringify(D)); x.n = F.n - (F.less || 0); if (F.gates) x.gate = JSON.parse(JSON.stringify(F.gates)); if (F.canUndo) x.can = ['undo']; if (F.listBad) { x.list_bad = true; x.papers = []; } if (F.badLines) x.bad_lines = F.badLines;   /* 第二十一轮：F.canUndo 收整批撤回；F.listBad 卷单读不到；F.badLines 进度档几行读不懂 */ if (F.vcheck) { Object.keys(F.ver).forEach(function (k) { var a = k.split('|'), s = ((x.state[a[0]] || {})[a[1] + '|' + a[2]]); if (s) s.v = F.ver[k]; }); x.pv = JSON.parse(JSON.stringify(F.pv)); } return x; }
+    function now() { var x = JSON.parse(JSON.stringify(D)); x.n = F.n - (F.less || 0); if (F.gates) x.gate = JSON.parse(JSON.stringify(F.gates)); if (F.canUndo) x.can = ['undo']; if (F.listBad) { x.list_bad = true; x.papers = []; } if (F.badLines) x.bad_lines = F.badLines; if (F.logOff) x.log_off = true;   /* 第二十四轮：封条对不上 */   /* 第二十一轮：F.canUndo 收整批撤回；F.listBad 卷单读不到；F.badLines 进度档几行读不懂 */ if (F.vcheck) { Object.keys(F.ver).forEach(function (k) { var a = k.split('|'), s = ((x.state[a[0]] || {})[a[1] + '|' + a[2]]); if (s) s.v = F.ver[k]; }); x.pv = JSON.parse(JSON.stringify(F.pv)); } return x; }
     function refused(b) { var r = b.args[1]; if (!F.vcheck || !r || r.base === undefined || (r.req && F.reqs[r.req])) return false; return r.base !== (b.fn === 'who' ? F.pv[r.cls] || '' : F.ver[vkey(r)] || ''); }
     function gateNo(b) { var L = b.fn === 'undo' ? (b.args[1] || []) : [b.args[1]];   // 第二十三轮：像服务器（小知那份单）：选过入口的班，每一笔都要 door = 现在的入口、gate = 现在的批次、带着 base；没选过的班，小知不收
       for (var i = 0; i < L.length; i++) { var r = L[i]; if (!r || (r.req && F.reqs[r.req])) continue; var g = (F.gates || {})[r.cls], nm = ((D.classes || []).filter(function (c) { return c.id === r.cls; })[0] || {}).name || r.cls;
@@ -51,6 +51,7 @@
       var ok = b.args[0] === F.right; if (!ok) return { ok: false, error: '密码不对。' };
       if (b.fn === 'press' && b.args[1] && (D.people[b.args[1].cls] || []).indexOf(b.args[1].name) < 0 && !(b.args[1].req && F.reqs[b.args[1].req])) return { ok: false, error: '这位学生不在这一班。' };   // like the real server (Progress.gs press)
       if ((b.fn === 'press' || b.fn === 'who' || b.fn === 'undo') && F.fail) return { ok: false, error: F.fail };
+      if ((b.fn === 'press' || b.fn === 'who' || b.fn === 'undo') && F.logOff) return { ok: false, error: '进度档跟上次存的对不上（可能被改过、或旧的一份盖回来），这一下没存，先停，跟大C讲一声。' };
       if (b.fn === 'press' || b.fn === 'who' || b.fn === 'undo') { var gm = gateNo(b); if (gm) return { ok: false, error: gm }; }
       if (b.fn === 'undo') { if (!F.canUndo) return { ok: false, error: '不认识这个操作。' }; var UL = b.args[1] || [], rest = UL.filter(function (r) { return !(r.req && F.reqs[r.req]); });   // like 31-Dec-3 undo(): all or nothing
         var fk = function (r) { var q = (D.papers || []).filter(function (x) { return x.id === r.paper_id; })[0]; return q ? +q.faces || 0 : 0; };

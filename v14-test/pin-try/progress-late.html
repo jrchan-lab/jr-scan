@@ -116,6 +116,7 @@
   function heldWhy(st, cls) { if (!D) return '';
     if (cls && gateTo(cls) === '小知') return '这一班现在在小知记，这一页先不记（打开小知）';
     if (shrunk) return '进度档读回来比刚才少了 ' + shrunk.less + ' 行' + (shrunk.bad ? '（有 ' + shrunk.bad + ' 行读不懂）' : '') + '，卡上是刚才读到的，可能不全，现在先不记（跟大C讲一声）';
+    if (D.log_off) return '进度档跟上次存的对不上，卡上的记录可能不对，现在先不记（跟大C讲一声）';   // 第二十四轮：服务器的封条对不上（档被改过、或旧的一份盖回来）
     if (D.bad_lines) return '进度档有 ' + D.bad_lines + ' 行读不懂，卡上的记录可能不全，现在先不记（跟大C讲一声）';
     if (D.list_bad && st !== '没来' && st !== '清掉') return '卷单这一次没读到' + (listOkAt ? '（卡上的卷是 ' + hhmm(listOkAt) + ' 读到的）' : '（还没读到过）') + (st === '名单' ? '，改名单先停' : '，按卷的键先停');
     return ''; }   // 没来、清掉不用看卷单：服务器也照收（第二十二轮，两边一样）
@@ -327,8 +328,8 @@
     var f = bad[key]; if (!unsure(f)) { if (D) redraw(key); return; } /* 已经核对完（读回已经处理掉）：只把卡画回来，不再锁住（小V ②） */ if (!D || !pin) { f.check = 'wait'; f.reading = 0; return; }   // locked: 进去 reads and decides it
     var p = pin, g = gen, my = ++seq, n0 = D.n; f.check = 'wait'; f.reading = my; redraw(key);
     call('load', [], p).then(function (v) { if (stale(g, p) || !D) return; if (my < readAt) { if (bad[key] === f && f.reading === my) { f.check = 'fail'; redraw(key); } return; } readAt = my;
-      if (v.n < n0 || v.bad_lines) {   /* 第二十四轮：换了日子也照查 */ if (v.n < n0 && !shrunk) shrunk = { less: n0 - v.n, bad: v.bad_lines || 0 }; if (v.bad_lines) D.bad_lines = v.bad_lines; if (bad[key] === f && f.reading === my) f.check = 'fail'; msg(heldNote()); shownHeld = true; redraw(key); return; }   // 第二十三轮（小V V-033）：断线后的核对也要看资料全不全：少了几行 / 有读不懂的 → 留旧卡、这一下还没确认、全部先停
-      take(v); D.bad_lines = v.bad_lines || 0; if ('list_bad' in v) { keepList(v); D.list_bad = !!v.list_bad; if (!v.list_bad) { D.papers = v.papers; D.list_at = v.list_at; D.names = v.names; } } if (shrunk && v.n >= n0) shrunk = null; var hn = heldNote(); if (hn || shownHeld) { msg(hn); shownHeld = !!hn; } settle(my); redraw(key); },
+      if (v.n < n0 || v.bad_lines || v.log_off) {   /* 第二十四轮：换了日子也照查；封条对不上也一样 */ if (v.n < n0 && !shrunk) shrunk = { less: n0 - v.n, bad: v.bad_lines || 0 }; if (v.bad_lines) D.bad_lines = v.bad_lines; if (v.log_off) D.log_off = true; if (bad[key] === f && f.reading === my) f.check = 'fail'; msg(heldNote()); shownHeld = true; redraw(key); return; }   // 第二十三轮（小V V-033）：断线后的核对也要看资料全不全：少了几行 / 有读不懂的 → 留旧卡、这一下还没确认、全部先停
+      take(v); D.bad_lines = v.bad_lines || 0; D.log_off = !!v.log_off; if ('list_bad' in v) { keepList(v); D.list_bad = !!v.list_bad; if (!v.list_bad) { D.papers = v.papers; D.list_at = v.list_at; D.names = v.names; } } if (shrunk && v.n >= n0) shrunk = null; var hn = heldNote(); if (hn || shownHeld) { msg(hn); shownHeld = !!hn; } settle(my); redraw(key); },
       function (e) { if (stale(g, p)) return; if (e.message === '密码不对。') return lock(e.message, p);   // the password changed: ask it again, keep the change waiting
         if (bad[key] === f && f.reading === my) { f.check = 'fail'; var r = f.job && f.job.recs[0]; if (r && r.date !== day) say(key, whom(r) + '：「' + said(r) + '」还没确认有没有存到。请看 ' + dm(r.date) + ' 的卡片。'); redraw(key); } });
   }
