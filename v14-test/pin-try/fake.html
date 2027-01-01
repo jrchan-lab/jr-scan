@@ -18,7 +18,7 @@
     var F = window.FAKE = { right: '2468', net: NET, hold: false, q: [], sent: [], saved: SAVED || null, sets: [], ls: {} }, gi = Storage.prototype.getItem, K = parent.KEEPFAKE; parent.KEEPFAKE = null;   // K: 重新打开同一页（关掉、刷新），假服务器和手机存的东西都留着（第十六轮）
     if (K) { F.saved = K.saved; F.ls = K.ls || {}; F.right = K.right; }
     window.JRPOLL = parent.POLLMS || 0;   // 自己每隔几秒读一次：旧考题关掉（0），新考题自己开
-    var WK = function (k) { return k === 'jrProgressWait' || k === 'jrTrialWait'; };
+    var WK = function (k) { return k === 'jrProgressWait' || k === 'jrTrialWait' || k === 'jrProgressPend' || k === 'jrTrialPend'; };   // 第二十六轮：还没确认的那几下也存
     Storage.prototype.getItem = function (k) { return (k === 'jrScanPin' || k === 'jrTrialPin') ? F.saved : (k === 'jrProgressMe' || k === 'jrTrialMe') ? (parent.NOME ? null : 'Jr') : WK(k) ? (F.ls[k] === undefined ? null : F.ls[k]) : gi.call(this, k); };
     Storage.prototype.setItem = function (k, v) { if (k === 'jrScanPin' || k === 'jrTrialPin') { F.saved = String(v); F.sets.push(String(v)); } if (WK(k)) F.ls[k] = String(v); };
     Storage.prototype.removeItem = function (k) { if (k === 'jrScanPin' || k === 'jrTrialPin') { F.saved = null; F.sets.push(null); } if (WK(k)) delete F.ls[k]; };
