@@ -109,9 +109,13 @@
   function markMiss() { Object.keys(cards || {}).forEach(function (k) { var e = cards[k] && cards[k].el; if (e) e.classList.toggle('miss', !!D && !!notes[k] && !!red[k]); }); }
   function msg(t) { gmsg = t || ''; paint(); }
   // 第二十一轮（小V V-028）：读不到 ≠ 没有。进度档有读不懂的行、卷单这一次没读到：讲出来，写卷单最后读到的时间，相关的键先停（读到了才放）
-  var listOkAt = 0, shownHeld = false;
+  var listOkAt = 0, shownHeld = false, shrunk = null;   // 第二十二轮：读回来的记录比卡上少（一行变坏 / 不见了）→ 留旧卡、讲出来、先停
   function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-  function heldWhy(st) { if (!D) return ''; if (D.bad_lines) return '进度档有 ' + D.bad_lines + ' 行读不懂，卡上的记录可能不全，现在先不记（跟大C讲一声）'; if (D.list_bad && st !== '没来') return '卷单这一次没读到' + (listOkAt ? '（卡上的卷是 ' + hhmm(listOkAt) + ' 读到的）' : '（还没读到过）') + '，按卷的键先停'; return ''; }
+  function heldWhy(st) { if (!D) return '';
+    if (shrunk) return '进度档读回来比刚才少了 ' + shrunk.less + ' 行' + (shrunk.bad ? '（有 ' + shrunk.bad + ' 行读不懂）' : '') + '，卡上是刚才读到的，可能不全，现在先不记（跟大C讲一声）';
+    if (D.bad_lines) return '进度档有 ' + D.bad_lines + ' 行读不懂，卡上的记录可能不全，现在先不记（跟大C讲一声）';
+    if (D.list_bad && st !== '没来' && st !== '清掉') return '卷单这一次没读到' + (listOkAt ? '（卡上的卷是 ' + hhmm(listOkAt) + ' 读到的）' : '（还没读到过）') + (st === '名单' ? '，改名单先停' : '，按卷的键先停');
+    return ''; }   // 没来、清掉不用看卷单：服务器也照收（第二十二轮，两边一样）
   function heldNote() { var t = heldWhy(''); return t ? t + '。' : ''; }
   function keepList(v) { if (v.list_bad) { if (D) { v.papers = D.papers; v.list_at = D.list_at; v.names = D.names; } } else listOkAt = Date.now(); }
   $('msg').onclick = function (ev) { var n = ev.target.closest('[data-n]'); if (!n) return; var k = n.getAttribute('data-n'); if (k === '!') gmsg = ''; else { delete notes[k]; delete pend[k]; } paint(); };   // 按一条提示 = 只收起那一条
@@ -573,6 +577,7 @@
   function who(cid, name, on, rec, s) {
     var key = 'who|' + cid; if (busy[key] || (!rec && newDay())) return; if (!me) return askMe(function () { who(cid, name, on, rec, s); });
     if (s && (s.pin !== pin || s.gen !== gen || (((D && D.pv) || {})[cid] || '') !== s.pv || ((D.people[cid] || []).indexOf(name) >= 0) === on)) { say(key, name + '：名单在你选谁在按的时候改过了，刚才那一下没有送出。请看名单。'); return draw(); }
+    var hw = heldWhy('名单'); if (hw && !rec) { say(key, name + '：' + hw + '，没有送出。'); return draw(); }   // 第二十二轮：名单也照样停
     rec = rec || { cls: cid, name: name, on: on, by: me, req: newReq(), base: s ? s.pv : ((D && D.pv) || {})[cid] || '' }; busy[key] = true; delete bad[key]; draw();
     var p = pin, g = gen; call('who', [rec], p).then(function (v) { take(v); if (D) say(key, ''); }, function (e) { if (!e.said || e.unsure || e.message === '记录已经改过。') { bad[key] = { rec: rec, check: 'wait', since: ++seq, refused: e.message === '记录已经改过。' && !e.unsure }; return setTimeout(function () { recheck(key); }); }
       bad[key] = { why: e.message, rec: rec }; if (e.message === '密码不对。') { bad[key].old = true; if (!stale(g, p)) lock(e.message, p); } }).then(function () { delete busy[key]; draw(); });
@@ -649,7 +654,8 @@
     if (loadNow && loadG === gen) return;   // one at a time: switching back to the page twice sends one
     var p = pin, g = gen, mine = ++turnLoad, my = ++seq; loadNow = mine; loadG = g; fresh = Date.now(); if (!quiet) retry('');
     if (!D) count('加载中…');
-    call('load', [], p).then(function (v) { if (stale(g, p)) return; keepList(v); var old = D && D.today; if (D && v.n < D.n && v.today === old) return;
+    call('load', [], p).then(function (v) { if (stale(g, p)) return; keepList(v); var old = D && D.today; if (D && v.n < D.n && v.today === old) { if (mine === turnLoad && !shrunk) { shrunk = { less: D.n - v.n, bad: v.bad_lines || 0 }; msg(heldNote()); shownHeld = true; draw(); } return; }   // 第二十二轮：最新的一次读回来还是比卡上少 = 档真的少了（不是迟到的回答）
+      shrunk = null;
       failN = 0; var seen = JSON.stringify(Object.assign({}, v, { n: 0 })), same = quiet && D && seen === lastSeen && v.today === old; lastSeen = seen; fresh = Date.now(); spot(v);   // 卷单、班、日子、名字有一样变了都重画（小V 一）
       D = v; loadedOn = phoneDate(); $('pinBox').hidden = true; if (same) { if (settle(my)) draw(); paint(); return; } /* 读回跟上次一样，但核对处理了还没确认的那一下：卡也要重画（小V ②） */
       if (v.today !== old) { closeOver(); endUndo(); disarm(); day = v.today; pick = {}; whoOpen = {}; window.scrollTo(0, 0); var lost = Object.keys(bad).filter(function (k) { return /^\d{4}-/.test(k) && k.slice(0, 10) !== day; })[0]; note = (note || '') + (lost ? dm(lost.slice(0, 10)) + ' 还有没保存到或还没确认的，按左上角 ‹ 回去看。' : ''); }
