@@ -182,7 +182,7 @@
   const gch = (F, ch, bt) => { const D = F.data();
     if (ch === '同一份卷改了') other('做到', 2, A); if (ch === '换成另一份卷') other('做到', 3, B); if (ch === '学生没来') other('没来'); if (ch === '学生移出班') otherWho('学生甲', false);
     if (ch === '卷单拿掉一份') { D.papers = D.papers.filter(p => p.id !== gone(bt)); D.list_at = 'g-' + Date.now(); } if (ch === '面数改了') { D.papers.find(p => p.id === A).faces = 2; D.list_at = 'h-' + Date.now(); }
-    if (ch === '密码换了') F.right = '1357'; if (ch === '过了半夜') Fw().Date.prototype.toDateString = function () { return 'Fri Jan 01 2027'; }; };
+    if (ch === '密码换了') F.right = '1357'; if (ch === '过了半夜') { const nx = new Date(Date.now() + 2 * 86400000).toDateString(); Fw().Date.prototype.toDateString = function () { return nx; }; }   /* 1-Jan：原来写死 1 Jan 2027，今天就是那一天，变成「没过半夜」；改成后天 */ };
   async function gcell(bt, ch) {
     const F = await start(); const d = Dd(); let x = '';
     if (bt === '再记一份' || bt === '清掉' || bt === '撤回') { press('做完'); if (!await until(() => tag() === '做完' && card('学生甲').querySelector('[data-a="清掉"]'), 6000)) throw '准备做完没成功：' + tag(); await S(bt === '撤回' ? 300 : 6500); }   // 网页送出后 6 秒不读：等过了才叫它读
@@ -224,7 +224,7 @@
   const STARTS = ['第几面', '清掉', '换卷', '再记一份', '改名单', '换人后按', '换日期后再按'], CHANGES = ['没变', '同一份卷改了', '换成另一份卷', '学生没来', '名单改了', '过了半夜', '密码换了'];
   const change = (F, ch, date, who) => { const o = (st, f, pid) => Fw().FAKE.other('press', { date, cls: 'S5-fake', name: '学生甲', status: st, face: f || 0, paper_id: st === '没来' ? '' : (pid || A), paper: 'x', faces: 3, req: 'other-' + Math.random().toString(36).slice(2, 10) });
     if (ch === '同一份卷改了') o('做到', 2); if (ch === '换成另一份卷') o('做到', 5, B); if (ch === '学生没来') o('没来'); if (ch === '名单改了') otherWho(who || '学生甲', false);
-    if (ch === '过了半夜') Fw().Date.prototype.toDateString = function () { return 'Fri Jan 01 2027'; }; if (ch === '密码换了') F.right = '1357'; };
+    if (ch === '过了半夜') { const nx = new Date(Date.now() + 2 * 86400000).toDateString(); Fw().Date.prototype.toDateString = function () { return nx; }; }   /* 1-Jan：原来写死 1 Jan 2027，今天就是那一天，变成「没过半夜」；改成后天 */ if (ch === '密码换了') F.right = '1357'; };
   const driveOn = async (date) => { const r = await loadRaw(); const s = ((r.result.state[date] || {})['S5-fake|学生甲']) || { papers: {} }; const L = (r.result.people['S5-fake'] || []).join(','); return (s.absent ? '没来' : ['A', 'B'].map(x => { const p = s.papers[x === 'A' ? A : B]; return x + ':' + (p ? (p.status === '做到' ? '第' + p.face + '面' : p.status) : '—'); }).join(' ')) + ' 名单:' + L; };
   async function cell(st, ch) {
     window.NOME = st === '换人后按'; let F = await start(); let d = Dd(); const date = st === '换日期后再按' ? '2026-12-29' : T;

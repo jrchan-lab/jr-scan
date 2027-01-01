@@ -652,9 +652,9 @@
   function load(note, quiet) {
     if (!pin) { lock(''); return; }
     if (loadNow && loadG === gen) return;   // one at a time: switching back to the page twice sends one
-    var p = pin, g = gen, mine = ++turnLoad, my = ++seq; loadNow = mine; loadG = g; fresh = Date.now(); if (!quiet) retry('');
+    var p = pin, g = gen, mine = ++turnLoad, my = ++seq, n0 = D ? D.n : 0; loadNow = mine;   // n0：这一次读出去时卡上有几行（第二十二轮） loadG = g; fresh = Date.now(); if (!quiet) retry('');
     if (!D) count('加载中…');
-    call('load', [], p).then(function (v) { if (stale(g, p)) return; keepList(v); var old = D && D.today; if (D && v.n < D.n && v.today === old) { if (mine === turnLoad && !shrunk) { shrunk = { less: D.n - v.n, bad: v.bad_lines || 0 }; msg(heldNote()); shownHeld = true; draw(); } return; }   // 第二十二轮：最新的一次读回来还是比卡上少 = 档真的少了（不是迟到的回答）
+    call('load', [], p).then(function (v) { if (stale(g, p)) return; keepList(v); var old = D && D.today; if (D && v.n < D.n && v.today === old) { if (mine === turnLoad && v.n < n0 && !shrunk) { shrunk = { less: D.n - v.n, bad: v.bad_lines || 0 }; msg(heldNote()); shownHeld = true; draw(); } return; }   // 第二十二轮：比这一次读出去时卡上还少 = 档真的少了；只比后来按的少 = 迟到的回答，照旧不理
       var wasShrunk = !!shrunk; shrunk = null;
       failN = 0; var seen = JSON.stringify(Object.assign({}, v, { n: 0 })), same = quiet && D && seen === lastSeen && v.today === old && !wasShrunk;   /* 第二十二轮：刚修好的，要重新讲（拿掉「少了几行」） */ lastSeen = seen; fresh = Date.now(); spot(v);   // 卷单、班、日子、名字有一样变了都重画（小V 一）
       D = v; loadedOn = phoneDate(); $('pinBox').hidden = true; if (same) { if (settle(my)) draw(); paint(); return; } /* 读回跟上次一样，但核对处理了还没确认的那一下：卡也要重画（小V ②） */
