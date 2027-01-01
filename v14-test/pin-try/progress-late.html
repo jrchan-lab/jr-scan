@@ -261,7 +261,8 @@
       if (job.undo && /撤回一笔都没写/.test(e.message)) { say(key, labK(key) + '：' + e.message + '请看卡片。', null, true); return load(); }   // 第二十一轮：服务器讲明一笔都没写（面数改了），不留着再送
       if (e.message === '这位学生不在这一班。') { var nm = labK(key); var note = nm + '：名单刚刚改过，这一位已经不在这一班。刚才那一下没存。'; say(key, note); return load(); }   // another phone took the pupil off this class (第九轮)   // not taken: the record changed first (a later press, another phone); read it and say what it is
       if (/不再收|还没开好/.test(e.message)) { if (D) D.stop = e.message.replace(/，这里不再收.*|，这一下没存.*/, ''); say(key, labK(key) + '：没保存到：' + e.message, null, true); return load(); }   // 第二十六轮（小V V-039 六）：服务器停写：整页停
-      if (e.message !== '密码不对。' && (job.undo || /10 分钟以前|网页问过|太旧|时间跟服务器/.test(e.message))) { say(key, labK(key) + '：' + (job.undo ? '撤回没做到：' : '没保存到：') + e.message + (job.undo ? '请看卡片，要的话重新撤回。' : ''), null, true); return load(); }   // 第二十六轮：服务器不收的撤回、过期 / 作废的编号，不留着用旧编号再送
+      var whole = job.undo && D && (D.can || []).indexOf('undo') >= 0;   // 整批撤回（服务器一次全写或一笔不写）；一笔一笔送的旧式撤回照旧
+      if (e.message !== '密码不对。' && (whole || /10 分钟以前|网页问过|太旧|时间跟服务器/.test(e.message))) { var part = job.undo && !whole && (job.total || 1) > job.recs.length; say(key, labK(key) + '：' + (whole ? '撤回没做到：' : part ? '撤回只做了一部分（已恢复 ' + ((job.total || 1) - job.recs.length) + '/' + job.total + '），剩下的没有再送：' : job.undo ? '撤回没做到：' : '没保存到：') + e.message + (job.undo ? '请看卡片，要的话重新撤回。' : ''), null, true); return load(); }   // 第二十六轮：服务器不收的撤回、过期 / 作废的编号，不留着用旧编号再送
       bad[key] = { job: job, said: true }; if (e.message === '密码不对。') { bad[key].old = true; if (!stale(g, p)) lock(e.message, p); } else if (D) say(key, '没保存到：' + e.message, null, true); })
       .then(function () { delete busy[key]; delete sending[key]; delete going[key]; saveWait(); if (D && people() !== drawn) draw(key); else update(key); });
   }
