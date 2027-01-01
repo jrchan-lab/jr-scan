@@ -40,12 +40,18 @@
       else { s.absent = false; s.papers[r.paper_id] = { status: r.status, face: r.face || 0, paper: r.paper, faces: r.faces, at: '2026-12-30T15:0' + (F.n % 10) + ':00' }; }
     }
     F.other = function (fn, r) { var keep = F.store; F.store = true; apply(fn, r); F.store = keep; };
-    function now() { var x = JSON.parse(JSON.stringify(D)); x.n = F.n - (F.less || 0); if (F.canUndo) x.can = ['undo']; if (F.listBad) { x.list_bad = true; x.papers = []; } if (F.badLines) x.bad_lines = F.badLines;   /* 第二十一轮：F.canUndo 收整批撤回；F.listBad 卷单读不到；F.badLines 进度档几行读不懂 */ if (F.vcheck) { Object.keys(F.ver).forEach(function (k) { var a = k.split('|'), s = ((x.state[a[0]] || {})[a[1] + '|' + a[2]]); if (s) s.v = F.ver[k]; }); x.pv = JSON.parse(JSON.stringify(F.pv)); } return x; }
+    function now() { var x = JSON.parse(JSON.stringify(D)); x.n = F.n - (F.less || 0); if (F.gates) x.gate = JSON.parse(JSON.stringify(F.gates)); if (F.canUndo) x.can = ['undo']; if (F.listBad) { x.list_bad = true; x.papers = []; } if (F.badLines) x.bad_lines = F.badLines;   /* 第二十一轮：F.canUndo 收整批撤回；F.listBad 卷单读不到；F.badLines 进度档几行读不懂 */ if (F.vcheck) { Object.keys(F.ver).forEach(function (k) { var a = k.split('|'), s = ((x.state[a[0]] || {})[a[1] + '|' + a[2]]); if (s) s.v = F.ver[k]; }); x.pv = JSON.parse(JSON.stringify(F.pv)); } return x; }
     function refused(b) { var r = b.args[1]; if (!F.vcheck || !r || r.base === undefined || (r.req && F.reqs[r.req])) return false; return r.base !== (b.fn === 'who' ? F.pv[r.cls] || '' : F.ver[vkey(r)] || ''); }
+    function gateNo(b) { var L = b.fn === 'undo' ? (b.args[1] || []) : [b.args[1]];   // 第二十三轮：像服务器（小知那份单）：选过入口的班，每一笔都要 door = 现在的入口、gate = 现在的批次、带着 base；没选过的班，小知不收
+      for (var i = 0; i < L.length; i++) { var r = L[i]; if (!r || (r.req && F.reqs[r.req])) continue; var g = (F.gates || {})[r.cls], nm = ((D.classes || []).filter(function (c) { return c.id === r.cls; })[0] || {}).name || r.cls;
+        if (g ? (r.door !== g.to || (r.gate || '') !== g.n || r.base === undefined) : r.door === '小知') return nm + (g && g.to === '小知' ? '现在在小知记，打开小知。' : '现在在记进度那页记，重新打开那页。'); }
+      return ''; }
+    F.switchGate = function (cls, to) { F.gates = F.gates || {}; F.gates[cls] = { to: to, n: 'gate-' + Math.random().toString(36).slice(2, 10) }; F.n++; };   // 每换一次：新的一行、新的批次
     function answer(b) {
       var ok = b.args[0] === F.right; if (!ok) return { ok: false, error: '密码不对。' };
       if (b.fn === 'press' && b.args[1] && (D.people[b.args[1].cls] || []).indexOf(b.args[1].name) < 0 && !(b.args[1].req && F.reqs[b.args[1].req])) return { ok: false, error: '这位学生不在这一班。' };   // like the real server (Progress.gs press)
       if ((b.fn === 'press' || b.fn === 'who' || b.fn === 'undo') && F.fail) return { ok: false, error: F.fail };
+      if (b.fn === 'press' || b.fn === 'who' || b.fn === 'undo') { var gm = gateNo(b); if (gm) return { ok: false, error: gm }; }
       if (b.fn === 'undo') { if (!F.canUndo) return { ok: false, error: '不认识这个操作。' }; var UL = b.args[1] || [], rest = UL.filter(function (r) { return !(r.req && F.reqs[r.req]); });   // like 31-Dec-3 undo(): all or nothing
         var fk = function (r) { var q = (D.papers || []).filter(function (x) { return x.id === r.paper_id; })[0]; return q ? +q.faces || 0 : 0; };
         if (rest.length) { if (F.vcheck && rest[0].base !== (F.ver[vkey(rest[0])] || '')) return { ok: false, error: '记录已经改过。', kept: false };
@@ -62,10 +68,10 @@
       return b.fn === 'load' ? { ok: true, result: now() } : b.fn === 'press' || b.fn === 'who' ? { ok: true, result: { n: F.n, state: now().state, people: now().people, pv: now().pv } } : { ok: true, result: {} };
     }
     function reply(res) { return { json: function () { return Promise.resolve(res); }, text: function () { return Promise.resolve(JSON.stringify(res)); } }; }
-    F.apply = function (i) { var x = F.q[i]; if (!x || !x.res || !x.res.later) return false; x.res = x.b.fn === 'press' && (D.people[x.b.args[1].cls] || []).indexOf(x.b.args[1].name) < 0 ? { ok: false, error: '这位学生不在这一班。' } : F.vcheck && refused(x.b) ? { ok: false, error: '记录已经改过。', kept: false } : (apply(x.b.fn, x.b.args[1]), { ok: true, result: { n: F.n, state: now().state, people: now().people, pv: now().pv } }); return x.res.ok; };
+    F.apply = function (i) { var x = F.q[i]; if (!x || !x.res || !x.res.later) return false; var gm = gateNo(x.b); x.res = gm ? { ok: false, error: gm } : x.b.fn === 'press' && (D.people[x.b.args[1].cls] || []).indexOf(x.b.args[1].name) < 0 ? { ok: false, error: '这位学生不在这一班。' } : F.vcheck && refused(x.b) ? { ok: false, error: '记录已经改过。', kept: false } : (apply(x.b.fn, x.b.args[1]), { ok: true, result: { n: F.n, state: now().state, people: now().people, pv: now().pv } }); return x.res.ok; };
     F.go = function (i, how) { var x = F.q[i]; if (!x || x.done) return false; x.done = true; if (how === 'abort') x.no(new DOMException('The operation was aborted.', 'AbortError')); else if (how === 'cut') x.no(new TypeError('Failed to fetch')); else if (x.off) x.no(new TypeError('Failed to fetch')); else x.ok(reply(x.res)); return true; };
     window.fetch = function (u, o) {
-      var b = JSON.parse(o.body); F.sent.push(b.fn + ':' + b.args[0]);
+      var b = JSON.parse(o.body); F.sent.push(b.fn + ':' + b.args[0]); (F.bodies = F.bodies || []).push(b);   // 第二十三轮：看送出去的内容（door、gate、base）
       if (F.net === 'off' && !F.hold) return new Promise(function (_, no) { setTimeout(function () { no(new TypeError('Failed to fetch')); }, 400); });
       if (F.net === 'slow') return new Promise(function () {});
       var off = F.net === 'off', res = off ? null : answer(b);   // the server checks the password when the request arrives
