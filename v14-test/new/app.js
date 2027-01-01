@@ -779,7 +779,7 @@ function deskLeft(x){ const D = drafts[draftOf(x)]; return x.fv[0].filter((v,i)=
 const faceKey = (x,j,i) => x.papers[j]+"/"+i+(x.fv ? "@"+x.fv[j][i-1] : ""), hasQ = S => !!S && Object.values(S.q||{}).some(q=>q.k || (q.t||"").trim()), faceDone = S => !!S && (S.ok || S.pins.length>0 || hasQ(S) || (S.w||[]).length>0);
 function deskSheet(){
   const b = el("div","rowsin"), W = deskWait(), S = deskMine().filter(deskSent), O = deskMine().filter(x=>!deskSent(x) && deskOver(x)), H = WHO==="Jr" ? deskAll().filter(x=>x.desk.who!=="Jr" && !deskSent(x) && !deskOver(x)) : [];
-  if (LIVE && deskSay) b.append(el("p","err",deskSay)); if (LIVE && LASTD && LASTD.bad.length) b.append(el("p","err",LASTD.bad.length+" 份不完整，先不给看："+LASTD.bad.join("、")+"。跟大C 讲一声。"));
+  if (LIVE && deskSay) b.append(el("p","err",deskSay)); if (LIVE && LASTD && LASTD.bad.length) b.append(el("p","err",LASTD.bad.length+" 份不完整，先不给看："+LASTD.bad.join("、")+"。跟大C 讲一声。")); if (LIVE && LASTD && LASTD.lost) b.append(el("p","err","审题的表有 "+LASTD.lost+" 行读不懂，大C 先不拿你审好的卷。跟大C 讲一声。"));
   const put = (h,L,make) => { if (L.length) b.append(el("h3","sh",h), ...L.map(make)); }, go = x => () => toSheet("do-"+x.id);
   const wait = x => { const n = x.faces[0], k = deskLeft(x), c = x.okv[0].some((o,i)=>o && o!==x.fv[0][i]); return row(x.desk.name, (deskOver(x) ? "" : useDay(x)+" · ")+(k===0 ? "看完了，还没送" : k<n ? "还有 "+k+" 面" : n+" 面")+(c ? "，有改过" : ""), /今天|明天/.test(useDay(x)) ? "you" : "", go(x)); };
   /* the single ones of 今天 stand among them, by the day they are needed */
