@@ -574,9 +574,14 @@ const newsOld = () => { const m = mornings()[0]; return m && !unread() ? row("�
 const wide1 = {};   // which ones are open, for as long as this page is
 /* a paper's own address: opened only on a press, and where it leads is written beside its name */
 const paper = u => { try { const a = new URL(u); return a.protocol==="https:" && !a.username && !a.password && !a.port && /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(a.hostname) ? { go:a.href, at:a.hostname.replace(/^www\./,"") } : null; } catch { return null; } };
+const nb = t => t.replace(/(\d) (?=[A-Z][a-z]{2}\b)/g,"$1\u00a0");   // 4 Jan stays on one line
+const hl = t => { const n = el("span","nh"); n.append(el("mark",null,nb(t))); return n; };   // the line a marker leaves
 function story(x){ const s = el("section","nw"), b = el("button","nt"), top = el("span","nk"), more = el("div","nm"), say = (k,t,one) => { if (!t) return; const p = el("p","kv"); p.append(el("span","k",k), el("span",null,t)); if (one) p.lastChild.append(el("small",null,"只有一个来源")); more.append(p); };
-  s.dataset.id = x.id; b.type = "button"; more.id = "nm-"+x.id; b.setAttribute("aria-controls",more.id); if (pressing(x)) top.append(flag()); top.append(el("span",null,[x.kind, starts(x), x.years].filter(Boolean).join(" · ")), mark2(x)); b.append(top, el("span","nh",x.what), el("span","nx",x.text), svg(CHEV,"chev"));
-  (x.points||[]).forEach(p=>say(p.k,p.t,p.one)); say("跟我们", x.us && x.us+(x.guess ? "这是猜的。" : "")); say("下一步", x.next);
+  s.dataset.id = x.id; b.type = "button"; more.id = "nm-"+x.id; b.setAttribute("aria-controls",more.id); if (pressing(x)) top.append(flag()); top.append(el("span",null,[x.kind, starts(x), x.years].filter(Boolean).join(" · ")), mark2(x)); const tie = [["跟我们", x.us && x.us+(x.guess ? "这是猜的。" : "")], ["下一步", x.next]], key = typeof x.key==="string" && x.key.trim();
+  /* 重点 (JR 1-Jan-2027: 「可能比较多咨询，重点划分出来」): closed = the one sentence, what it is to us, how many sources. What happened, who said it and where stand behind the press. No key written: the headline and the text, as before */
+  if (key) { s.classList.add("key"); b.append(top, hl(key)); [["跟我们",x.us,x.guess],["下一步",x.next]].forEach(([k,t,g])=>{ if (!t) return; const p = el("span","nx"); p.append(el("span","k",k+"："), nb(t)); if (g) p.append(el("span","k","（猜的）")); b.append(p); }); const o = el("span","no","细节和原文"); o.append(svg(CHEV,"chev")); b.append(o); say("什么事", x.text); }
+  else b.append(top, el("span","nh",x.what), el("span","nx",x.text), svg(CHEV,"chev"));
+  (x.points||[]).forEach(p=>say(p.k,p.t,p.one)); if (!key) tie.forEach(([k,t])=>say(k,t));
   if (x.word) { const w = el("p","wd"); w.append(el("b",null,"一个词，"+x.word.w), el("span",null,x.word.t)); more.append(w); }
   if (x.two!==true) { say("谁讲的", x.who); say("大C 看", x.view); }
   const L = (x.src||[]).map(o=>[o.n,paper(o.u)]).filter(o=>o[0]); if (L.length) { const u = el("div","srcs"); u.append(el("span","k","原文")); L.forEach(([n,p])=>{ const a = el(p ? "a" : "span","src"); a.append(el("span",null,n), p && p.at!==n.toLowerCase() ? el("small",null,p.at) : ""); if (p) { a.href = p.go; a.target = "_blank"; a.rel = "noopener noreferrer"; } u.append(a); }); more.append(u); }
