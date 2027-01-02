@@ -304,3 +304,5 @@ body[data-v=sys] :is(.sky,#stage>canvas){display:none!important}
 .out{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:14px 16px;border-radius:16px;background:rgba(226,255,240,.09);color:var(--ink);font:var(--f16)/1.7 var(--sans);user-select:text;-webkit-user-select:text}
 .rowsin .gap{height:76px}
 #sheet #toast{bottom:calc(12px + env(safe-area-inset-bottom,0px))}#sheet:has(#sf:not([hidden])) #toast{bottom:calc(116px + env(safe-area-inset-bottom,0px))}
+/* three answers beside one another: no word is broken in two */
+#sf>.btn:is(.main,.side):nth-of-type(3),#sf:has(>.btn:nth-of-type(3))>.btn:is(.main,.side){white-space:nowrap;padding-inline:10px}

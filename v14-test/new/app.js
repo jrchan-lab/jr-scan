@@ -344,10 +344,12 @@ const whose = x => WHO==="Jr" && /妈妈/.test(x.on) ? "妈妈" : "", waitRow = 
 const noteAt = x => (LIVE && !window.LINK ? "../progress.html" : "days.html")+"?c="+encodeURIComponent(x.cls||""), open1 = x => x.act==="desk" ? toSheet("desk") : x.act==="note" ? Z.go(noteAt(x)) : toSheet("do-"+x.id);
 let FOLD = [], fits = 3, slim = false, tight = false, bare = false, small = false, less = false;
 /* how many rows this screen holds, asked again when the screen, the words or the list change. With a question on the page: first the news goes into 另外 (bare), last of all the question itself becomes one row (small); something urgent makes it one at once */
-let FIT = null; const fitKey = () => JSON.stringify([innerWidth, innerHeight, wide(), getComputedStyle(document.body).fontSize, owedK, LIST.you.map(x=>[x.id,verb(x),byTime(x),x.got,isPick(x)]), LIST.near.length, LIST.rest.length, LIST.work.map(x=>x.id), !!newsRow(true), !!lessonRow(), boxRow().length]);
-function fit(){ if (!LIST || !HOME.isConnected) return; room(); if (view!=="sys") { const set = v => { const [f,s,t,b,m,l] = v; fits = f; slim = !!s; tight = !!t; bare = !!b; small = !!m; less = !!l; today(); return $("app").offsetHeight<=innerHeight+1; }, k = fitKey();
+let FIT = null, stud = false; const fitKey = () => JSON.stringify([innerWidth, innerHeight, wide(), getComputedStyle(document.body).fontSize, owedK, LIST.you.map(x=>[x.id,verb(x),byTime(x),x.got,isPick(x)]), LIST.near.length, LIST.rest.length, LIST.work.map(x=>x.id), !!newsRow(true), !!studyRow(), !!lessonRow(), boxRow().length]);
+function fit(){ if (!LIST || !HOME.isConnected) return; room(); if (view!=="sys") { const set = (v,r) => { const [f,s,t,b,m,l] = v; stud = !!r; fits = f; slim = !!s; tight = !!t; bare = !!b; small = !!m; less = !!l; today(); return $("app").offsetHeight<=innerHeight+1; }, k = fitKey();
     /* nothing that counts has changed: what fitted the last time is taken at once, so that no row is taken away and put back */
-    if (!(FIT && FIT.k===k && set(FIT.v))) for (const v of (wide() ? [[4],[4,0,1],[3,1,1],[2,1,1],[1,1,1],[2,1,1,0,1]] : [[3],[3,1],[2,1],[1,1],[1,1,0,1],...(OWED.length ? [[0,1,0,1]] : []),[2,1,0,0,1],[1,1,0,0,1],[1,1,0,1,1]]).concat(OWED.length ? [[1,1,1,0,0,1],[1,1,1,1,1,1]] : [])) { FIT = {k,v}; if (set(v)) break; } } room(); }
+    if (!(FIT && FIT.k===k && set(FIT.v,FIT.r))) { for (const v of (wide() ? [[4],[4,0,1],[3,1,1],[2,1,1],[1,1,1],[2,1,1,0,1]] : [[3],[3,1],[2,1],[1,1],[1,1,0,1],...(OWED.length ? [[0,1,0,1]] : []),[2,1,0,0,1],[1,1,0,0,1],[1,1,0,1,1]]).concat(OWED.length ? [[1,1,1,0,0,1],[1,1,1,1,1,1]] : [])) { FIT = {k,v}; if (set(v)) break; }
+      /* 研究 is no hurry: it has a row of its own only where nothing that is to be done has to give way, and no more is moved for it */
+      if (studyRow()) { if (set(FIT.v,1)) FIT.r = 1; else set(FIT.v); } } } room(); }
 /* the page is as high as the window really is; when all of it is seen it cannot be moved */
 function room(){ if (!HOME.isConnected) return; const r = document.documentElement; r.style.setProperty("--vh", innerHeight+"px"); const all = $("app").offsetHeight<=innerHeight+1; if (all && scrollY) scrollTo(0,0); r.classList.toggle("fits", all); }
 if (window.ResizeObserver) { const w = new ResizeObserver(()=>requestAnimationFrame(room)); w.observe($("app")); document.addEventListener("DOMContentLoaded", ()=>{ const b = document.querySelector(".bar4"); if (b) w.observe(b); }); }
@@ -359,13 +361,14 @@ function today(){
   const Q = decide(), D = todo(), first = D.filter((x,i)=>i<fits || due(x)), more = D.filter(x=>!first.includes(x)).concat(LIST.near.concat(LIST.rest).filter(x=>!D.includes(x) && !Q.includes(x) && !hot.includes(x) && !x.inDesk)), W = wide(); FOLD = more.map(x=>x.id);
   /* one question at a time, answered where it stands; the next comes when this one is done. The others are one press away */
   const over = more.length+(less ? 1 : 0) ? "另外"+num2(more.length+(less ? 1 : 0))+"件" : work.length ? "正在做"+num2(work.length)+"件" : "";
-  const q = Q[0], lab = (t,k,to) => ["lab"+t+k, ()=>{ const h = el("div","labs"); h.append(el("h2","lab",t)); if (k) h.append(button(k,"z",()=>toSheet(to))); return h; }], left = Q.length-1;
+  const hid = [bare && newsRow(true) && "新闻",   /* a question on the page: the news keeps its row before the research does */
+     studyRow() && "研究"].filter(Boolean).join("、"), q = Q[0], lab = (t,k,to) => ["lab"+t+k, ()=>{ const h = el("div","labs"); h.append(el("h2","lab",t)); if (k) h.append(button(k,"z",()=>toSheet(to))); return h; }], left = Q.length-1;
   fill($("ask"), !q ? [] : small || hot.length ? [[JSON.stringify(["qs",q.id,verb(q),left]), ()=>row(verb(q), "要你定"+(left ? num2(left+1)+"样" : ""), "you", ()=>toSheet(left ? "asks" : "do-"+q.id))]] : [lab("要你定", left ? "另外"+num2(left)+"样" : "", "asks"), [JSON.stringify(["q",seenOf(q),byTime(q)]), ()=>askCard(q)]]);
   document.body.classList.toggle("asks", !!q && !small && !hot.length);
-  fill($("wait"), [...(q && (first.length || over || boxRow().length || OWED.length) ? [lab("要你做", W ? "" : bare && newsRow(true) ? "新闻"+(over ? "和"+over : "") : over, "more")] : []), ...boxRow(), ...(less ? [] : oweRow()), ...(first.length ? first.map((x,i)=>waitRow(x,i===0 && !hot.length && !q)) : hot.length || q || OWED.length ? [] : [["none"+(PAUSED?2:more.length?1:0)+half(), ()=>el("p","none",PAUSED ? "修好了会自己出来。" : more.length ? "没有赶的。" : half() ? (LINK.look ? "要记，照旧用原来的记进度。" : "班和学生，要记进度开了才看得到。") : "都做完了。")]])]);
-  const nr = newsRow(slim || hot.length>0), nw = newsRow(slim), lr = lessonRow(), say = more.length+(less ? 1 : 0) ? "另外 "+(more.length+(less ? 1 : 0))+" 件" : work.length ? "正在做 "+work.length+" 件" : "", R = [q ? !bare && newsRow(true) : nr, !q && !slim && !hot.length && lr, !q && say && [say, ()=>row(say,"","",()=>toSheet("more"),"thin")], wantsInstall() && ["install", ()=>row("放上主屏幕","","",()=>toSheet("install"),"thin")]].filter(Boolean);
+  fill($("wait"), [...(q && (first.length || over || boxRow().length || OWED.length) ? [lab("要你做", W ? "" : hid ? hid+(over ? "和"+over : "") : over, "more")] : []), ...boxRow(), ...(less ? [] : oweRow()), ...(first.length ? first.map((x,i)=>waitRow(x,i===0 && !hot.length && !q)) : hot.length || q || OWED.length ? [] : [["none"+(PAUSED?2:more.length?1:0)+half(), ()=>el("p","none",PAUSED ? "修好了会自己出来。" : more.length ? "没有赶的。" : half() ? (LINK.look ? "要记，照旧用原来的记进度。" : "班和学生，要记进度开了才看得到。") : "都做完了。")]])]);
+  const nr = newsRow(slim || hot.length>0), nw = newsRow(slim), lr = lessonRow(), say = more.length+(less ? 1 : 0) ? "另外 "+(more.length+(less ? 1 : 0))+" 件"+(stud || !studyRow() ? "" : "和研究") : work.length ? "正在做 "+work.length+" 件"+(stud || !studyRow() ? "" : "和研究") : "", R = [q ? !bare && newsRow(true) : nr, !q && (stud || !say) && studyRow(), !q && !slim && !hot.length && lr, !q && say && [say, ()=>row(say,"","",()=>toSheet("more"),"thin")], wantsInstall() && ["install", ()=>row("放上主屏幕","","",()=>toSheet("install"),"thin")]].filter(Boolean);
   fill($("rest"), R);
-  const side = []; if (nw) side.push(nw); if (lr) side.push(lr); if (more.length) side.push(["m"+more.length, ()=>row("另外 "+more.length+" 件","","",()=>toSheet("more"),"thin")]); if (work.length && !tight) side.push(["h1",()=>el("h2","lab","正在做")], ...work.map(workRow)); fill($("side"), side);
+  const side = []; if (nw) side.push(nw); if (studyRow() && (stud || !more.length)) side.push(studyRow()); if (lr) side.push(lr); const ms = "另外 "+more.length+" 件"+(stud || !studyRow() ? "" : "和研究"); if (more.length) side.push([ms, ()=>row(ms,"","",()=>toSheet("more"),"thin")]); if (work.length && !tight) side.push(["h1",()=>el("h2","lab","正在做")], ...work.map(workRow)); fill($("side"), side);
 }
 /* photos that have not arrived yet lie in this phone (box.js). Said here, because an iPhone sends them only while 小知 is open */
 function boxRow(){ const L = window.BOX ? BOX.list() : []; if (!L.length) return []; const bad = L.some(r=>r.err), m = bad ? "送不到" : navigator.onLine===false ? "没有网，有网会自己送" : BOX.busy() ? "在送…" : "会自己再送"; return [[JSON.stringify(["box",L.length,m]), ()=>row(L.length+" 份卷还没送", m, "look", ()=>Z.go("scan.html"))]]; }
@@ -457,13 +460,13 @@ function contents(s){
     h.append(lamp(state,true), el("span","n",SAYS[state])); return { title:x.name, body:[h, known && el("p",null, state==="you" ? x.need : x.now), state!=="ok" && el("p",null,x.fix || (state==="you" ? "" : "大C 会去看。要你做的时候，会出现在「今天」。")), x.stop && el("p",null,"停了的话："+x.stop), ok(x.checked) && (state!=="none" ? el("p","m",short(x.checked)+" "+clock(x.checked)+" 查的") : was && el("p","m","上次查到："+x.now+"，"+short(x.checked)+" "+clock(x.checked)))].filter(Boolean) }; }
   if (s==="asks") { const Q = decide(); if (!Q.length) return null; const b = el("div","rowsin"); Q.forEach(x=>b.append(waitRow(x,false)[1]())); return { title:"要你定", body:[b] }; }
   if (s==="more") { const F = LIST.near.concat(LIST.rest).filter(x=>FOLD.includes(x.id)), b = el("div","rowsin"), day = x => mine(x) && (away(x)!=null || x.soon), put = (h,L,make) => { if (!L.length) return; b.append(el("h3","sh",h)); L.forEach(x=>b.append(make(x))); }, w = x => waitRow(x,false)[1](); if (less && OWED.length) b.append(oweRow()[0][1]());
-    put("要你做", F.filter(day).sort(byDue), w); put("还没排日子", F.filter(x=>mine(x) && !day(x)), w); put("等妈妈", F.filter(x=>!mine(x)), w); put("正在做", LIST.work, x=>workRow(x)[1]()); const lr = lessonRow(); const shown = t => [...HOME.querySelectorAll("#rest .row,#side .row")].some(n=>n.offsetParent && n.textContent.includes(t)), nw = newsRow(true); if (nw && !shown("新闻")) b.append(nw[1]()); const no = newsOld(); if (no) b.append(no); if (lr && !shown("这个星期的课")) b.append(lr[1]()); return { title:"另外的", body:[b] }; }
+    put("要你做", F.filter(day).sort(byDue), w); put("还没排日子", F.filter(x=>mine(x) && !day(x)), w); put("等妈妈", F.filter(x=>!mine(x)), w); put("正在做", LIST.work, x=>workRow(x)[1]()); const lr = lessonRow(); const shown = t => [...HOME.querySelectorAll("#rest .row,#side .row")].some(n=>n.offsetParent && n.textContent.includes(t)), nw = newsRow(true); if (nw && !shown("新闻")) b.append(nw[1]()); const no = newsOld(); if (no) b.append(no); const so = studyOld(); if (so && !shown("研究 ")) b.append(so); if (lr && !shown("这个星期的课")) b.append(lr[1]()); return { title:"另外的", body:[b] }; }
   if (s==="good") { const b = el("div","rowsin"); lamps().filter(r=>r.state==="ok").forEach(r=>{ const w = row(r.x.name, r.x.now, "", ()=>toSheet("part-"+r.x.id), "bd"); w.insertBefore(lamp("ok"), w.firstChild); b.append(w); }); return { title:"好的", body:[b] }; }
   if (s==="unseen") { const b = el("div","rowsin"); lamps().filter(r=>r.state==="none").forEach(r=>{ const w = row(r.x.name, "", "", ()=>toSheet("part-"+r.x.id), "bd"); w.insertBefore(lamp("none"), w.firstChild); b.append(w); }); return { title:"没查", body:[el("p","m","没有看，所以不知道好不好。"), b] }; }
   if (s==="install") return { title:"放上主屏幕", body:[howInstall(), el("p","m","放好以后，从主屏幕打开，再打一次密码。")], foot:[button("知道了","main",()=>{ closeInstall(); offSheet(); fit(); })] };
   if (s==="next") { const G = {a:[],b:[],c:[],d:[]}; LIST.mine.forEach(x=>{ const d = away(x), w = byTime(x); G[d==null ? (x.lane==="jan"?"c":"d") : d<2 ? "a" : d<8 ? "b" : "c"].push([d==null ? "" : d<2 ? w : short(x.due||x.day), verb(x), /大C/.test(x.on) ? "" : x.on]); }); return { title:"接下来", body:[...part2("今天和明天",G.a), ...part2("七天内",G.b), ...part2("以后",G.c), ...part2("还没排日子",G.d), !LIST.mine.length && el("p","none","没有。")].filter(Boolean) }; }
   if (s==="done") { const G = [[],[],[]], t = dayNo(new Date()); LIST.done.forEach(x=>{ const n = t-dayNo(new Date(x.updated)); G[Math.min(2,Math.max(0,n))].push([n>1 ? short(x.updated) : clock(x.updated), "✓ "+(x.title||verb(x)), x.doneBy||""]); }); return { title:"做完", body:[...part2("今天",G[0]), ...part2("昨天",G[1]), ...part2("更早",G[2]), !LIST.done.length && el("p","none","最近十四天没有。")].filter(Boolean) }; }
-  if (kind==="news") return newsSheet(id);
+  if (kind==="news") return newsSheet(id); if (s==="studies") return studyList(); if (kind==="study") return studySheet(id);
   if (s==="lessons") return lessonsSheet(); if (kind==="les") return lessonSheet(id); if (s==="notice") return noticeSheet();
   if (s==="rules") return { title:"规矩", body:data.rules.slice().sort(by).map(r=>{ const d = el("div","rule"); d.append(el("h3","n",r.title), el("p",null,r.text)); const go = outside(r.url); if (go) { const a = el("a",null,r.link||"打开"); a.href = go; a.target = "_blank"; a.rel = "noopener"; d.append(a); } return d; }) };
   return null;
@@ -564,7 +567,7 @@ const mDay = m => { const n = daysTo(m.day); return n===0 ? "今天的新闻" : 
 const starts = x => { const n = daysTo(x.from); return n==null ? "" : n<0 ? "已经开始了" : n===0 ? "今天开始" : n===1 ? "明天开始" : short(noon(x.from))+" 开始"; };
 const flag = () => { const n = el("b","ji","急"); n.prepend(svg(TRI)); return n; };
 /* how many who do not copy one another. Not written = one: the careful side */
-const mark2 = x => { const two = x.two===true, n = el("span","mk"+(two ? "" : " one")), d = el("i"); d.setAttribute("aria-hidden","true"); d.append(el("b"), el("b")); n.append(d, el("span",null,two ? "两个来源对过" : "只有一个来源")); return n; };
+const mark2 = x => { if (x.none) return el("span","mk one","没有来源，是猜的"); const two = x.two===true, n = el("span","mk"+(two ? "" : " one")), d = el("i"); d.setAttribute("aria-hidden","true"); d.append(el("b"), el("b")); n.append(d, el("span",null,two ? "两个来源对过" : "只有一个来源")); return n; };
 /* the card on 今天: how many, and the first headline; slim = one line, for a small screen or beside something urgent. What waits for a person has the room first */
 function newsRow(slim){ const m = unread(); if (!m) return null; const L = items(m), x = L[0], hot = L.some(pressing), n = mDay(m)+" "+L.length+" 条", k = ["news",slim,n,x.what,hot];
   return [JSON.stringify(k), ()=>{ if (slim) { const b = row(n,"","",()=>toSheet("news"),"thin"); if (hot) b.querySelector(".rt").append(flag()); return b; }
@@ -579,7 +582,7 @@ const hl = t => { const n = el("span","nh"); n.append(el("mark",null,nb(t))); re
 function story(x){ const s = el("section","nw"), b = el("button","nt"), top = el("span","nk"), more = el("div","nm"), say = (k,t,one) => { if (!t) return; const p = el("p","kv"); p.append(el("span","k",k), el("span",null,t)); if (one) p.lastChild.append(el("small",null,"只有一个来源")); more.append(p); };
   s.dataset.id = x.id; b.type = "button"; more.id = "nm-"+x.id; b.setAttribute("aria-controls",more.id); if (pressing(x)) top.append(flag()); top.append(el("span",null,[x.kind, starts(x), x.years].filter(Boolean).join(" · ")), mark2(x)); const tie = [["跟我们", x.us && x.us+(x.guess ? "这是猜的。" : "")], ["下一步", x.next]], key = typeof x.key==="string" && x.key.trim();
   /* 重点 (JR 1-Jan-2027: 「可能比较多咨询，重点划分出来」): closed = the one sentence, what it is to us, how many sources. What happened, who said it and where stand behind the press. No key written: the headline and the text, as before */
-  if (key) { s.classList.add("key"); b.append(top, hl(key)); [["跟我们",x.us,x.guess],["下一步",x.next]].forEach(([k,t,g])=>{ if (!t) return; const p = el("span","nx"); p.append(el("span","k",k+"："), nb(t)); if (g) p.append(el("span","k","（猜的）")); b.append(p); }); const o = el("span","no","细节和原文"); o.append(svg(CHEV,"chev")); b.append(o); say("什么事", x.text); }
+  if (key) { s.classList.add("key"); b.append(top, hl(key)); [["跟我们",x.us,x.guess],["下一步",x.next]].forEach(([k,t,g])=>{ if (!t) return; const p = el("span","nx"); p.append(el("span","k",k+"："), nb(t)); if (g) p.append(el("span","k","（猜的）")); b.append(p); }); const o = el("span","no",x.src && x.src.length ? "细节和原文" : "细节"); o.append(svg(CHEV,"chev")); b.append(o); say("什么事", x.text); }
   else b.append(top, el("span","nh",x.what), el("span","nx",x.text), svg(CHEV,"chev"));
   (x.points||[]).forEach(p=>say(p.k,p.t,p.one)); if (!key) tie.forEach(([k,t])=>say(k,t));
   if (x.word) { const w = el("p","wd"); w.append(el("b",null,"一个词，"+x.word.w), el("span",null,x.word.t)); more.append(w); }
@@ -611,6 +614,28 @@ function handOver(v){ const t = told(), done = acted(); clearTimeout(handT); let
     const base = {id, title:x.job, do:x.job, stops:HAND, at:Math.min(n===9 ? 1 : n,3), updated:new Date(Date.parse(a.at)+(n===2 ? STEP[0] : n===3 ? STEP[1] : 0)).toISOString()};
     v.items.push(n===3 ? {...base, do:"看"+x.job, lane:"jr", soon:true, order:50, act:"read", made:x.made, step:"从新闻来的："+x.what} : {...base, state:"work", by:"大C", wait:n===2 ? "" : n===9 ? "没收到" : "送出了，还没收到", late:n===9, step:x.next}); });
   if (next) handT = setTimeout(()=>{ if (!Object.keys(saving).length) demoTake(); }, next+60); return v; }
+
+/* ==== 研究 (JR 2-Jan-2027: 「你可以做好像新闻这样我们放入小知给我运作和看」) ====
+   One finished piece of research, shown as a morning of news is: the answer in one line, then what there is to choose, then each reason as a card with how many sources. Only for Jr.
+   One press chooses, and what was chosen stands among the things to do. 先不选 puts it under 另外, where it can still be found. */
+const STUDY = "demoStudy", studies = () => (WHO==="Jr" && Array.isArray(data.studies) ? data.studies : []).filter(s=>s && s.id && s.lead).sort((a,b)=>a.day<b.day ? 1 : -1);
+const chose = () => { try { return JSON.parse(sget(STUDY))||{}; } catch { return {}; } }, setStudy = f => { const t = chose(); f(t); try { keep(STUDY, JSON.stringify(t)); return true; } catch (e) { toast("没存到："+e.message+"。再按一次。"); return false; } };
+const pickOf = s => { const a = chose()[s.id]; return a && a.pick ? (s.picks||[]).find(p=>p.t===a.pick)||null : null; }, fresh1 = () => studies().filter(s=>!chose()[s.id]);
+const studyGo = L => toSheet(L.length===1 ? "study-"+L[0].id : "studies"), studyMeta = s => { const p = pickOf(s); return p ? "选了"+p.t : (s.picks||[]).length ? "还没选" : "看过了"; };
+/* on 今天 only while it is new */
+function studyRow(){ const L = fresh1(); return L.length ? [JSON.stringify(["study",L.map(s=>s.id)]), ()=>row("研究 "+L.length+" 份", "", "", ()=>studyGo(L), "thin")] : null; }
+const studyOld = () => { const L = studies(); return L.length ? row("研究", fresh1().length ? "新的 "+fresh1().length+" 份" : L.length===1 ? studyMeta(L[0]) : L.length+" 份", "", ()=>studyGo(L), "thin") : null; };
+const studyList = () => { const b = el("div","rowsin"); studies().forEach(s=>b.append(row(s.name, chose()[s.id] ? studyMeta(s) : "新的", "", ()=>toSheet("study-"+s.id)))); return b.children.length ? { title:"研究", body:[b] } : null; };
+function studySheet(id){ const s = studies().find(s=>s.id===id); if (!s) return null; const p = pickOf(s), P = s.picks||[], B = [el("p","m",short(noon(s.day))+"，"+s.name), el("p","nl",s.lead), ...advice(s)];
+  if (p) { const d = el("div","nd"), w = el("span"); w.append(el("span","n","选了"+p.t), el("span","m",LIVE ? "" : p.by==="大C" ? "大C 去做，在「今天」看得到" : "放进「今天」要做的事了")); d.append(lamp("ok"), w); if (!((acted()["study-"+s.id]||{}).what)) d.append(button("撤回","z",()=>{ if (setStudy(t=>{ delete t[s.id]; })) demoTake(); })); B.push(d); }
+  else if (P.length) { const g = el("div","pk"); g.append(el("h3","sh","选一样")); P.forEach(q=>{ const r = el("p","kv"); r.append(el("span","k",q.t), el("span",null,q.get)); if (q.cost) r.lastChild.append(el("small",null,"但是："+q.cost)); g.append(r); }); B.push(g); }
+  if (s.items.length) { const g = el("div","ng"); s.items.forEach(x=>g.append(story(x))); B.push(el("h3","sh","为什么"), g); }
+  const e = el("div","ne"), go = s.doc && paper(s.doc); if (go) { const a = el("a","src","看整份"); a.href = go.go; a.target = "_blank"; a.rel = "noopener noreferrer"; e.append(a); } (s.wait||[]).forEach(t=>e.append(el("p","m","还不知道："+t))); if (!LIVE) e.append(el("p","m","假的例子，只是给你看样子。")); B.push(e);
+  const done = (t, then) => { if (setStudy(x=>{ x[s.id] = {...t, at:new Date().toISOString()}; })) { seen = ""; then(); } };
+  if (!p && P.length) e.append(button("先不选","z",()=>done({}, ()=>{ fit(); goHome(); })));
+  return { title:"研究", body:B, foot: p || !P.length ? [button("回今天","main",()=>{ if (!chose()[s.id]) return done({}, ()=>{ fit(); goHome(); }); goHome(); })] : [...picks({pick:P.map(q=>q.t), best:s.best}, t=>LIVE ? toast("在聊天讲一句就可以：「"+s.name+"，选"+t+"」") : done({pick:t}, ()=>{ demoTake(); goHome(); toast("选了"+t+"。要做的事多了一件："+P.find(q=>q.t===t).do); }))] }; }
+/* what was chosen stands in the same list as every other thing */
+function studyIn(v){ const t = chose(); (Array.isArray(v.studies) ? v.studies : []).forEach(s=>{ const a = t[s.id], p = a && a.pick && (s.picks||[]).find(p=>p.t===a.pick); if (!p) return; const b = {id:"study-"+s.id, title:p.do, do:p.do, lane:"jr", soon:true, order:40, updated:a.at, step:p.first||"", next:"从研究来的："+s.name}; v.items.push(p.by==="大C" ? {...b, state:"work", by:"大C", step:b.next} : b); }); return v; }
 
 /* ==== 这个星期的课 (JR, 29-Dec 3:11 PM:「我们准备课程，妈妈那边有通知，所以需要那个 app 的同步」) ====
    One list of lessons, the same for Jr and 妈妈: what is taught, the stand-in sheet, and how far the paper is. The five steps, the three notices and what stays out are from the 代课 thread's list (4-小知要显示什么, 29-Dec), a proposal, not Jr's words.
@@ -805,7 +830,7 @@ function sentSheet(id){ const x = deskAll().find(x=>x.desk.id===id), a = x && de
    One Google Sheet, only ever added to; the Google program puts the lines together and answers this person's lists at once.
    Nothing private is kept on the phone, only the password (as the other phone pages do): no net = the page opens and shows no list.
    What is on the screen is always the server's answer to the password that is saved NOW. No EXEC address = the made-up example. */
-const PIN = window.LINK ? "zhiOpen" : "jrScanPin", MINE = "jrProgressMe", MARK = "jrLockMark", EVERY = 2*6e4, STALE = 30*6e4;   // MARK changes at every lock, so that every window hears of it
+const PIN = window.LINK ? "zhiOpen" : "jrScanPin", MINE = "jrProgressMe", MARK = "jrLockMark", EVERY = 2*6e4, STALE = (window.LINK && LINK.look ? 5 : 30)*6e4;   // MARK changes at every lock, so that every window hears of it
 let pin = "", seal = "", gotAt = 0, busy = false, turn = 0, isShut = false;
 const store = { ok:true, get(k){ try { return localStorage.getItem(k) || ""; } catch { this.ok = false; return ""; } }, set(k,v){ try { localStorage.setItem(k,v); } catch { this.ok = false; } }, del(k){ try { localStorage.removeItem(k); } catch {} } };
 const NAMES = ["system","times","now","items","day","rules"], NONET = "没连上网，看不到单。连上了会自己出来。";
@@ -816,7 +841,7 @@ const same = () => !store.ok || (store.get(PIN)===pin && store.get(MARK)===seal)
 function take(v){
   if (!v || !/^(Jr|妈妈)$/.test(v.who) || NAMES.some(n=>!Array.isArray(v[n]))) throw new Error("看不懂");
   WHO = v.who; window.zhiBar.person(WHO); $("app").classList.remove("load"); $("door").hidden = true; $("lock").hidden = false; $("sysgo").hidden = WHO!=="Jr" || !!(window.LINK && !LINK.has("zhi")); if ($("iphone")) $("iphone").remove();
-  NAMES.forEach(n => data[n] = v[n].filter(x=>x && typeof x==="object" && x.id)); data.board = v.meta && v.meta.board || null; data.desk = Array.isArray(v.desk) ? v.desk.filter(d=>d && d.id && Array.isArray(d.faces) && d.faces.length && ok(String(d.use)+"T12:00:00+08:00")) : []; data.lessons = Array.isArray(v.lessons) ? v.lessons.filter(x=>x && x.id && /^20\d\d-\d\d-\d\d$/.test(x.day||"") && x.from && x.to) : []; data.news = WHO==="Jr" && Array.isArray(v.news) ? v.news : [];
+  NAMES.forEach(n => data[n] = v[n].filter(x=>x && typeof x==="object" && x.id)); data.board = v.meta && v.meta.board || null; data.desk = Array.isArray(v.desk) ? v.desk.filter(d=>d && d.id && Array.isArray(d.faces) && d.faces.length && ok(String(d.use)+"T12:00:00+08:00")) : []; data.lessons = Array.isArray(v.lessons) ? v.lessons.filter(x=>x && x.id && /^20\d\d-\d\d-\d\d$/.test(x.day||"") && x.from && x.to) : []; data.news = WHO==="Jr" && Array.isArray(v.news) ? v.news : []; data.studies = WHO==="Jr" && Array.isArray(v.studies) ? v.studies : [];
   [...data.now, ...data.items].forEach(x=>{ if (!/^20\d\d-\d\d-\d\d$/.test(x.day||"")) delete x.day; });
   data.times.forEach(t=>{ if (t.part==="class") delete t.part; });   // the drawing knows a class by its having no part
   const bad = v.bad||[], b = $("badrows"); b.hidden = !(v.paused || bad.length);
@@ -880,8 +905,9 @@ async function start(){
   $("dooroff").onclick = () => { $("door").hidden = true; $("msg").hidden = true; fit(); };
   $("lock").onclick = lockNow;
   if (window.LINK) { LINK.sides.some(s=>s.pin) ? store.get(PIN)||store.set(PIN,stamp()) : store.del(PIN); $("doorl").textContent = "密码"; }
+  if (window.LINK) LINK.onHalt(t=>{ store.set(MARK, stamp()); leave(t); });
   pin = store.get(PIN); seal = store.get(MARK); let say = ""; try { say = sessionStorage.getItem("say")||""; sessionStorage.removeItem("say"); } catch {}
-  if (!pin) return door(say); $("app").classList.add("load"); $("msg").hidden = true; refresh();
+  if (!pin) return door(say); $("app").classList.add("load"); $("msg").hidden = true; if (window.LINK && LINK.look && document.hidden) return; refresh();   // 只看 in the background reads nothing: it asks when he is back (visibilitychange)
 }
 let sureLock = 0;
 function lockNow(){ const left = window.LINK ? MARKS.list().length+Object.values(drafts).filter(d=>d.say || Object.values(d.f).some(f=>f.pins.length || hasQ(f) || (f.w||[]).length)).length : 0;
@@ -905,7 +931,7 @@ async function demo(){
 }
 async function demoIn(w){ demoWho = w; setTimeout(Z.warm, 700); sset("demoWho",w); window.zhiBar.person(w); $("try").hidden = true; $("app").classList.add("load"); await Promise.all([nap(Q.has("still") ? 0 : 450), askOwed()]); demoTake(); }
 let seen = "";
-function demoTake(back){ askOwed(); let v = shift(DEMO, demoWho); if (!sget("demoUrgent")) v.items = v.items.filter(x=>!x.alarm); v = classTimes(replay(lessonIn(handOver(v)))); const k = [JSON.stringify(v).replace(/:\d\d\.\d+Z/g,"Z"), innerWidth, innerHeight, new Date().getHours()*60+new Date().getMinutes()].join(); if (back && k===seen) return true; seen = k; take(v); gotAt = Date.now(); foot(false); if (window.zhiList) window.zhiList(); }
+function demoTake(back){ askOwed(); let v = shift(DEMO, demoWho); if (!sget("demoUrgent")) v.items = v.items.filter(x=>!x.alarm); v = classTimes(replay(lessonIn(handOver(studyIn(v))))); const k = [JSON.stringify(v).replace(/:\d\d\.\d+Z/g,"Z"), innerWidth, innerHeight, new Date().getHours()*60+new Date().getMinutes()].join(); if (back && k===seen) return true; seen = k; take(v); gotAt = Date.now(); foot(false); if (window.zhiList) window.zhiList(); }
 async function demoAgain(){ if (busy) return; busy = true; glow(true); await nap(900); glow(false); busy = false; if (Q.has("off")) foot(true); else demoTake(); }
 /* an entrance is played once: its class goes when he leaves, or the headline and the line would fade in again at every return */
 /* back within the same minute and nothing changed: what stands there is still right, so nothing is drawn again (demoTake says so) */
