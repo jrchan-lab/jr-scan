@@ -117,7 +117,7 @@
   function closed(L) { (L || []).forEach(function (r) { var q = r && (r.req || r); if (q) delete OPEN[q]; }); savePend(); }
   function asks() { return Object.keys(OPEN).sort(function (a, b) { return OPEN[b].at - OPEN[a].at; }).slice(0, 30).map(function (q) { return OPEN[q].s; }); }
   function applyAsked() { if (!trusted()) return; var A = (D && D.asked) || {}; Object.keys(OPEN).forEach(function (q) { var o = OPEN[q], a = A[q], k = o.k, w = o.s, who = w.name ? w.name + '：' : ''; if (!a || a === 'unsure') return;
-    delete OPEN[q]; if (bad[k] && unsure(bad[k])) return;   /* 卡上还在核对的，交给 judge 讲 */ if (pend[k] && pend[k].req !== q) return;   /* 这张卡后来又按了别的：只拿掉这一下，不盖掉那一条 */
+    if (bad[k] && unsure(bad[k])) return;   /* 卡上还在核对的，交给 judge 讲（judge 讲完才拿掉，不然下一次就不问了） */ delete OPEN[q]; if (pend[k] && pend[k].req !== q) return;   /* 这张卡后来又按了别的：只拿掉这一下，不盖掉那一条 */
     if (a === 'saved') say(k, ''); else if (a === 'changed') say(k, who + '刚才那一下已经存到，后来又有人改过。' + (o.w ? '请看名单。' : '请看卡片。')); else say(k, who + '刚才那一下没有存到。' + (o.w ? '请看名单' : '请看卡片') + '，要的话再按一次。', null, true); }); savePend(); }
   function trusted() { return !!D && !D.busy && !D.log_off && !D.bad_lines && !shrunk; }   /* 2-Jan-2（小V V-044 挡4）：只信这一次读得准的回答 */   // 第二十五轮：还挂着「还没收到确认」的，服务器讲清楚了就换成那一种
   var toldLate = {};
@@ -327,7 +327,7 @@
     if (key.indexOf('who|') === 0) { var inNow = (D.people[f.rec.cls] || []).indexOf(f.rec.name) >= 0, act = '刚才' + (f.rec.on ? '加上' : '拿掉') + '这一位'; delete bad[key];
       if (f.refused) return say(key, f.rec.name + '：' + act + '没存，名单有变动。请看名单。', null, true);
       var aw = (D.asked || {})[f.rec.req];   // 第二十五轮：服务器讲这一下是哪一种
-      if (aw === 'saved') return say(key, ''); if (aw === 'changed') return say(key, f.rec.name + '：' + act + '已经存到，后来名单又有人改过。请看名单。'); if (aw === 'no') return say(key, f.rec.name + '：' + act + '没有存到。请看名单，要的话再按一次。', null, true);
+      if (aw === 'saved' || aw === 'changed' || aw === 'no') closed([f.rec]); if (aw === 'saved') return say(key, ''); if (aw === 'changed') return say(key, f.rec.name + '：' + act + '已经存到，后来名单又有人改过。请看名单。'); if (aw === 'no') return say(key, f.rec.name + '：' + act + '没有存到。请看名单，要的话再按一次。', null, true);
       if (!versions() && inNow === f.rec.on) return say(key, '');   // 2-Jan-2：会给编号的服务器只看它这一次讲的（aw），不看名单的编号
       return say(key, f.rec.name + '：' + act + (inNow === f.rec.on ? '，名单的结果一样，但这一下还没收到确认。' : '还没收到确认。') + (f.why ? '服务器讲：' + f.why + ' ' : '') + '请看名单。', { cls: f.rec.cls, req: f.rec.req }); }
     var r = f.job.recs[0], what = '刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + (f.job.undo ? '撤回' : said(r)) + '」';
@@ -335,6 +335,7 @@
       return say(key, whom(r) + '：' + what + '没存，记录有变动。请看卡片。', null, true); }   // 不讲核对时的值、不叫再按（小V 二：照着再按会盖掉另一部刚记的）
     if (many(f) && hasTok()) return advance(key, f);
     var aj = (D.asked || {})[f.job.recs[f.job.recs.length - 1].req];   // 第二十五轮：服务器讲这一下是哪一种（整批撤回 = 一行，看最后一笔）
+    if (aj === 'saved' || aj === 'changed' || aj === 'no') closed(f.job.recs);
     if (aj === 'changed') { delete bad[key]; return say(key, whom(r) + '：' + what + '已经存到，后来又有人改过。请看卡片。'); }
     if (aj === 'no') { delete bad[key]; return say(key, whom(r) + '：' + what + '没有存到。请看卡片，要的话再按一次。', null, true); }
     var n = 0; if (aj === 'saved') n = f.job.recs.length; else if (!versions()) { while (n < f.job.recs.length && landed(f.job.recs[n])) n++; }   // 2-Jan-2（小V V-044 挡4）：会给编号的服务器只看它讲的（问的时候带内容），卡上的编号不算
