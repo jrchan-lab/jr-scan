@@ -624,6 +624,99 @@
   "badCount": 0,
   "news": [
    {
+    "day": "2027-01-02",
+    "at": "2027-01-02T09:15:08+08:00",
+    "lead": "星期一照常开学，中一课本还没消息",
+    "items": [
+     {
+      "id": "2027-01-02-1",
+      "kind": "教育",
+      "what": "星期一照常开学",
+      "text": "首相安华 1 Jan 说，学校星期一开学，请家长用剩下两天查课本、文具和孩子的健康。",
+      "two": true,
+      "src": [
+       {
+        "n": "Malay Mail",
+        "u": "https://www.malaymail.com/news/malaysia/2027/01/01/anwar-tells-parents-to-get-children-ready-for-school-and-leave-the-rest-to-me/249187"
+       },
+       {
+        "n": "Utusan",
+        "u": "https://utusan.com.my/berita/2027/01/pm-minta-ibu-bapa-tumpu-persiapan-sekolah-anak"
+       },
+       {
+        "n": "星洲日报",
+        "u": "https://www.sinchew.com.my/news/20261209/nation/8171223"
+       }
+      ],
+      "key": "普通学校 4 Jan 照常开学，没有再改期。",
+      "from": "2027-01-04",
+      "points": [
+       {
+        "k": "援助金",
+        "t": "RM200 开学援助金日期没变，11 Jan 起发，吉打、吉兰丹、登嘉楼 10 Jan，到 28 Feb。"
+       },
+       {
+        "k": "不知道",
+        "t": "中一新课本几时发，还没看到公布。"
+       }
+      ]
+     },
+     {
+      "id": "2027-01-02-2",
+      "kind": "长见识",
+      "what": "孩子睡多一点，上课会怎样",
+      "text": "2012 年的研究里，7 到 11 岁孩子连续五晚多睡约 27 分钟，老师觉得他们较稳定、较不冲动。2013 年另一个研究方向一样。",
+      "two": true,
+      "src": [
+       {
+        "n": "Gruber 等人的论文",
+        "u": "https://www.nationaljewish.org/NJH/media/pdf/Meltzer%20References/Gruber-(2012)-Impact-of-sleep-extension-and-restriction-on-emotional-lability-and-impulsivity.pdf"
+       },
+       {
+        "n": "Dalhousie 大学论文库",
+        "u": "https://dalspace.library.dal.ca/handle/10222/14345"
+       },
+       {
+        "n": "美国睡眠医学会建议",
+        "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4877308"
+       },
+       {
+        "n": "美国国家睡眠基金会",
+        "u": "https://www.eurekalert.org/news-releases/554948"
+       }
+      ],
+      "key": "孩子每晚多睡约半小时，情绪可能更稳。",
+      "us": "开学第一个星期，学生坐不住或爱发脾气，可能只是假期睡迟了，不一定是不肯学。",
+      "guess": true,
+      "points": [
+       {
+        "k": "睡多久",
+        "t": "两个美国专业团体都建议，小学生每晚至少睡 9 小时，中学生大多是 8 到 10 小时。"
+       },
+       {
+        "k": "记忆",
+        "t": "2013 年的研究里，同一批孩子早睡那几晚，记忆和情绪都比迟睡时好。",
+        "one": true
+       },
+       {
+        "k": "要小心",
+        "t": "两个研究各只有三十多个孩子，只试四五晚，不能证明考试分数会更高。"
+       }
+      ],
+      "word": {
+       "w": "随机分组",
+       "t": "好像抽签那样决定谁早睡、谁迟睡，这样两组比起来才公平。"
+      }
+     }
+    ],
+    "wait": [
+     "中一新课本几时发、怎样发"
+    ],
+    "shut": [
+     "教育部网站 moe.gov.my"
+    ]
+   },
+   {
     "day": "2027-01-01",
     "at": "2027-01-01T09:15:51+08:00",
     "lead": "中一课本还没消息，六岁生开学前可取消",
