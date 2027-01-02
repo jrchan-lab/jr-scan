@@ -815,7 +815,7 @@ function leave(text){ if (isShut) return; isShut = true; turn++; pin = ""; docum
 const same = () => !store.ok || (store.get(PIN)===pin && store.get(MARK)===seal);
 function take(v){
   if (!v || !/^(Jr|妈妈)$/.test(v.who) || NAMES.some(n=>!Array.isArray(v[n]))) throw new Error("看不懂");
-  WHO = v.who; window.zhiBar.person(WHO); $("app").classList.remove("load"); $("door").hidden = true; $("lock").hidden = false; $("sysgo").hidden = WHO!=="Jr"; if ($("iphone")) $("iphone").remove();
+  WHO = v.who; window.zhiBar.person(WHO); $("app").classList.remove("load"); $("door").hidden = true; $("lock").hidden = false; $("sysgo").hidden = WHO!=="Jr" || !!(window.LINK && !LINK.has("zhi")); if ($("iphone")) $("iphone").remove();
   NAMES.forEach(n => data[n] = v[n].filter(x=>x && typeof x==="object" && x.id)); data.board = v.meta && v.meta.board || null; data.desk = Array.isArray(v.desk) ? v.desk.filter(d=>d && d.id && Array.isArray(d.faces) && d.faces.length && ok(String(d.use)+"T12:00:00+08:00")) : []; data.lessons = Array.isArray(v.lessons) ? v.lessons.filter(x=>x && x.id && /^20\d\d-\d\d-\d\d$/.test(x.day||"") && x.from && x.to) : []; data.news = WHO==="Jr" && Array.isArray(v.news) ? v.news : [];
   [...data.now, ...data.items].forEach(x=>{ if (!/^20\d\d-\d\d-\d\d$/.test(x.day||"")) delete x.day; });
   data.times.forEach(t=>{ if (t.part==="class") delete t.part; });   // the drawing knows a class by its having no part
