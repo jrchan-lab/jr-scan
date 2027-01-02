@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-Hans"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* The way around: four places, always on the screen. Phone = along the bottom; 860 px and wider = down the left side. Same file on every page of 小知. */
+html{background:#12241f}
+/* the sizes of words, the same on every page: they follow the text size set on the phone (rem, with <meta name="text-scale">) and grow a little with the width; the smallest is never under 14 at the ordinary setting */
+:root{--f14:clamp(0.8750rem,0.5425rem + 1.364vw,0.9800rem);--f15:clamp(0.9375rem,0.5813rem + 1.462vw,1.0500rem);--f16:clamp(1.0000rem,0.6200rem + 1.559vw,1.1200rem);--f17:clamp(1.0625rem,0.6587rem + 1.656vw,1.1900rem);--f19:clamp(1.1875rem,0.7362rem + 1.851vw,1.3300rem);--f22:clamp(1.3750rem,0.8525rem + 2.144vw,1.5400rem);--f26:clamp(1.6250rem,1.0075rem + 2.533vw,1.8200rem);--f28:clamp(1.7500rem,1.0850rem + 2.728vw,1.9600rem)}
+/* --wide = how wide a page may be on a computer: the whole window but for its edges, up to 1520 (JR, 29-Dec: 「还是很窄」). One number for every page */
+:root{--wide:min(1520px,calc(100vw - var(--rail) - 80px))}
+:root{--bar:calc(3.3rem + 10px + env(safe-area-inset-bottom));--rail:0px}
+.bar4{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;height:var(--bar);padding-bottom:env(safe-area-inset-bottom);background:#12241f;border-top:1px solid rgba(240,239,230,.14);font:400 var(--f14)/1.2 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+.bar4 a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#c2cdc1;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.bar4 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bar4 a[aria-current]{color:#ffe07a}.bar4 a[aria-current]::before{content:"";position:absolute;top:-1px;width:36px;height:2px;border-radius:1px;background:#ffe07a}
+.bar4 a:active{opacity:.7}.bar4 a:focus-visible{outline:2px solid #ffe07a;outline-offset:-4px;border-radius:12px}
+.bar4 b.hot{background:#ffd9bd;color:#8e2b06;font-weight:700}.bar4 b{position:absolute;top:6px;left:calc(50% + 8px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ffe07a;color:#16281f;font-size:12px;line-height:17px;text-align:center}
+/* on a phone 系统 is on top of 今天, not in the bar; while it is open 今天 is lit, because that is where it belongs */
+@media (max-width:859px){.bar4 a[data-k=sys]{display:none!important}.bar4[data-at=sys] a[data-k=today]{color:#ffe07a}.bar4[data-at=sys] a[data-k=today]::before{content:"";position:absolute;top:-1px;width:36px;height:2px;border-radius:1px;background:#ffe07a}}
+@media (min-width:860px){:root{--bar:0px;--rail:92px}
+ .bar4{top:0;right:auto;bottom:0;width:var(--rail);height:auto;flex-direction:column;justify-content:flex-start;gap:2px;padding:clamp(8px,6vh,64px) 0 0;border:0;border-right:1px solid rgba(240,239,230,.14)}
+ .bar4 a{flex:none;height:72px}.bar4 a:hover{color:#f6f5ee}.bar4 a[aria-current]:hover{color:#ffe07a}.bar4 a[aria-current]::before{top:18px;left:-1px;width:2px;height:36px}}
+/* the same light and the same glass for the pages that have no line and no lamp (JR, 28-Dec: every page one design). On 今天 and 系统 the light follows the lamp and the hour; here it stands still, in the same place and colours.
+   --glass is the quiet one, for things to read; what waits for a person keeps the bright edge */
+:root{--glass:linear-gradient(155deg,rgba(226,255,240,.12),rgba(226,255,240,.035) 45%,rgba(226,255,240,.075)),rgba(14,44,36,.42);--rim:inset 0 0 0 1px rgba(233,255,246,.13),inset 0 1px 0 rgba(255,255,255,.12),0 14px 30px -18px rgba(0,0,0,.45)}
+body.air4{background:none}.air4::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .5 .5 0 0 -.44'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E"),radial-gradient(circle at 55% 256px,rgba(146,193,170,0.330) 0px,rgba(146,193,170,0.316) 70px,rgba(146,193,170,0.278) 141px,rgba(146,193,170,0.224) 212px,rgba(146,193,170,0.164) 283px,rgba(146,193,170,0.109) 354px,rgba(146,193,170,0.065) 425px,rgba(146,193,170,0.035) 495px,rgba(146,193,170,0.017) 566px,rgba(146,193,170,0.007) 637px,rgba(146,193,170,0.002) 708px,rgba(146,193,170,0.001) 779px,transparent 850px),radial-gradient(circle at -30px 710px,rgba(58,160,150,.34),rgba(52,142,140,.24) 130px,rgba(46,124,130,.09) 195px,transparent 240px),linear-gradient(180deg,#16281f,#132621 420px,#12241f 1100px)}
+@media (min-width:860px){.air4::before{background-position:0 0,var(--rail) 0,0 0,0 0}}
+@media (prefers-reduced-transparency:reduce){:root{--glass:#24403a}}
+@media print{.bar4{display:none}}
+
+a.ln{color:var(--ink)}
+/* made-up pupils on real Google: said on every page, so that nobody writes down a real class here */
+html.try::after{content:"试用，全部是假学生";position:fixed;z-index:60;left:0;right:0;top:0;padding:2px 0;text-align:center;font:700 12px/1.4 "Noto Sans SC",sans-serif;background:#ffb486;color:#2a1608;pointer-events:none}.try body{padding-top:20px}
+/* 只看: while it is not known whether it may still be looked at, nothing but this is seen (start.js) */
+#veil{display:none}html.veil,html.veil *{visibility:hidden!important}html.veil #veil,html.veil #veil *{visibility:visible!important}html.veil #veil{display:flex;position:fixed;inset:0;z-index:99;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:#14231d;color:#dfe5da;text-align:center;font:17px/1.6 "Noto Sans SC",sans-serif}#veil p{margin:0;max-width:22em}#veil button{min-height:48px;padding:0 26px;border:1px solid #6f8a7c;border-radius:16px;background:none;color:inherit;font:inherit}html.veil #veil button[hidden]{display:none}
+
+
+/* Three sizes: 28 the first thing, 19 names, 14 everything else; one big line. Ink, grey, yellow = a firm hour, orange = look. */
+:root{color-scheme:dark;--bg:#12241f;--ink:#f6f5ee;--grey:#c2cdc1;--line:rgba(240,239,230,.12);--you:#ffe07a;--look:#ffb486;--ease:cubic-bezier(.24,.92,.3,1);--go:.36s;--sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;--serif:"Noto Serif SC","Songti SC",serif;--out:14px;--side:24px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--grey);font:400 var(--f14)/1.6 var(--sans);-webkit-text-size-adjust:100%;overflow-x:clip}
+h1,h2,h3,p,ol,ul{margin:0;padding:0;font:inherit} ol,ul{list-style:none} [hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+a{color:var(--ink);text-underline-offset:5px}
+:focus-visible{outline:2px solid var(--you);outline-offset:4px;border-radius:12px}
+.hid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.you{color:var(--you)}.look{color:var(--look)}
+
+/* ---- light, over the whole page, so that glass has something to let through ---- */
+#app{position:relative;isolation:isolate;min-height:100vh;overflow:clip;overflow-anchor:none}
+.air{position:absolute;left:0;top:0;width:100%;height:3200px;z-index:-2;overflow:hidden;pointer-events:none;background:radial-gradient(circle at -30px 710px,rgba(58,160,150,.34),rgba(52,142,140,.24) 130px,rgba(46,124,130,.09) 195px,transparent 240px),linear-gradient(180deg,#16281f,#132621 420px,#12241f 1100px)}
+.air::after{content:"";position:absolute;inset:0;opacity:.03;background:var(--grain) 0 0/80px 80px}
+.glow{position:absolute;left:0;top:0;width:1700px;height:1700px;margin:-850px 0 0 -850px;will-change:transform}
+/* the sun behind the first glass: a sharp edge above it, a soft haze through it. By night, the moon. */
+.sun{position:absolute;pointer-events:none;right:34px;top:0;width:104px;height:104px}
+.cap,.haze{position:absolute}.cap{left:0;right:0;bottom:100%;height:26px;overflow:hidden}
+.cap::before,.cap::after{content:"";position:absolute;left:0;top:0;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 42% 30%,#b99a55,#a07f3d 55%,#7f6230);opacity:calc(.8*var(--day,1))}
+.cap::after{background:radial-gradient(circle at 42% 30%,#8f9d97,#75857f 55%,#5c6b68);opacity:calc(.8 - .8*var(--day,1))}
+.haze{left:-46px;right:-46px;top:0;height:128px;z-index:1;background:radial-gradient(circle at 50% 26px,rgba(190,150,70,calc(.32*var(--day,1))),rgba(190,150,70,calc(.24*var(--day,1))) 34px,rgba(190,150,70,calc(.08*var(--day,1))) 66px,transparent 96px),radial-gradient(circle at 50% 26px,rgba(160,184,176,calc(.24 - .24*var(--day,1))),transparent 88px)}
+#spark{position:absolute;left:-70px;top:-70px;width:140px;height:140px;z-index:3;pointer-events:none;will-change:transform;background:radial-gradient(closest-side,#fff9e0 0,#fff7d6 7.5%,rgba(243,214,110,.36) 10%,rgba(243,214,110,.27) 20%,rgba(243,214,110,.15) 30%,rgba(243,214,110,.065) 42%,rgba(243,214,110,.02) 58%,transparent 75%)}
+
+/* ---- glass ---- the light behind the cards is soft already, so the frost is painted once instead of being worked out again in every frame */
+.glass{position:absolute;pointer-events:none;border-radius:26px;background:linear-gradient(155deg,rgba(226,255,240,.16),rgba(226,255,240,.04) 42%,rgba(226,255,240,.09)),rgba(14,44,36,.42);box-shadow:0 18px 36px -16px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.16),inset 0 -14px 26px -18px rgba(255,255,255,.2);transform-origin:0 0}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(150deg,rgba(255,255,255,.72),rgba(255,255,255,.16) 30%,rgba(255,255,255,.05) 58%,rgba(255,255,255,.38));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.tabs .glass,.cmp .glass{background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 45%,rgba(255,255,255,.1)),rgba(24,44,37,.93)}
+@media (min-width:860px) and (hover:hover){@supports (backdrop-filter:blur(1px)){.tabs .glass,.cmp .glass{backdrop-filter:blur(20px) saturate(1.5);background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 45%,rgba(255,255,255,.1)),rgba(12,30,25,.45)}}}
+@media (prefers-reduced-transparency:reduce){.glass{background:#32443b!important}}
+
+.stage{position:relative;padding:0 var(--side);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.top{display:flex;justify-content:flex-end;align-items:center;min-height:68px}
+.tabs{position:fixed;left:var(--side);top:12px;z-index:5;display:grid;grid-template-columns:72px 72px;padding:4px;margin-left:-6px}
+.tabs .glass{inset:0;border-radius:26px}
+.tabs .thumb{position:absolute;left:4px;top:4px;width:72px;height:40px;border-radius:20px;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);transition:transform var(--go) var(--ease)}
+.tabs[data-on=sys] .thumb{transform:translateX(72px)}
+.tabs button{position:relative;min-height:40px;text-align:center;color:#e6ebe2}
+.tabs button[aria-pressed=true]{color:var(--ink)}
+.tabs b{font-weight:400;color:var(--look);margin-left:4px}
+.msg{padding:60px 0}
+.read{padding-top:16px;height:160px;position:relative}
+.sys .read{height:206px}
+.read:empty{display:none}
+.read.fresh>*{animation:rise .5s var(--ease) both}.read.fresh>:nth-child(2){animation-delay:.04s}.read.fresh>:nth-child(n+3){animation-delay:.08s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.when{font-variant-numeric:tabular-nums}
+.big{font:400 clamp(44px,13.4vw,56px)/1.25 var(--serif);color:var(--ink);letter-spacing:.02em;white-space:nowrap}
+.big.long{font-size:clamp(34px,9.4vw,44px);line-height:1.5}
+.read p{max-width:44em}.read p+p{margin-top:2px}
+.hello i{font-style:normal;margin-right:-.34em}
+.hello.lit{-webkit-mask:linear-gradient(100deg,#000 42%,rgba(0,0,0,.08) 58%) 0 0/300% 100% no-repeat;mask:linear-gradient(100deg,#000 42%,rgba(0,0,0,.08) 58%) 0 0/300% 100% no-repeat}
+.read.fresh>.hello.lit{animation:lit 2.4s cubic-bezier(.4,.1,.3,1) both}
+@keyframes lit{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+.wake .air{animation:wake 2.6s cubic-bezier(.3,.1,.3,1) backwards}@keyframes wake{from{opacity:.05}to{opacity:1}}
+.sky{position:relative;overflow:hidden;height:172px;margin:0 calc(var(--side)*-1);touch-action:pan-y;cursor:grab}
+.sky:active{cursor:grabbing}
+.sky input{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;margin:0}
+.sky input:focus-visible~.grip{outline:2px solid var(--you);outline-offset:-34px}
+.grip{position:absolute;left:0;top:0;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;touch-action:none}
+.sky span{position:absolute;color:#eef1e8;text-shadow:0 0 5px rgba(12,28,24,.85),0 0 2px rgba(12,28,24,.8);white-space:nowrap;pointer-events:none;line-height:1.15;font-variant-numeric:tabular-nums}
+.sky span.on{color:var(--ink)}
+.back{position:absolute;right:var(--side);top:66px;min-height:44px;color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--line);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.away .back{opacity:1;visibility:visible}
+
+/* ---- items ---- */
+.page{position:relative;max-width:1288px;margin:0 auto;padding:10px var(--side) 96px}
+#today{display:flex;flex-direction:column}#doing{order:3;margin-top:36px}
+.n{font:400 var(--f19)/1.4 var(--sans);color:var(--ink)}
+.lab{padding-bottom:8px}.none{padding:12px 0}
+.head{position:relative;display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:16px;padding:14px 0;min-height:55px}
+.head .m{flex:none;font-variant-numeric:tabular-nums}
+.item{position:relative}
+.item::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
+.item.open::before,.item.open+.item::before,.first::before,.first+.item::before,.gh+.item::before{opacity:0}
+.item>.glass{display:none;left:calc(var(--out)*-1);top:0;width:calc(100% + var(--out)*2);height:100%}
+.item.open>.glass,.item>.glass.ghost,.first>.glass{display:block}
+.fold{display:none}.open>.fold{display:block;position:relative}
+.in{padding:0 0 22px;color:#e6ebe2}.ghost.in{position:absolute;left:0;right:0;pointer-events:none;overflow:hidden}
+.in>*+*{margin-top:14px}.in>p{max-width:40em}
+.item.open .head .m:not(.you):not(.look){color:#e6ebe2}
+.item.open:not(.first){margin:8px 0}
+/* the first thing is always glass, and larger */
+.first{margin:0 0 12px}
+.item.first>.glass{left:0;width:100%;border-radius:28px}
+.first>.head{display:block;padding:20px 22px 22px;z-index:2}.first .head .n{display:block;font:700 var(--f28)/1.35 var(--sans)}.first .head .m{display:block;margin-top:2px}
+.first .in{padding:0 22px 24px}
+.item>.head:active,.more:active,.gh:active{opacity:.72}
+#rest>.head{border-top:1px solid var(--line)}
+#rest .item .n{color:#cbd5ca}#rest .item.open .n{color:var(--ink)}#rest.open>.head .n{color:var(--grey)}
+/* ---- a long list inside an item ---- */
+.gh{display:flex;width:100%;justify-content:flex-start;gap:10px;font-weight:700;color:var(--ink);line-height:22px;padding:11px 0;min-height:44px}
+.gh .m{font-weight:400;color:var(--grey)}
+.gr{border-top:1px solid rgba(240,239,230,.16)}.in>.gr{margin-top:0}.in>.gr:first-child{border-top:0}
+h3.gh{border-top:0;color:var(--grey);font-weight:400;padding:16px 0 2px;min-height:0}
+.gr>ul{display:none}.gr.open>ul{display:block;padding:0 0 14px}
+.r{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:0 12px;align-items:baseline;padding:6px 0}
+.r .t{color:var(--grey);font-variant-numeric:tabular-nums}.r .w{color:var(--grey)}.r .you{color:var(--you)}.r .look{color:var(--look)}
+.r.small .n{font-size:var(--f14);line-height:1.55}.r.small{padding:4px 0}.r.dim .n{color:var(--grey)}
+.r .t:empty{display:none}.r .t:empty+.n{grid-column:1/3}
+.rules{display:grid;gap:18px}.rules p{max-width:40em;color:var(--grey);margin-top:2px}
+.track{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.track li{position:relative;padding-top:20px;text-align:center;line-height:1.35}
+.track li::before{content:"";position:absolute;top:6px;left:-50%;width:100%;height:1px;background:rgba(255,255,255,.3)}.track li:first-child::before{display:none}
+.track li::after{content:"";position:absolute;top:3px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#33463d;border:1px solid #e6ebe2}
+.track .past::after{background:#e6ebe2}.track .now::after{background:var(--you);border-color:var(--you)}.track .now{color:var(--ink)}
+.warn{color:var(--look);padding:10px 0}
+
+.parts{display:grid;grid-template-columns:1fr 1fr;column-gap:26px;margin-top:8px}
+.parts button{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border-top:1px solid var(--line);color:var(--ink);border-radius:0}
+.parts span,.parts b{position:relative}
+.parts b{font-weight:400;color:var(--grey);white-space:nowrap}
+.parts .watch b,.parts .bad b{color:var(--look)}.parts .you b{color:var(--you)}.parts .bad b{font-weight:700}
+.parts .rest{color:var(--grey)}
+.parts .glass{left:-15px;top:8px;width:32px;height:32px;border-radius:16px;opacity:0;visibility:hidden}
+.parts [aria-pressed=true] .glass{top:2px;width:calc(100% + 30px);height:calc(100% - 4px);border-radius:16px;opacity:1;visibility:visible;animation:pop .3s var(--ease)}
+@keyframes pop{from{opacity:0;transform:scale(.3,.7)}}
+
+@media (min-width:860px){
+ :root{--side:max(40px,calc(50vw - 604px));--out:20px}
+ .page{padding:16px 40px 110px}
+ .top{min-height:80px}.tabs{top:18px}
+ .read{height:206px;padding-top:20px}.sys .read{height:232px}
+ .big{font-size:76px}.big.long{font-size:60px;line-height:1.55}
+ .sky{height:226px;margin:0}.back{top:80px}
+ .parts{grid-template-columns:repeat(4,1fr);column-gap:44px;margin-top:18px}
+ #today{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:84px}
+ #wait{grid-area:1/1/3/2}#doing{grid-area:1/2;margin-top:0}#rest{grid-area:2/2;align-self:start;margin-top:24px}
+ #rest>.head{border-top:0}
+ .first>.head{padding:28px 32px 30px}.first .in{padding:0 32px 30px}
+ .sun{right:64px}
+ .air{background:radial-gradient(circle at calc(50% - 570px) 910px,rgba(58,160,150,.34),rgba(52,142,140,.24) 220px,rgba(46,124,130,.09) 340px,transparent 430px),linear-gradient(180deg,#16281f,#132621 520px,#12241f 1200px)}
+ .r{grid-template-columns:150px minmax(0,34em) auto;justify-content:start;gap:0 24px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---- the stops of a day ---- */
+.sky .dim{color:var(--grey)}.sky .next{color:#fffbea}.sky .later{color:#cdd6cb}.sky .past{color:#bac5ba}.sky .here{color:var(--ink)}.sky .bold{font-weight:700}.sky .mid{font-size:var(--f19);color:var(--ink);line-height:24px}
+.p-stops .sky{height:190px}
+.turn .sky,.turn>canvas{animation:turn .38s ease-out both}@keyframes turn{from{opacity:0}}
+@media (min-width:860px){.p-stops .sky{height:226px}
+}
+
+
+/* ---- the door ---- */
+#door{padding:24px 0 60px}#door label{display:block;color:var(--ink);font-size:var(--f19);padding-bottom:12px}#door div{display:flex;gap:12px;max-width:420px}
+#door input{flex:1;height:48px;padding:0 16px;border-radius:16px;border:1px solid rgba(255,255,255,.35);background:rgba(14,44,36,.6);color:var(--ink);font:var(--f16) var(--sans)}
+#dooroff{margin-top:14px;background:none!important;color:var(--ink)!important;padding:0 2px!important;text-decoration:underline;text-underline-offset:6px;font-weight:400!important}
+#app:has(#door:not([hidden])) :is(#sky,#stage>canvas,#back){display:none}
+#door button{height:48px;padding:0 22px;border-radius:16px;background:var(--you);color:#16281f;font-weight:700}
+#try{padding:24px 0 60px}#try p{color:var(--ink);font-size:var(--f19);padding-bottom:14px}#whom{padding:24px 0 60px}#whom p{color:var(--ink);font-size:var(--f19);padding-bottom:14px}#try button,#whom button{height:52px;padding:0 24px;margin-right:12px;border-radius:18px;border:1px solid rgba(255,255,255,.35);color:var(--ink);font-size:var(--f19)}
+
+/* ==== 小知 (28-Dec evening): what stands around the line. The sizes stay 28 / 19 / 14; to fit one screen less is shown, nothing is made smaller. ==== */
+body{padding-left:var(--rail)}#app{min-height:var(--vh,0px);padding-bottom:var(--bar)}
+/* the height is what the window says it is, never 100vh: on JR's phone (Android, installed, 28-Dec) 100dvh was some 60 px more than what is seen, so an empty bottom could be scrolled. .fits = everything is on the screen, then nothing moves at all */
+html.fits{overflow:hidden}
+body:has(#door:not([hidden]),#try:not([hidden]),#whom:not([hidden])) .bar4{display:none}#app:has(#door:not([hidden]),#try:not([hidden]),#whom:not([hidden]),#msg:not([hidden])) :is(#spark,.glow,#page,.read,.sky,.back,#parts,#alarm){display:none}
+.top{flex-wrap:wrap;justify-content:flex-end;gap:4px;min-height:56px;padding-top:env(safe-area-inset-top)}
+#fresh{display:flex;align-items:center;gap:8px;min-height:44px;margin-right:auto;font-variant-numeric:tabular-nums;text-align:left}#fresh i{flex:none;width:9px;height:9px;border-radius:50%;background:#f3d66e;box-shadow:0 0 7px 1px rgba(243,214,110,.5)}#fresh.late i{background:none;box-shadow:inset 0 0 0 1.5px var(--look)}#fresh.late{color:var(--look)}
+#fresh.busy i{animation:breathe 1.1s ease-in-out infinite alternate}@keyframes breathe{from{box-shadow:0 0 5px 1px rgba(243,214,110,.35);opacity:.6}to{box-shadow:0 0 16px 6px rgba(243,214,110,.6);opacity:1}}
+#lock{min-height:44px;min-width:44px;padding:0 0 0 14px;color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(240,239,230,.4)}
+.read{padding-top:4px;height:8.4rem}.sys .read{height:auto;min-height:7.4rem}.big{font-size:min(clamp(2.75rem,13.4vw,3.5rem),17vw)}.big.long{font-size:min(clamp(1.9rem,10.4vw,2.75rem),12vw)}.sky,.p-stops .sky{height:calc(var(--f14)*12.3)}
+.read.fresh>*{animation-duration:.22s;animation-delay:0s!important}
+.back{top:58px}.page{padding:6px var(--side) 18px}.stage{user-select:none}
+#today,#sys{display:block}#today[hidden],#parts[hidden]{display:none}
+.row{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:12px 0;border-top:1px solid var(--line);color:var(--grey)}.row:active,.tile:active,.door:active{opacity:.7}
+.row .rt{position:relative;flex:1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}.row .n{overflow-wrap:anywhere}
+.chev{position:relative;flex:none;width:18px;height:18px;fill:none;stroke:#93a398;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row.lead{border:0;min-height:88px;padding:16px 16px 16px 20px;margin-bottom:6px}.row.lead .glass{inset:0;border-radius:24px}.lead .rt{display:block}.lead .n{display:block;font:700 var(--f28)/1.3 var(--sans)}.lead .m{display:block;margin-top:2px}.lead+.row{border-top-color:transparent}
+.row.cls{min-height:0;padding:8px 0}.row.cls .rt{display:block}.row.cls.one{padding:6px 0;min-height:44px}.row.cls.one .rt{display:flex;flex-wrap:nowrap}.row.cls.one .n{flex:none;font-size:var(--f17)}.row.cls.one .n small{display:none}.row.cls.one .m{min-width:0;text-align:right}.row.cls .n{display:block}.row.cls .n small{margin-left:10px;font-size:var(--f14);color:var(--grey)}.row.cls .m{display:block}a.row{text-decoration:none}.row.thin .n{font-size:var(--f16);color:#dfe5da}.row.thin{min-height:50px}
+.none{padding:16px 0;color:var(--grey)}#side{display:none}
+/* the lamp: lit = checked and good. Every other state has its own shape and its word beside it */
+.lamp{position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%}.lamp svg{width:22px;height:22px;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.lamp.you{box-shadow:inset 0 0 0 2px var(--you)}.lamp.you svg{stroke:var(--you);stroke-width:2.2}
+.lamp.watch{box-shadow:inset 0 0 0 2px var(--look)}.lamp.watch svg{stroke:var(--look)}
+.lamp.bad{background:var(--look)}.lamp.bad svg{stroke:#2a140a}
+.lamp.none svg{position:relative;stroke:#a9b6ab;stroke-width:2}
+.lamp.sent{box-shadow:inset 0 0 0 2px #cfe0d6}.lamp.sent svg{stroke:#cfe0d6}
+.lamp.xl{width:46px;height:46px}.lamp.xl svg{width:29px;height:29px}
+/* 系统 */
+.stage.sys>canvas,body[data-v=sys] :is(#spark,.back,#alarm){display:none!important}
+.parts{display:block;margin-top:2px;padding-bottom:2px}.parts button{border:0;min-height:0}.parts span,.parts b{position:static}.parts .glass{left:0;top:0;width:auto;height:auto;opacity:1;visibility:visible}
+.parts .row.lead{display:flex;justify-content:flex-start;gap:14px;min-height:80px;padding:12px 16px}.parts .row.lead .rt{position:relative}.parts .row.lead .n{font-size:var(--f22)}.parts .row.lead .glass{inset:0;border-radius:24px}
+.parts .lab{padding:12px 0 2px;font-size:var(--f14);color:var(--grey)}#goodh{display:none}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px}.parts .tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;min-height:84px;padding:10px 0 6px;text-align:center;color:var(--ink);font-size:var(--f16);line-height:1.3}
+.tt{display:block}.tn,.tw{display:block}.tn{color:var(--ink);text-wrap:balance}.tw{font-size:var(--f14);color:var(--grey);line-height:1.4}.tile.you .tw{color:var(--you)}.tile.watch .tw,.tile.bad .tw{color:var(--look)}
+#none .tile{min-height:0;flex-direction:row;justify-content:flex-start;gap:10px;padding:6px 0;text-align:left}#none .tile .tw{display:none}#none{grid-template-columns:repeat(2,1fr)}
+#doors{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin-top:4px}#doors[hidden]{display:none}.sysonly{display:none}body[data-v=sys] #doors{display:grid}body:not([data-v=sys]) #doors{display:none}
+.door{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:50px;padding:13px 0;border-top:1px solid var(--line)}.door .n{font-size:var(--f16);color:#dfe5da}.door .m{flex:none}
+/* the sheet */
+#sheet{position:fixed;inset:auto 0 0 0;width:100%;max-width:560px;max-height:88dvh;margin:0 auto;padding:0;border:0;border-radius:26px 26px 0 0;background:#1b332b;color:#dfe5da;box-shadow:0 -12px 50px rgba(0,0,0,.5);overflow:hidden}
+#sheet.full{height:calc(100dvh - 20px);max-height:none}#sheet[open]{display:flex;flex-direction:column}#sheet::backdrop{background:rgba(6,14,12,.6)}
+@media (prefers-reduced-motion:no-preference){#sheet[open]{animation:up .24s cubic-bezier(.2,.85,.3,1)}#sheet[open]::backdrop{animation:dim .24s linear}@keyframes up{from{transform:translateY(60px);opacity:.2}}@keyframes dim{from{opacity:0}}}
+.sh1{display:flex;align-items:center;gap:8px;padding:12px 12px 4px 22px}#st{flex:1;font:700 var(--f22)/1.35 var(--sans);color:var(--ink);outline:0}#sx{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center}#sx svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+#sb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 22px calc(22px + env(safe-area-inset-bottom))}#sb>*+*{margin-top:12px}/* room for the light above and beside a lamp: a part that scrolls cuts off what stands out */#sb:has(>.ph){margin-top:-26px;padding-top:30px}#sf{flex:none;display:flex;gap:12px;padding:12px 22px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#1b332b}
+.btn{flex:1;min-height:54px;padding:0 18px;border-radius:18px;font-size:var(--f19);font-weight:700;text-align:center}.btn.main{flex:1.7;background:var(--you);color:#16281f}.btn.side{color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);font-weight:400}.btn:disabled{opacity:.55}.btn:active{filter:brightness(.88)}
+.err{color:var(--look)}.sh{font-size:var(--f14);color:var(--grey);padding-top:6px}.ls li{padding:9px 0;border-top:1px solid var(--line)}.ls li:first-child{border-top:0}.ls .n{display:block;font-size:var(--f17)}.ls .m,.ls+.sh{display:block;margin-top:1px}.rule .n{font-size:var(--f17)}.rowsin .row:first-of-type{border-top:0}.ph{display:flex;align-items:center;gap:14px;padding:4px 0}
+.paper figcaption{color:var(--ink);font-size:var(--f17);padding-bottom:8px}.paper{margin:0}.faces{display:grid;gap:12px}.fc{display:block;width:100%;overflow:hidden;border-radius:8px;background:#fff;cursor:zoom-in}.fc img{display:block;width:100%;height:auto;aspect-ratio:1/1.414}.fc.zoom{overflow-x:auto;scrollbar-width:none;cursor:zoom-out}.fc.zoom img{width:190%}
+.fix label{display:block;padding-bottom:8px}.fix textarea{display:block;width:100%;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.4);background:#12261f;color:var(--ink);font:var(--f17)/1.5 var(--sans);resize:vertical;user-select:text}
+#yes{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#1b332b;text-align:center}#yes[hidden]{display:none}#yes .lamp{width:104px;height:104px}#yes .lamp svg{width:66px;height:66px}#yes .big{font-size:40px}
+@media (prefers-reduced-motion:no-preference){#yes .lamp{animation:light .5s cubic-bezier(.2,.9,.3,1.2)}@keyframes light{from{transform:scale(.6);opacity:.1}}#yes .lamp svg path{stroke-dasharray:24;animation:draw .38s .16s ease-out backwards}@keyframes draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(var(--bar) + 12px);z-index:16;max-width:460px;margin:0 auto;display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 8px 6px 20px;border-radius:18px;background:#e9efe2;color:#16281f;font-size:var(--f16);box-shadow:0 10px 30px rgba(0,0,0,.4)}#toast[hidden]{display:none}#toast span{flex:1}#toast .undo{flex:none;min-height:44px;font-size:var(--f16);color:#16281f;text-decoration:underline;text-underline-offset:4px}
+/* before the list is here: the same places, empty */
+.gx{display:block;border-radius:10px;background:rgba(226,255,240,.09)}.load .sky{display:block!important}.load .sky::before{content:"";position:absolute;left:0;right:0;top:64px;height:2px;background:rgba(226,255,240,.12)}.read .gx{margin-top:12px;height:48px;width:230px;border-radius:14px}.read .gx:first-child{margin-top:4px;height:16px;width:110px}.read .gx:last-child{height:16px;width:190px}
+#wait .gx{height:88px;border-radius:24px;margin-bottom:14px}#wait .gx+.gx{height:36px;border-radius:12px}body:not(:has(.load)) .gx{display:none}
+@media (prefers-reduced-motion:no-preference){.load .gx{animation:gx 1.2s ease-in-out infinite alternate}@keyframes gx{to{opacity:.5}}}.wake .air{animation:none}.turn .sky,.turn>canvas{animation-duration:.2s}
+/* a short phone: the air between things goes first, then the page scrolls. The words keep their size. */
+@media (max-height:700px) and (max-width:859px){.top{min-height:46px}.read{height:7.7rem;padding-top:0}.sky,.p-stops .sky{margin-top:-8px}#stage:has(#alarm:not([hidden])) .sky,#app:has(#alarm:not([hidden])) #spark{display:none}.back{top:48px}.row{min-height:50px;padding:8px 0}.row.lead{min-height:76px;padding:9px 14px 9px 18px}.row.thin{min-height:44px}.page{padding-bottom:8px}.parts .tile{min-height:78px;padding:6px 0 4px}.parts .row.lead{min-height:70px;padding:8px 14px}.door{min-height:46px;padding:10px 0}}
+@media (min-width:860px){:root{--side:max(40px,calc((100vw - var(--rail) - var(--wide))/2))}.top{min-height:72px}.read{height:11.4rem}.sky,.p-stops .sky{height:calc(var(--f14)*14.4)}.big{font-size:clamp(3.4rem,5.9vw,4.75rem)}.sys .read{min-height:10.4rem;height:auto}.back{top:74px}.page{padding:10px var(--side) 30px;max-width:none}
+ .big.long{font-size:clamp(2.9rem,4.7vw,3.75rem);line-height:1.4}#today{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 72px;align-items:start;grid-template-rows:none}#wait{grid-area:auto!important}#rest{display:none}#side{display:block}#side[hidden]{display:none}#side .lab{padding:6px 0 4px}#side .lab:not(:first-child){padding-top:24px}
+ .row.lead{min-height:116px;padding:22px 24px 22px 30px}
+ #sheet{inset:0;margin:auto;height:fit-content;max-height:86dvh;border-radius:28px;max-width:620px}#sheet.full{height:88dvh;max-width:760px}
+ .parts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 64px;align-items:start}.parts #need{grid-row:1/9}.parts #need[hidden]{display:block}.parts .row.lead{min-height:100px;padding:20px 24px}.parts .row.lead .n{font-size:var(--f26)}.parts .lab{padding-top:0}.parts #noneh{padding-top:18px}
+ .tiles{grid-template-columns:repeat(4,1fr)}#none{grid-template-columns:repeat(3,1fr)}#doors{grid-template-columns:repeat(4,1fr);gap:0 40px;margin-top:26px}}
+
+/* 紧急: a triangle, the word itself, and one button. It does not blink */
+#alarm:not([hidden]){display:grid;gap:12px;margin:0 0 6px}.alarm{padding:14px 18px 16px;border-radius:24px;}.alarm .ah{display:flex;align-items:center;gap:8px;font-size:var(--f16)}.alarm .ah b{font-weight:700}.alarm .ah span{margin-left:auto}.alarm .ah svg{flex:none;width:26px;height:26px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.alarm .an{font:700 var(--f22)/1.35 var(--sans);margin-top:4px}.alarm p+p,.an+p{font-size:var(--f16)}.alarm .btn{width:100%;margin-top:12px;min-height:52px}
+@media (min-width:860px){.alarm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 28px;align-items:center;padding:20px 24px}.alarm .ah{grid-row:1/3;flex-direction:column;align-items:flex-start}.alarm .ah span{margin:0}.alarm .an{margin:0}.alarm .btn{grid-column:3;grid-row:1/3;width:auto;margin:0;padding:0 34px}.alarm .an+p{grid-column:2}}
+@media (min-width:860px) and (max-height:780px){.top{min-height:56px}.read{height:9.6rem;padding-top:0}.sys .read{min-height:9rem}.sky,.p-stops .sky{height:calc(var(--f14)*13.2)}.row.lead{min-height:96px;padding:14px 22px 14px 28px}.page{padding-bottom:12px}}
+
+/* 审卷 */
+.rvs{display:grid;gap:26px}.rv{display:grid;gap:12px}.rh{display:flex;align-items:center;justify-content:space-between;color:var(--ink);font-size:var(--f17)}.btn.z{flex:none;min-height:44px;padding:0 4px;font-size:var(--f16);font-weight:400;color:var(--ink);text-decoration:underline;text-underline-offset:5px}
+.rf{cursor:default;border-radius:3px}/* a rounder corner would cut a press off */.rf .pad{position:relative;isolation:isolate;cursor:crosshair;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.pad img{pointer-events:none}.rf.zoom .pad{width:190%}.rf.zoom img{width:100%}/* a mark = a ring that colours the paper like a highlighter, so the print under it can still be read, and its number beside it where nothing is printed. Neither takes a press: the paper under them stays free */
+.pin{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#ffe58f;border:2px solid #d18f00;mix-blend-mode:multiply;pointer-events:none}.pin.cur{border-width:3px;border-color:#b85c00}.pin.mv{background:none;border:3px dashed #b85c00}
+.tag{position:absolute;height:20px;border-radius:7px;background:#16281f;color:#ffe07a;font:700 var(--f14)/20px var(--sans);text-align:center;pointer-events:none}.tag.in{position:static;flex:none;min-width:26px;height:26px;line-height:26px;margin-top:8px;border:0;border-radius:8px;background:var(--you);color:#16281f}
+#sf{flex-wrap:wrap}.tool{flex:0 0 100%;display:flex;align-items:center;gap:6px 18px;min-height:44px;margin:-6px 0 -4px;color:var(--ink);font-size:var(--f16)}.tool span{flex:1}.btn.z[aria-pressed=true]{color:var(--you)}
+.rb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn.pick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;font-size:var(--f17);font-weight:400;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}.pick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.pick[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--you);color:var(--you)}
+.rows{display:grid;gap:14px}.rows:empty{display:none}.pr{display:grid;gap:8px}.ph2{display:flex;align-items:flex-start;gap:10px}.ph3{display:flex;align-items:center;gap:14px}.ph3 input{flex:1}.ks{flex:1;display:flex;flex-wrap:wrap;gap:6px}.btn.chip{flex:none;min-height:42px;padding:0 12px;border-radius:14px;font-size:var(--f15);font-weight:400;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}.chip[aria-pressed=true]{background:var(--you);color:#16281f;box-shadow:none}
+.pr input{min-height:46px;padding:8px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:#12261f;color:var(--ink);font:var(--f16) var(--sans)}.pr input,.fix textarea{font-size:max(16px,var(--f16))}
+.card{margin:0 0 40px;padding:18px 20px 20px;border-radius:24px;background:rgba(226,255,240,.09);max-width:460px}.how{list-style:none;counter-reset:h;padding:8px 0 12px}.how li{counter-increment:h;position:relative;padding:8px 0 8px 44px}.how li::before{content:counter(h);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:50%;background:var(--you);color:#16281f;font-weight:700;line-height:30px;text-align:center}.how .n{display:block;font-size:var(--f17)}.how .m{display:block}.card .btn{width:100%;margin-top:14px}
+/* an iPhone hands on its own text size only this way (not tried on a real one) */
+@supports (-webkit-touch-callout:none){html{font:-apple-system-body}}
+#try button{margin-bottom:12px}
+
+/* ==== the lamp, the one quiet card and the urgent card, of the same glass as the rest (JR chose 1甲, 29-Dec) ==== */
+body{--rim:inset 0 0 0 1px rgba(233,255,246,.2),inset 0 1px 0 rgba(255,255,255,.34)}
+.lamp.ok{background:radial-gradient(circle at 50% 118%,rgba(255,226,130,.5),rgba(255,226,130,.1) 52%,transparent 72%),linear-gradient(155deg,rgba(226,255,240,.24),rgba(226,255,240,.05) 46%,rgba(226,255,240,.12));box-shadow:var(--rim),0 5px 12px -6px rgba(0,0,0,.5)}
+.lamp.ok svg{stroke:#fff0b8;stroke-width:1.9}
+.lamp.you{background:linear-gradient(155deg,rgba(255,224,122,.26),rgba(255,224,122,.08));box-shadow:inset 0 0 0 1.5px var(--you)}
+.lamp.none{padding:0;background:none;border:1.5px dashed #8b9a90}
+#yes .lamp.ok{box-shadow:var(--rim),0 0 0 10px rgba(226,255,240,.05),0 18px 40px -18px rgba(0,0,0,.6)}#yes .lamp.ok svg{stroke-width:1.5}
+.parts .row.lead .glass{box-shadow:0 0 0 1px rgba(255,224,122,.35)}
+.parts .quiet{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:84px;margin-top:12px;padding:14px 16px;border-radius:24px;text-align:left;background:linear-gradient(155deg,rgba(226,255,240,.1),rgba(226,255,240,.03) 45%,rgba(226,255,240,.06));box-shadow:inset 0 0 0 1px rgba(233,255,246,.12)}
+.qb{flex:none}.qb .lamp{width:46px;height:46px}.qb .lamp svg{width:29px;height:29px}.quiet .qt{flex:1}.quiet .tn{font-size:var(--f19)}.quiet .tw{display:block;line-height:1.45}
+.parts #good{display:block}.row.bd .lamp{width:30px;height:30px}
+
+.alarm{position:relative;background:linear-gradient(155deg,rgba(255,170,112,.26),rgba(255,150,90,.1) 50%,rgba(255,170,112,.18)),rgba(22,40,32,.62);color:#f6f5ee;box-shadow:inset 0 0 0 1.5px rgba(255,180,134,.8),inset 0 1px 0 1px rgba(255,236,222,.35),0 14px 30px -18px rgba(0,0,0,.6);backdrop-filter:blur(10px)}
+.alarm .ah svg{stroke:#ffb486}.alarm .ah b{color:#ffb486}.alarm .btn{background:#ffb486;color:#33170a}
+/* before the list is here nobody knows where the lamp is: no light in the corner */
+.load :is(#spark,.glow){visibility:hidden}
+
+/* ==== 新闻 ==== one card, quiet like the rest; only 急 has the strong colour, with its own shape and the word itself */
+.ji{display:inline-flex;align-items:center;gap:4px;color:#ffb486;font-weight:700}.ji svg{width:19px;height:19px;fill:none;stroke:#ffb486;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.quiet.news{position:relative;display:flex;align-items:center;gap:14px;width:100%;margin:4px 0 8px;padding:12px 16px 13px 20px;border-radius:24px;text-align:left;background:var(--glass);box-shadow:var(--rim)}.quiet.news:active{opacity:.7}.news .qt{flex:1}.news .tn{display:block;font-size:var(--f19);line-height:1.4}
+.nk{display:flex;align-items:center;gap:12px;font-size:var(--f14);color:var(--grey)}.row.thin .ji{font-size:var(--f16)}
+.nl{margin:2px 0 16px;font:400 27px/1.35 var(--serif);color:var(--ink);text-wrap:pretty}.ng{display:grid;gap:12px;align-items:start}
+.nw{border-radius:22px;background:var(--glass);box-shadow:inset 0 0 0 1px rgba(233,255,246,.13);overflow:hidden}.nt{position:relative;display:block;width:100%;padding:15px 18px 17px;text-align:left}.nt .nk{justify-content:space-between;flex-wrap:wrap;gap:2px 12px}.nt .ji{order:-1}
+.nh{display:block;margin:7px 30px 6px 0;font-size:21px;line-height:1.35;font-weight:700;color:var(--ink);text-wrap:pretty}.nx{display:block;font-size:var(--f17);line-height:1.55;color:var(--ink);text-wrap:pretty}.nt .chev{position:absolute;right:15px;top:48px;transform:rotate(90deg);transition:transform .2s}.nt[aria-expanded=true] .chev{transform:rotate(-90deg)}
+.nh mark{color:inherit;background:linear-gradient(transparent 70%,rgba(255,224,122,.4) 70%,rgba(255,224,122,.4) 91%,transparent 91%);-webkit-box-decoration-break:clone;box-decoration-break:clone}.nw.key .nh{margin:7px 0 8px;font-size:var(--f22);line-height:1.5;text-wrap:balance}.nw.key .nx{font-size:var(--f16);color:#c9d6cf}.nw.key .nx+.nx{margin-top:4px}.nx .k{color:var(--grey)}.no{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:var(--f15);color:var(--grey)}.nt .no .chev{position:static}
+.mk{display:inline-flex;align-items:center;gap:7px;color:#9be0b4}.mk i{display:inline-flex;gap:3px}.mk i b{width:9px;height:9px;border-radius:50%;background:currentColor}.mk.one{color:#ffb486}.mk.one i b:last-child{background:none;box-shadow:inset 0 0 0 1.5px currentColor}
+.nm{padding:0 18px 16px}.nm>*{border-top:1px solid rgba(233,255,246,.13)}.kv span,.news .tn{text-wrap:pretty}.kv{display:grid;grid-template-columns:4.1em 1fr;gap:0 12px;margin:0;padding:10px 0;font-size:var(--f17);line-height:1.55}.kv .k,.srcs .k{color:var(--grey);font-size:var(--f16);line-height:1.65}.kv small{display:block;color:#ffb486;font-size:var(--f14)}.fx{color:#ffb486}
+.wd{margin:0;padding:12px 0;font-size:var(--f17);line-height:1.55}.wd b{display:block;color:var(--you)}.aq{margin:0;padding:13px 0;font:400 21px/1.5 var(--serif);color:var(--ink)}
+.srcs{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;padding:6px 0 0}.src{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--ink);font-size:var(--f16);text-underline-offset:5px}.src small{color:var(--grey);font-size:var(--f14)}
+.ne{display:grid;justify-items:center;gap:2px;padding:14px 0 4px}.ne .m{margin:0}
+.nf{display:flex;gap:12px;margin-top:4px}.nf .btn{min-height:50px;font-size:var(--f17)}.nf .give{font-weight:700;color:var(--you);box-shadow:inset 0 0 0 1.5px rgba(255,224,122,.6)}
+.nd{display:flex;align-items:center;gap:14px}.nd>span{flex:1}.nd .n{display:block;font-size:var(--f17);color:var(--ink)}.nd .m{display:block}.end{text-align:center;padding:6px 0}
+#sb .track{margin-top:14px}
+@media (min-width:860px){#doors{grid-template-columns:repeat(3,1fr)}.quiet.news{margin:0 0 20px;padding:18px 22px 20px 26px}.news .tn{font-size:var(--f22)}.ng{grid-template-columns:repeat(2,minmax(0,1fr))}.ng>:last-child:nth-child(odd){grid-column:1/-1}}
+#none{display:block}
+
+/* ==== 要你定 / 要你做 (29-Dec) ==== one question in glass with the bright edge; what is to be done stands below in plain rows, so only one thing on the page shines */
+#ask[hidden]{display:none}#ask .lab,#wait .lab{padding:0;font-size:var(--f14);color:var(--grey);font-weight:400}#wait .labs{margin-top:10px}.labs+.row{border-top:0}
+.labs{display:flex;align-items:center;justify-content:space-between;min-height:34px}.labs .btn.z{min-height:44px;margin:-6px 0;font-size:var(--f14);color:var(--grey)}
+.ask{display:grid;gap:4px;padding:14px 18px 16px;border-radius:24px;background:var(--glass);box-shadow:var(--rim)}.an{display:flex;align-items:baseline;justify-content:space-between;gap:14px}.an h3{font:700 var(--f22)/1.35 var(--sans);color:var(--ink)}.an .m{flex:none;font-size:var(--f14)}.ad{font-size:var(--f15);line-height:1.5;color:#dfe5da}.ad b{color:var(--ink);font-weight:700}
+.af{display:flex;gap:10px;margin-top:8px}.af .btn{min-height:50px;padding:0 10px;font-size:var(--f17)}.af .btn.main{flex:1}
+.ans{padding:12px 16px;border-radius:16px;background:rgba(226,255,240,.09)}.ans p{color:var(--ink);font-size:var(--f16)}.rh{gap:16px}.rh .btn:first-of-type{margin-left:auto}
+@media (max-height:700px) and (max-width:859px){.ask{padding:10px 14px 12px}.labs{min-height:28px}#wait .labs{margin-top:4px}.af .btn{min-height:46px}}
+@media (min-width:860px){.asks #today{grid-template-rows:auto 1fr}.asks #today #ask{grid-row:1/3}.asks #today #wait{grid-column:2!important;grid-row:1!important}.asks #today #side{grid-column:2;grid-row:2}.asks #wait .labs{margin-top:0}.ask{padding:22px 26px 24px;gap:8px}.an h3{font-size:var(--f26)}.ad{font-size:var(--f16)}.af{margin-top:12px}.labs{min-height:36px}}
+@media (max-width:859px){.asks .read{height:6.6rem}}
+@media (max-width:859px) and (max-height:760px){.asks .top{min-height:42px}.asks .ask{padding:10px 16px 12px}.asks .af{margin-top:4px}.asks .page{padding-bottom:4px}}
+@media (min-width:860px){.asks .read{height:9.4rem}}
+@media (min-width:860px) and (max-height:780px){.asks .read{height:8.5rem}.asks .ask{padding:16px 24px 18px}.asks .page{padding-bottom:4px}}
+
+/* ==== JR on the computer, 29-Dec 5:10 PM ====
+   系统 has no line: the line says what comes next today, the lamps say what is broken. Never half of it */
+body[data-v=sys] :is(.sky,#stage>canvas){display:none!important}
+/* 拍卷: beside 换人, on every screen of 今天 and 系统 */
+#sysgo{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-left:auto;padding:0 12px 0 9px;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);color:var(--ink);font-size:var(--f15);text-decoration:none;-webkit-tap-highlight-color:transparent}#sysgo[hidden],#sysgo b[hidden],body[data-v=sys] #sysgo,body:not([data-v=sys]) #up{display:none}#sysgo svg,#up svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#sysgo b{min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--you);color:#16281f;font:700 13px/20px var(--sans);text-align:center}#sysgo+#lock{margin-left:0}
+#up{display:inline-flex;align-items:center;min-height:44px;order:-1;margin-right:14px;color:var(--you);font-size:var(--f15);text-underline-offset:5px;-webkit-tap-highlight-color:transparent}
+@media (min-width:860px){#sysgo,#up{display:none!important}}
+/* one lesson: what the teacher needs first is large and white, the rest is small and in one column */
+.lk{display:grid;gap:8px;margin:2px 0 16px}.lk div{padding:11px 16px 12px;border-radius:18px;background:rgba(226,255,240,.08)}.lk small,.lm span{font-size:var(--f14);color:var(--grey);line-height:1.4}.lk small{display:block}.lk b{display:block;color:var(--ink);font-size:var(--f22);line-height:1.35;font-weight:700}.lk .stop{box-shadow:inset 3px 0 0 var(--you)}.lk .stop b{color:var(--you)}
+.nw1{white-space:nowrap}.lm{display:grid;align-items:baseline;grid-template-columns:auto minmax(0,1fr);gap:7px 18px;margin:16px 0 20px;font-size:var(--f16);line-height:1.45;color:#dfe5da}
+@media (min-width:860px){.lk{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+/* a low window (JR's Chrome at 145 per cent is 1327 by 572): the words and the line give way, the question and the list stay */
+@media (min-width:860px) and (max-height:660px){.top{min-height:46px}.read,.asks .read{height:5.3rem}.big.long,.big{font-size:2.6rem;line-height:1.35}.sys .read{height:auto;min-height:5.3rem}.sky,.p-stops .sky{height:calc(var(--f14)*13.6);margin-top:-22px}.page{padding-top:4px;padding-bottom:6px}.asks .ask{padding:12px 22px 14px;gap:4px}.an h3{font-size:var(--f22)}.af{margin-top:8px}.af .btn{min-height:46px}.labs{min-height:32px}.row{min-height:46px;padding:7px 0}.row.thin{min-height:42px}#side .lab:not(:first-child){padding-top:14px}}
+
+/* ---- 审题 ---- */
+.ks.wh{align-items:center;gap:6px}.ks.wh .m{margin-right:4px}.btn.oq{justify-self:stretch;min-height:48px;font-size:var(--f16);font-weight:400}.qs{display:grid;gap:22px;padding-top:6px}.q1{display:grid;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.16)}.qh{display:flex;align-items:center;gap:0 18px;flex-wrap:wrap;color:var(--ink);font-size:var(--f17)}.ql{display:flex;gap:18px;margin-left:auto}
+.q1 input{min-height:46px;padding:8px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:#12261f;color:var(--ink);font:var(--f16) var(--sans);font-size:max(16px,var(--f16))}.q1 .ans{display:grid;gap:8px}.q1 .src{width:100%;border-radius:10px;display:block}
+.chg{color:var(--look);font-size:var(--f15)}.rh .m,.rh .chg{font-size:var(--f15);margin-right:auto}.rv.was>*:not(.rh),.rv.was .zm{display:none}
+.out{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:14px 16px;border-radius:16px;background:rgba(226,255,240,.09);color:var(--ink);font:var(--f16)/1.7 var(--sans);user-select:text;-webkit-user-select:text}
+.rowsin .gap{height:76px}
+#sheet #toast{bottom:calc(12px + env(safe-area-inset-bottom,0px))}#sheet:has(#sf:not([hidden])) #toast{bottom:calc(116px + env(safe-area-inset-bottom,0px))}
+/* three answers beside one another: no word is broken in two */
+#sf>.btn:is(.main,.side):nth-of-type(3),#sf:has(>.btn:nth-of-type(3))>.btn:is(.main,.side){white-space:nowrap;padding-inline:10px}
+
+.cv{position:absolute;left:0;top:0;pointer-events:none}
+#gauge{position:relative;z-index:9;margin:0;padding:10px 16px;background:#ffb486;color:#16281f;font:700 15px/1.5 "Noto Sans SC",sans-serif}#gauge span{display:block;font-weight:400;overflow-wrap:anywhere}
+.hit{background:rgba(255,224,122,.25)!important;border-radius:12px}
+</style></head>
+<body>
+<p id="gauge">试用，全部是假学生<span>你是 <?= mail ?></span><span id="size"></span><span id="tap">按一按下面每一行，按到的会亮。</span></p>
+<main id="app">
+  <div class="air" aria-hidden="true"></div>
+  <section class="stage p-stops turn" id="stage">
+    <img src="data:image/webp;base64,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" class="cv" alt="" style="">
+    <header class="top"><h1 class="hid">小知</h1><button type="button" id="fresh" class="" aria-label="8:30 PM 更新。按一下再更新"><i></i><span>8:30 PM 更新</span></button><a id="up" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"></path></svg>今天</a><button type="button" id="lock">锁上</button></header>
+    
+    
+    
+    
+    <div class="read" id="read"><div class="when">2 Jan 星期六，现在 8:30 PM</div><div class="big hello">今天 2 班</div><p>1 位没做完，1 位还没记。</p></div>
+    
+    <div class="sky" id="sky"><i class="grip" id="grip" style="transform: translate(116.507px, 64px);"></i><span class="past" data-id="t1798871400000" style="left: 43px; top: 22px; transform: translate(-50%, -50%);">2:30</span><span class="past" data-id="t1798871400000" style="left: 43px; top: 41px; transform: translate(-50%, -50%);">五、二年级</span><span class="next bold" data-id="t1798957800000" style="left: 347px; top: 141px; transform: translate(-50%, -50%);">明天 2:30</span><span class="next bold" data-id="t1798957800000" style="left: 347px; top: 160px; transform: translate(-50%, -50%);">五、二年级</span><span class="next" data-id="t1798957800000" style="left: 380px; top: 90px; transform: translate(-100%, -50%);">还有 18 小时</span></div>
+    <button type="button" class="back" id="back">回到现在</button>
+    
+  </section>
+  <div class="page" id="page">
+    
+    
+    
+    <div id="today"><div id="wait" style="--day: 0.03;"><button class="row cls" type="button" data-k="[&quot;look&quot;,false,&quot;五年级班&quot;,&quot;五年级&quot;,&quot;2:30–4:30 PM&quot;,&quot;没做完：假学生二；还没记：假学生三&quot;,true]"><span class="rt"><span class="n">五年级<small>2:30–4:30 PM</small></span><span class="m look">没做完：假学生二；还没记：假学生三</span></span><svg viewBox="0 0 24 24" aria-hidden="true" class="chev"><path d="M9.5 6l6 6-6 6"></path></svg></button><button class="row cls" type="button" data-k="[&quot;look&quot;,false,&quot;二年级班&quot;,&quot;二年级&quot;,&quot;2:30–4:30 PM&quot;,&quot;✓ 都做完了&quot;,true]"><span class="rt"><span class="n">二年级<small>2:30–4:30 PM</small></span><span class="m ">✓ 都做完了</span></span><svg viewBox="0 0 24 24" aria-hidden="true" class="chev"><path d="M9.5 6l6 6-6 6"></path></svg></button><p class="none" data-k="old">现在只看。要记，照旧用原来的记进度。</p></div></div>
+    
+  </div>
+</main><nav class="bar4" aria-label="去哪里" data-at="today"><a data-k="today" aria-current="page" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"></path><path d="M9.6 20.2v-5.6h4.8v5.6"></path></svg><span>今天</span></a><a data-k="progress" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8.5"></path><path d="M8.5 11.5l3.3 3.3L20.5 6"></path></svg><span>记进度</span></a><a data-k="student" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.2a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8z"></path><path d="M2.8 19.6c.4-3.4 2.9-5.4 6.2-5.4s5.8 2 6.2 5.4"></path><path d="M15.6 4.9a3.2 3.2 0 0 1 0 6"></path><path d="M17.4 14.6c2.2.6 3.6 2.4 3.9 5"></path></svg><span>学生</span></a><a data-k="sys" hidden="" style="display: none;" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 17.6h5.6"></path><path d="M10 20.4h4"></path><path d="M12 3.6a6 6 0 0 0-3.7 10.7c.6.5.9 1.1.9 1.8v1.5h5.6v-1.5c0-.7.3-1.3.9-1.8A6 6 0 0 0 12 3.6z"></path></svg><span>系统</span></a></nav>
+<script>
+/* Google's line stands in the page around this one. When that page is laid out wider than the phone, everything is shown smaller, and this frame is wider than the screen. Then the page is put once more into a frame as wide as the phone, and that frame is made larger by as much: the words have their own size again, and what asks 「how wide am I」 gets the phone and not the wide page */
+(function () {
+  var inner = /^k=/.test(window.name), size = document.getElementById('size'), all = '<!DOCTYPE html>' + document.documentElement.outerHTML, f = null;
+  function k() { var tall = innerHeight >= innerWidth, s = tall ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height); return Math.min(screen.width, screen.height) < 600 ? innerWidth / s : 0; }
+  function say(x) { size.textContent = !x ? '这是电脑，手机才量得到有没有缩小。' : x > 1.04 ? 'Google 把画面缩小到 ' + Math.round(100 / x) + '%，小知自己放大回来了。' : 'Google 没有缩小画面。'; }
+  function look() { var x = k(); if (x <= 1.04) { if (!f) say(x); return; } if (!f) { document.body.textContent = ''; document.body.style.cssText = 'margin:0;padding:0;overflow:hidden'; f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:0;top:0;border:0;transform-origin:0 0'; f.name = 'k=' + x; f.srcdoc = all; document.body.appendChild(f); } f.style.width = innerWidth / x + 'px'; f.style.height = innerHeight / x + 'px'; f.style.transform = 'scale(' + x + ')'; }
+  if (inner) say(+window.name.slice(2)); else { look(); addEventListener('resize', look); setTimeout(look, 1500); }
+  var n = 0; document.addEventListener('click', function (e) { var b = e.target.closest('button,[role=button]'); if (!b) return; b.classList.toggle('hit'); document.getElementById('tap').textContent = '按了 ' + (++n) + ' 下，刚才按到：' + (b.getAttribute('aria-label') || b.textContent).replace(/\s+/g, ' ').trim().slice(0, 14); });
+})();
+</script>
+</body></html>
