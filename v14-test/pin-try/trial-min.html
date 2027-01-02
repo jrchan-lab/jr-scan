@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14231d">
+<title>记进度 · 两部手机试用（假学生）</title>
+<!-- PIN-TRY 29-Dec-2026 (JR 29-Dec 22:04「按了密码不知道对还是不对」): checking shows at once, wrong / no network / old saved PIN each say their own line beside the box. Trial copy of v14-test/progress.html; that page is untouched. -->
+<!-- Big C, 24-Dec-2026; four-row card 26-Dec 22:xx. RELATED: README.txt · Progress.gs. Test address only (publish.py). No pupil name in this file: names come from Drive after the PIN. -->
+<style>
+  /* 黑板, always dark. The card JR tried and approved on 26-Dec 21:59 (Drive 大C云端交件「记进度-卡片定稿-26Dec晚」): four rows, always the same height, so nothing moves on a press. */
+  :root { color-scheme:dark; --bg:#14231d; --card:#1b2f27; --ink:#f0efe6; --mute:#b9c2b3; --line:#2c4438; --acc:#f3d25a; --onacc:#1a1a12; --accink:#f3d25a; --tint:#2a3b2a; --no:#233a30; --ok:#1f3d2c; --okink:#7fd3a0; --wait:#3d2b1b; --waitink:#f08c4a; --bad:#ef7d7d; --onbad:#1a1a12; --press:rgba(255,255,255,.12); --head:"Noto Serif SC","Songti SC",serif; }
+  * { box-sizing:border-box; min-width:0; } [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.5 system-ui,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif; }
+  header, main { max-width:460px; margin:0 auto; } main { padding:4px 12px calc(110px + env(safe-area-inset-bottom)); }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); padding:calc(8px + env(safe-area-inset-top)) 12px 10px; }
+  h1, h2, h3 { font-family:var(--head); line-height:1.25; } h1 { font-size:20px; margin:0; text-align:center; } h2 { font-size:17px; margin:16px 4px 8px; } h3 { font-size:18px; margin:0 0 6px; } p { margin:6px 0; }
+  .sub { color:var(--mute); font-size:15px; } .warn .nt { display:block; cursor:pointer; } .warn .nt + .nt { margin-top:6px; padding-top:6px; border-top:1px solid currentColor; } .warn { white-space:pre-line; background:var(--wait); color:var(--waitink); border-radius:12px; padding:10px 14px; margin:8px 0; font-size:16px; overflow-wrap:anywhere; }
+  /* with the list open a message floats above it: it must not push the cards */
+  .going { animation:going 1s ease-in-out infinite; } @keyframes going { 50% { opacity:.55; } }
+  .warn.loud { background:#3a1d1d; color:var(--bad); font-weight:600; box-shadow:0 0 0 2px var(--bad),0 6px 24px rgba(0,0,0,.5); } .warn.flash { animation:flash .4s ease-in-out 3; } @keyframes flash { 50% { transform:scale(1.03); } }
+  .miss { outline:2px solid var(--bad); outline-offset:3px; border-radius:14px; }   /* 31-Dec：没存的那一位，卡外面红框；下面的提示变红、跳三下 */
+  .warn.over { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); max-width:436px; margin:0 auto; z-index:10; box-shadow:0 0 0 1px var(--waitink),0 6px 24px rgba(0,0,0,.5); }
+  .top { display:grid; grid-template-columns:54px minmax(0,1fr) 54px; align-items:center; gap:8px; }
+  .count { display:flex; align-items:center; gap:10px; margin-top:8px; font-size:15px; color:var(--mute); } .count.say { justify-content:center; text-align:center; } .bar { flex:1; height:6px; border-radius:3px; background:var(--line); overflow:hidden; } .bar i { display:block; height:100%; width:0; background:var(--accink); }
+  button { font:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; } button:disabled { opacity:.45; cursor:default; }
+  button.pressing, button:active:not(:disabled) { box-shadow:inset 0 0 0 100vmax var(--press); }
+  @media (prefers-reduced-motion:no-preference) { button { transition:transform .08s ease-out; } button.pressing, button:active:not(:disabled) { transform:scale(.97); } }
+  button:focus { outline:none; } button:focus-visible, input:focus-visible { outline:3px solid var(--accink); outline-offset:2px; }
+  input { font:inherit; min-height:54px; border-radius:12px; border:1px solid var(--mute); background:var(--card); color:var(--ink); padding:6px 12px; }
+  .nav { font-size:24px; min-height:52px; border:0; border-radius:12px; background:none; color:var(--accink); }
+  .b-main { background:var(--acc); color:var(--onacc); border:0; border-radius:14px; min-height:54px; font-size:19px; font-weight:700; padding:6px 20px; }
+  .b-sec { background:var(--tint); color:var(--accink); border:0; } .b-quiet { background:var(--no); color:var(--ink); border:0; }
+  .b-act { display:inline-flex; align-items:center; justify-content:center; background:none; color:var(--accink); border:1.5px solid var(--accink); border-radius:999px; min-height:44px; padding:0 14px; font-size:16px; font-weight:500; white-space:nowrap; } .b-act.big { min-height:52px; width:100%; margin-top:8px; }
+  .slot { visibility:hidden; }
+  .c { background:var(--card); border-radius:14px; padding:12px; margin-bottom:8px; }
+  /* row 1 name + state · row 2 paper · row 3 four buttons · row 4 撤回 / 清掉 */
+  .r1 { display:flex; align-items:center; gap:8px; min-height:44px; } .nm { flex:1; font-size:18px; font-weight:700; line-height:1.3; overflow-wrap:anywhere; }
+  .st { flex:none; width:6.8em; display:inline-flex; align-items:center; justify-content:center; gap:5px; font-size:13px; font-weight:500; border-radius:8px; padding:4px 0; white-space:nowrap; } .st svg { width:13px; height:13px; flex:none; }
+  .st.ok { background:var(--ok); color:var(--okink); } .st.wait { background:var(--wait); color:var(--waitink); } .st.mute { background:var(--no); color:var(--mute); } .st.bad { color:var(--bad); box-shadow:inset 0 0 0 1px var(--bad); }
+  .r2 { display:flex; align-items:center; gap:8px; min-height:44px; border-top:1px solid var(--line); margin-top:4px; padding-top:4px; } .r2 .b-act { flex:none; width:6.2em; padding:0; min-height:40px; }
+  .pw { flex:1; display:flex; flex-direction:column; justify-content:center; line-height:1.25; } .pf { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* a paper name is never cut: the unseen names of this class keep the place, so another paper does not move the card */
+  .pn { display:grid; align-items:center; font-size:15px; } .pn > span { grid-area:1/1; overflow-wrap:anywhere; } .gh { visibility:hidden; } .pf { font-size:12.5px; color:var(--mute); } .pf.bad { color:var(--bad); } @media (max-width:340px) { .pf.bad { font-size:11.5px; line-height:15.625px; } }
+  .g4 { display:grid; grid-template-columns:1.25fr 1.12fr 1fr 1fr; gap:6px; margin-top:9px; } .g4 button { position:relative; min-height:50px; font-size:15px; font-weight:500; line-height:1.15; padding:0 2px; border:2px solid transparent; border-radius:12px; white-space:nowrap; } .g4 button[data-a=做完] { font-size:17px; font-weight:700; }
+  .g4 button.on { background:none; border-color:var(--accink); color:var(--accink); } .ck { position:absolute; top:-7px; right:-4px; width:17px; height:17px; padding:3px; border-radius:50%; background:var(--accink); color:var(--card); box-shadow:0 0 0 2px var(--card); }
+  .r4 { display:flex; justify-content:space-between; align-items:center; min-height:44px; margin-top:10px; } .r4 > * { padding:0; } .r4 > :first-child { width:6.2em; } .r4 > :last-child { width:106px; }
+  .b-clr { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:44px; background:none; color:var(--mute); border:1px solid var(--line); border-radius:999px; font-size:14px; white-space:nowrap; } .b-clr svg { flex:none; } .b-clr.arm { background:var(--bad); color:var(--onbad); border-color:var(--bad); font-weight:700; }
+  .who { display:block; width:100%; text-align:left; border-radius:12px; min-height:52px; padding:6px 14px; margin-top:8px; overflow-wrap:anywhere; }
+  /* the card in the middle: choose a paper or a face */
+  .ov { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; } .ovc { background:var(--card); border-radius:18px; padding:14px; width:100%; max-width:380px; max-height:85vh; overflow:auto; overscroll-behavior:contain; }
+  /* one paper: left = the top of its first page (press = see it large, nothing is recorded), right = its name (press = choose it) */
+  .pick { display:flex; gap:10px; align-items:stretch; background:var(--no); border:2px solid transparent; border-radius:12px; padding:6px; margin-top:8px; } .pick.on { border-color:var(--accink); }
+  .pgb { flex:none; position:relative; width:112px; height:84px; padding:0; border:0; background:none; border-radius:8px; color:var(--ink); } button.pgb { cursor:zoom-in; }
+  .pgb > span:first-child { display:flex; align-items:center; justify-content:center; width:100%; height:100%; border-radius:8px; overflow:hidden; background:var(--line); font-size:13px; } .pgb.none > span:first-child { background:none; border:1.5px dashed var(--mute); color:var(--mute); }
+  .pgb img { display:block; width:100%; height:100%; object-fit:cover; object-position:top; background:#fff; } .zm { position:absolute; right:4px; bottom:4px; width:24px; height:24px; border-radius:50%; background:var(--ink); color:var(--bg); display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px var(--card); }
+  .pkt { flex:1; display:flex; flex-direction:column; justify-content:center; gap:2px; text-align:start; background:none; border:0; border-radius:8px; color:var(--ink); padding:4px 2px; min-height:64px; } .pkt b { font-weight:500; font-size:16px; line-height:1.25; overflow-wrap:anywhere; } .pkt small { color:var(--mute); font-size:13.5px; line-height:1.35; overflow-wrap:anywhere; }
+  /* page 1, large, above the card of papers: the two buttons stay on the screen, only the page scrolls */
+  .ov2 { touch-action:none; position:fixed; inset:0; z-index:22; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:12px; } .bigv { background:var(--card); border-radius:18px; padding:12px; width:100%; max-width:436px; max-height:92vh; display:flex; flex-direction:column; } .bigv h3 { font-size:17px; }
+  /* every face is a slide: swipe left and right as in a phone gallery. Two taps or two fingers = larger (JR 27-Dec 12:38): done here, not by the browser, so the buttons stay on the screen; the large page then moves inside its slide only */
+  .bigsc { flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior:contain; border-radius:6px; scrollbar-width:none; } .bigsc::-webkit-scrollbar { display:none; } .bigsc, .bigsc * { touch-action:pan-x pan-y; } .bigsc.zoomed, .bigsc.zoomed * { touch-action:none; } .bigsc.zoomed { overflow:hidden; flex:none; } .zoomed .sl { overflow:hidden; } .bigsc img { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; max-width:none; }
+  .sl { flex:0 0 100%; min-width:0; overflow-y:auto; scroll-snap-align:start; scroll-snap-stop:always; }
+  .bigpg { display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center; aspect-ratio:1/1.414; background:var(--line); } .bigsc img { display:block; width:100%; height:auto; background:#fff; } .bigv .sub { margin:0 0 6px; font-size:14px; }
+  .bigh { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .bigh h3 { flex:1; margin:0; text-align:center; line-height:1.3; } .bigh small { display:block; font-size:13.5px; font-weight:400; color:var(--mute); overflow-wrap:anywhere; } .bigh button { flex:none; width:48px; height:48px; border:0; border-radius:50%; background:var(--no); color:var(--ink); font-size:24px; line-height:1; } .bigh button:disabled { opacity:.25; }
+  .bigrow { display:grid; grid-template-columns:1fr 1.4fr; gap:8px; margin-top:10px; } .bigrow button { min-height:52px; font-size:17px; margin:0; } .bigrow .b-main { padding:0 8px; }
+  .clsh { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:16px 0 8px 4px; } .clsh h2 { margin:0; flex:1; } .clsh span { flex:1; font-size:15px; color:var(--mute); } .clsh span b { color:var(--ink); } .clsh button { flex:none; font-size:15px; }
+  .ph { display:flex; align-items:center; gap:8px; min-height:44px; margin:0; font-size:14px; line-height:1.3; color:var(--mute); } .ph span { flex:1; } .ph button { min-height:40px; padding:0 12px; font-size:14px; }
+  .fg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; } .fc { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:64px; background:var(--no); color:var(--ink); border:0; border-radius:12px; padding:6px; font-size:18px; font-weight:700; } 
+  /* 做到第几面 (JR 27-Dec 11:06: like a gallery): three in a row; the picture = the title of that face (press = see it large, nothing is recorded), under it the button that chooses it */
+  .ov.gal { padding:8px; } .gal .ovc { max-width:436px; max-height:100%; padding:10px; } .fh { display:flex; align-items:center; gap:8px; } .fh h3 { flex:1; margin:0; } .fgal { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .fr { background:var(--no); border-radius:12px; padding:3px; } .fpb { position:relative; display:block; width:100%; padding:0; border:0; background:none; color:var(--ink); } button.fpb { cursor:zoom-in; } .fp { position:relative; display:flex; align-items:center; justify-content:center; aspect-ratio:363/240; border-radius:9px; overflow:hidden; background:var(--line); font-size:13px; } .fpb.none .fp { background:none; border:1.5px dashed var(--mute); color:var(--mute); }
+  .fp img { position:absolute; left:0; top:0; width:100%; background:#fff; } .fp img.old { height:100%; object-fit:cover; object-position:top; } .fr .fc { width:100%; min-height:44px; margin-top:4px; padding:0; border-radius:9px; font-size:17px; white-space:nowrap; background:none; border:1.5px solid var(--accink); color:var(--accink); }
+  /* the line under the password box: one line kept for it, so a message does not push anything */
+  .pinsay { min-height:1.5em; margin:10px 0 0; font-size:16px; line-height:1.5; } .pinsay.wait { color:var(--mute); } .pinsay.bad { color:var(--bad); font-weight:700; } #pin.bad { border-color:var(--bad); box-shadow:0 0 0 1px var(--bad); } #pinGo:disabled { opacity:.7; } #retryGo { margin-top:8px; } #pin:read-only { background:var(--card); color:var(--ink); opacity:.75; }
+</style>
+</head>
+<body><header>
+<div class="top"><button class="nav" id="prev" aria-label="前一堂">‹</button><h1 id="day">假期班</h1><button class="nav" id="next" aria-label="后一堂">›</button></div>
+<div class="count say" id="count"><span id="info"></span><span class="bar" id="bar" hidden><i id="fill"></i></span><span id="frac" hidden></span></div>
+</header><main>
+<p class="warn" id="msg" role="status" hidden></p>
+<form id="pinBox" hidden><p>试用的假密码：2468，不要打真的密码</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="密码" aria-describedby="pinSay" style="width:160px"> <button class="b-main" id="pinGo">进去</button><p class="pinsay" id="pinSay" role="status" aria-live="polite"></p></form>
+<div id="retryBox" hidden><p class="pinsay bad" id="retrySay" role="status" aria-live="polite"></p><button type="button" class="b-main" id="retryGo">再试</button></div>
+<div id="list"></div>
+<p class="sub" id="foot"></p>
+</main>
+<script>
+(function () {
+  var EXEC_URL = 'https://script.google.com/macros/s/AKfycbzYlQAcEv3rv6DJc1jttAk1n0DDF7KJgmjsCxObxwX0yv21WbzJ7iuq1KpA6jDrwpda-g/exec';   // 试用服务器（假学生、假密码）   // 最小版（2-Jan-1）还没上线：只接试用服务器
+  var ME = ['Jr', '妈妈'];   // who presses on this phone (JR 27-Dec 00:34); kept on the phone, sent with every press
+  var $ = function (id) { return document.getElementById(id); }, D = null, day = '', pin = '', loadedOn = '', whoOpen = {}, me = '';
+  // per card (key = day|class|name): pick = the paper on the card · busy · bad = a press that is not saved yet · shown = the HTML on the screen
+  var cards = {}, shown = {}, pick = {}, busy = {}, sending = {}, bad = {}, pics = {}, over = null, big = null, armed = '', armTimer = 0, undo = null, undoTimer = 0, turn = 0;
+  try { pin = localStorage.getItem('jrTrialPin') || ''; me = localStorage.getItem('jrTrialMe') || ''; } catch (e) {} if (ME.indexOf(me) < 0) me = '';
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* 提示：整页一行（加载、日子、密码）+ 每个学生 / 每班名单各自一行（小V 30-Dec：两个学生同时按，一个的提示不会被另一个清掉；成功只清自己的） */
+  var gmsg = '', notes = {}, pend = {}, hint = {};   // hint：被挡的提示里「核对时卡上是…，要改就再按一次」只在卡还没再变的时候留着（31-Dec）
+  /* 第十二轮（小V 30-Dec）：学生的提示属于那一天。提示前面一定写日期；画面上只显示正在看的那一天的提示，别的日子的只剩一行「29/12 还有 1 个提示」。
+     回到那一天，提示会再出现（直到在那张卡再按、或按提示收起）：没存到的那一下不能悄悄不见，所以选「再出现」，不选「换日子就清掉」。名单的提示不分日子。 */
+  function dayOf(k) { var m = /^(\d{4}-\d\d-\d\d)\|/.exec(k); return m ? m[1] : ''; }
+  /* 「还没收到确认」的提示：读回来看到同一笔（同一个编号，不是看进度一样）才自己收起；看不到就留着，叫人看卡片。不会自己再送一次。 */
+  function seen() { if (!D) return; Object.keys(hint).forEach(function (k) { var h = hint[k], now = h.cls ? ((D.pv || {})[h.cls] || '') : tok(h.d, h.c, h.n); if (!notes[k]) delete hint[k]; else if (now !== h.v) { notes[k] = h.short; delete hint[k]; } }); Object.keys(pend).forEach(function (k) { var x = pend[k], now = x.cls ? ((D.pv || {})[x.cls] || '') : tok(x.d, x.c, x.n); if (x.req && now === x.req) { delete pend[k]; delete notes[k]; } }); }
+  function paint() { seen(); savePend(); var mine = [], away = {}; if (D) Object.keys(notes).forEach(function (k) { var d = dayOf(k); if (!d || d === day) mine.push(k); else away[d] = (away[d] || 0) + 1; });   // 打密码的画面不显示学生的提示，进去后再出现
+    var e = $('msg'), rows = (gmsg ? [['', gmsg]] : []).concat(mine.map(function (k) { return [k, notes[k]]; }), Object.keys(away).sort().map(function (d) { return ['', dm(d) + ' 还有 ' + away[d] + ' 个提示（回去 ' + dm(d) + ' 才看得到）。']; }));
+    e.textContent = ''; rows.forEach(function (x) { var r = document.createElement('span'); r.className = 'nt'; r.textContent = x[1]; if (x[0]) r.setAttribute('data-n', x[0]); else if (x[1] === gmsg) r.setAttribute('data-n', '!'); e.appendChild(r); });
+    var loud = mine.some(function (k) { return !!red[k]; }); e.hidden = !rows.length; e.className = (D ? 'warn over' : 'warn') + (loud ? ' loud' : '') + (flashing ? ' flash' : ''); markMiss(); }
+  var MISS = /没存|没保存到|没有送出|撤回没做到|只做了一部分/, flashing = false, red = {};   // red：这一条是「这一下没算」（服务器不收、送不出、停下没送）；颜色看这个，不只看句子（小V 三）
+  function markMiss() { Object.keys(cards || {}).forEach(function (k) { var e = cards[k] && cards[k].el; if (e) e.classList.toggle('miss', !!D && !!notes[k] && !!red[k]); }); }
+  function msg(t) { gmsg = t || ''; paint(); }
+  /* 第二十五轮（小V V-036 二）：读的时候问服务器「还没确认的那几下」各是哪一种：saved 存到了、changed 存到了后来有人改过、unsure 还在等确认、no 没有存到。
+     旧的服务器不回这一格 → 照旧讲「还没收到确认」。另外，之前讲没存到、后来才到的（late），服务器不算，这里讲出来。 */
+  function asks() { var o = []; Object.keys(bad).forEach(function (k) { var f = bad[k]; if (!unsure(f)) return; if (f.rec) o.push(f.rec.req); else if (f.job && f.job.recs.length) o.push(f.job.recs[f.job.recs.length - 1].req); });
+    Object.keys(pend).forEach(function (k) { if (pend[k] && pend[k].req) o.push(pend[k].req); }); return o.filter(function (q, i) { return q && o.indexOf(q) === i; }).slice(0, 30); }
+  function applyAsked() { var A = (D && D.asked) || {}; Object.keys(pend).forEach(function (k) { var w = pend[k], a = w && w.req && A[w.req], who = w && w.n ? w.n + '：' : ''; if (!a || a === 'unsure') return;
+    if (a === 'saved') say(k, ''); else if (a === 'changed') say(k, who + '刚才那一下已经存到，后来又有人改过。' + (w.cls ? '请看名单。' : '请看卡片。')); else say(k, who + '刚才那一下没有存到。' + (w.cls ? '请看名单' : '请看卡片') + '，要的话再按一次。', null, true); }); }   // 第二十五轮：还挂着「还没收到确认」的，服务器讲清楚了就换成那一种
+  var toldLate = {};
+  function lateNote(v) { var L = (v && v.late || []).filter(function (x) { return x && x.req && !toldLate[x.req]; }); L.forEach(function (x) { toldLate[x.req] = 1; });
+    return L.length ? '有 ' + L.length + ' 下之前讲没有存到的，后来才到，没有算' + (L[0].say ? '（' + L.map(function (x) { return x.say; }).filter(Boolean).slice(0, 3).join('；') + '）' : '') + '。请看卡片。' : ''; }
+  // 第二十一轮（小V V-028）：读不到 ≠ 没有。进度档有读不懂的行、卷单这一次没读到：讲出来，写卷单最后读到的时间，相关的键先停（读到了才放）
+  var listOkAt = 0, shownHeld = false, shrunk = null, readAt = 0;   // readAt：最后用上的那一次读是第几个送出的（第二十三轮：比它早送出的读回，不管几行，一律不用）   // 第二十二轮：读回来的记录比卡上少（一行变坏 / 不见了）→ 留旧卡、讲出来、先停
+  function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function gateOf(cls) { var g = ((D && D.gate) || {})[cls]; return g ? g.n || '' : ''; }   // 第二十三轮：这一班现在的批次（入口那一行的编号）；还没选过 = ''
+  function gateTo(cls) { var g = ((D && D.gate) || {})[cls]; return g ? g.to : ''; }
+  function heldWhy(st, cls) { if (!D) return '';
+    if (D.stop) return D.stop + '，这一页先不记（跟大C讲一声）';   // 第二十六轮（小V V-039 六）：服务器停写（搬回旧档、还没开好）：整页都不送
+    if (cls && gateTo(cls) === '小知') return '这一班现在在小知记，这一页先不记（打开小知）';
+    if (shrunk) return '进度档读回来比刚才少了 ' + shrunk.less + ' 行' + (shrunk.bad ? '（有 ' + shrunk.bad + ' 行读不懂）' : '') + '，卡上是刚才读到的，可能不全，现在先不记（跟大C讲一声）';
+    if (D.log_off) return '进度档跟上次存的对不上，卡上的记录可能不对，现在先不记（跟大C讲一声）';   // 第二十四轮：服务器的封条对不上（档被改过、或旧的一份盖回来）
+    if (D.bad_lines) return '进度档有 ' + D.bad_lines + ' 行读不懂，卡上的记录可能不全，现在先不记（跟大C讲一声）';
+    if (D.list_bad && st !== '没来' && st !== '清掉') return '卷单这一次没读到' + (listOkAt ? '（卡上的卷是 ' + hhmm(listOkAt) + ' 读到的）' : '（还没读到过）') + (st === '名单' ? '，改名单先停' : '，按卷的键先停');
+    return ''; }   // 没来、清掉不用看卷单：服务器也照收（第二十二轮，两边一样）
+  function heldNote() { var t = heldWhy(''); return t ? t + '。' : ''; }
+  function keepList(v) { if (v.list_bad) { if (D) { v.papers = D.papers; v.list_at = D.list_at; v.names = D.names; } } else listOkAt = Date.now(); }
+  $('msg').onclick = function (ev) { var n = ev.target.closest('[data-n]'); if (!n) return; var k = n.getAttribute('data-n'); if (k === '!') gmsg = ''; else { delete notes[k]; delete pend[k]; } paint(); };   // 按一条提示 = 只收起那一条
+  function say(key, t, wait, isBad) { if (t && isBad === undefined) isBad = MISS.test(t); if (t && isBad) red[key] = true; else delete red[key]; if (t && isBad && t !== notes[key]) { flashing = true; setTimeout(function () { flashing = false; paint(); }, 1300); try { if (navigator.vibrate) navigator.vibrate(200); } catch (x) {} } delete pend[key]; delete hint[key]; if (t && wait) pend[key] = wait; var d = dayOf(key); if (t && d && t.indexOf(dm(d)) !== 0) t = dm(d) + ' ' + t; if (t) notes[key] = t; else delete notes[key]; paint(); }
+  // p = the password this request carries (default: the one in use now). Every answer is checked against the password and login round it was sent with (小V 29-Dec)
+  function call(fn, args, p) {
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 40000);
+    return fetch(EXEC_URL, { method: 'POST', redirect: 'follow', signal: c.signal, body: JSON.stringify({ fn: fn, args: [p === undefined ? pin : p].concat(args || []) }) })
+      .then(function (r) { return r.json(); }).then(function (j) { clearTimeout(t); if (typeof j.now === 'number') clockOff = j.now - Date.now(); if (!j.ok) { var e = new Error(j.error); e.said = true; e.unsure = !!j.unsure; throw e; } return j.result; }, function (e) { clearTimeout(t); throw e; });   // 第二十六轮：服务器的钟（编号开头是按的时间，服务器照自己的钟查）
+  }
+  function why(e) { return e.said ? e.message : '没有网络'; }
+  function show(iso) { var a = iso.split('-'); return +a[2] + '/' + +a[1] + ' 星期' + '日一二三四五六'[new Date(+a[0], a[1] - 1, +a[2]).getDay()]; }
+  function dm(iso) { return show(iso).split(' ')[0]; }
+  function clock(iso) { var h = +iso.slice(11, 13); return iso ? dm(iso.slice(0, 10)) + ' ' + (h % 12 || 12) + iso.slice(13, 16) + (h < 12 ? ' AM' : ' PM') : ''; }   // 26/12 3:59 PM
+  function lesson(t) { return /^(12|[1-7]):\d\d–(12|[1-9]):\d\d$/.test(t) ? t + ' PM' : t; }   // the setup says 2:30–4:30; no class starts at night
+  // the name that is saved with a press (as before), and the short one for the card
+  function label(p) { return p.name.replace(/\s*\d+(张|面A4).*$/, '').replace(/^(加印|备用)\s+/, '$1 · ').replace(/\s*（正面坏了才印这个）/, '').trim() || p.id; }
+  // only what the name itself says; a name of another shape stays as it is
+  function short(t) {
+    var m = /^集训两兄弟\s*(第\d+份)/.exec(t); if (m) return '集训 ' + m[1];
+    m = /^Peralihan UPLBM马来文 Set\s*(\d+)/.exec(t); if (m) return 'UPLBM Set ' + m[1];
+    m = /^([^（）]+)（([^（）]+)）$/.exec(t); var base = m ? m[1].trim() : t, L = m ? m[2].split('·') : [];
+    if (L.length && L.every(function (x) { return /^(数学|华文|英文|马来文|科学|历史|地理)$/.test(x); })) base += ' · ' + (L.length > 2 ? '三四五六七'[L.length - 3] + '科' : L.join('·'));
+    return base.replace(/^Peralihan (?=.)/, '');
+  }
+  // JR 27-Dec 08:18: the paper's own date stands in front of its name (two papers were both 英文和华文, one of them called 备用). Only what is shown: the saved name stays label().
+  // The date is the one in the paper's number (= printed on it); a number dated later than the day the paper was used (UPLBM Set 3: 28-Dec, used 26-Dec) → that day.
+  var NAMED = { 'CUTI-S5-20261223': '英文和华文' };   // its file is called 备用-正面和背面整份, which does not say what is in it
+  function about(id, t) { return NAMED[id] || t.replace(/^(加印|备用) · /, ''); }
+  function ownDay(id, used) { var m = /(20\d\d)(\d\d)(\d\d)/.exec(id), d = m ? m[1] + '-' + m[2] + '-' + m[3] : ''; return d && (!used || d <= used) ? d : used; }
+  function shown1(id, used, t) { return dm(ownDay(id, used)) + ' ' + t; }
+  // the papers this class holds on `day`: 两兄弟 by their own prefix, the others by grade; the interview paper is nobody's; one row per paper
+  function papers(c) {
+    var seen = {}, P = D.papers.filter(function (p) {
+      if (p.date > day || seen[p.id]) return false;
+      var g = p.cls.match(/[SF]\d/g) || [], mine = c.papers ? p.id.indexOf(c.papers) === 0 : !/^(JX|INT)-/.test(p.id) && g.some(function (x) { return c.grades.indexOf(x) >= 0; });
+      return mine && (seen[p.id] = true);
+    }).map(function (p) { return { id: p.id, date: p.date, faces: p.faces, full: label(p), about: about(p.id, label(p)), short: shown1(p.id, p.date, short(about(p.id, label(p)))) }; });
+    // still the same (same day, same short name): the longer name, and if that is the same too, the paper's number
+    var same = P.map(function (p) { return P.filter(function (x) { return x.short === p.short; }).length > 1; }); P.forEach(function (p, i) { if (same[i]) p.short = shown1(p.id, p.date, P.some(function (x) { return x !== p && x.about === p.about; }) ? p.about + ' · ' + p.id : p.about); });
+    return P;
+  }
+  function said(r) { return r.status === '做到' ? '第 ' + r.face + ' 面' : r.status; }
+  function lastTime(k, id) {
+    var hit = ''; Object.keys(D.state).sort().forEach(function (d) { var s = D.state[d][k.c.id + '|' + k.name]; if (d < day && s && s.papers[id]) hit = dm(d) + ' ' + said(s.papers[id]); });
+    return hit;
+  }
+  function take(v) { if (!D) return; if (v.n >= D.n) { fresh = Date.now(); spot(v); D.n = v.n; D.state = v.state; D.people = v.people; if (v.pv) D.pv = v.pv; if (v.gate) D.gate = v.gate; } if (v.asked) D.asked = v.asked; }   // 第二十四轮（小V V-035 五）：入口也跟着回答换（排队里的照旧带按那一刻的）
+  var clockOff = 0;
+  function newReq() { var a = new Uint8Array(8); crypto.getRandomValues(a); var id = (Date.now() + clockOff).toString(36) + '-' + Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); myReq[id] = true; return id; }
+  // the phone's own date, only to notice that midnight has passed since the last load; which day it is always comes from the server
+  function phoneDate() { return new Date().toDateString(); }
+  function newDay() { if (loadedOn === phoneDate()) return false; load('已经是新的一天，刚才那一下没有记。请看日子。'); return true; }
+
+  /* what one card shows, from Drive's own answer (D.state) */
+  function view(key) {
+    var k = cards[key], P = papers(k.c), s = (D.state[k.day] || {})[k.c.id + '|' + k.name] || { absent: false, at: '', papers: {} }, ids = Object.keys(s.papers);
+    ids.sort(function (a, b) { return s.papers[a].at < s.papers[b].at ? -1 : s.papers[a].at > s.papers[b].at ? 1 : 0; });
+    var find = function (id) { var x = P.filter(function (p) { return p.id === id; })[0], r = s.papers[id]; return x || (r ? { id: id, date: '', faces: r.faces, full: r.paper, about: about(id, r.paper), short: shown1(id, k.day, short(about(id, r.paper))) } : null); };
+    var p = find(pick[key]) || find(ids[ids.length - 1]) || P[0] || null, r = s.absent ? { status: '没来' } : (p && s.papers[p.id]) || null;
+    return { k: k, P: P, s: s, ids: ids, find: find, p: p, r: r, adding: !r && ids.length > 0 };
+  }
+  var TICK = function (cls) { return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; };
+  var TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  function html(key) {
+    var v = view(key), r = v.r, p = v.p, f = bad[key];
+    var act = function (a, t, cls) { return '<button type="button" class="' + (cls || 'b-act') + '" data-a="' + a + '">' + t + '</button>'; }, slot = function (t, cls) { return '<span class="' + (cls || 'b-act') + ' slot" aria-hidden="true">' + t + '</span>'; };
+    var go1 = busy[key] && sending[key] && !sending[key].undo && sending[key].recs[0], goA = go1 ? (go1.status === '做到' ? '第几面' : go1.status) : '';   // 31-Dec：按下去的那一个马上亮（保存中），不用等 Google 回
+    var tag = busy[key] ? ['mute', go1 && go1.status !== '清掉' ? '「' + said(go1) + '」保存中…' : '保存中…'] : f ? (f.check === 'wait' ? ['mute', '核对中…'] : f.check === 'fail' ? ['bad', '还没确认'] : ['bad', '没保存到']) : v.adding ? ['wait', '已记 ' + v.ids.length + ' 份'] : !r ? ['wait', '● 还没记'] : r.status === '做完' || r.status === '做到' ? ['ok', TICK('') + '<span>' + said(r) + '</span>'] : ['mute', r.status];
+    var last = p ? lastTime(v.k, p.id).replace(/^\S+ /, '') : '';
+    var line = f && !busy[key] ? (f.job.undo ? '撤回' : f.job.recs[0].status === '清掉' ? '清掉' : '「' + said(f.job.recs[0]) + '」') + (f.check === 'wait' ? '还没确认 · 正在核对' : f.check === 'fail' ? '还没确认 · 按「再核对」' : f.rest ? (many(f) ? '已恢复 ' + doneOf(f) + '/' + f.job.total + ' · 按「再存一次」' : '只存了一部分 · 按「再存一次」') : '没保存到 · ' + (f.old ? '密码换了' : f.said ? '看下面那句' : '没有网络')) : !p ? '只能按「没来」' : [v.adding ? '要记' : '', p.faces ? p.faces + ' 面' : '', last ? '上次' + last : ''].filter(Boolean).join(' · ');
+    var hold = f && (f.check || openUndo(f)) && !busy[key];   /* 第十八轮：撤回没做完也锁住，只留再存一次 / 放弃剩下的 */   // 正在核对 / 还没确认: nothing on this card may change Drive until we know (小V 30-Dec)
+    var side = !p || hold ? slot(!p || !r ? '换卷' : '再记一份') : !r ? act('换卷', '换卷') : r.status === '没来' || v.P.concat(v.ids).filter(function (x) { return (x.id || x) !== p.id; }).length === 0 ? slot('再记一份') : act('再记', '再记一份');
+    var four = ['做完', '第几面', '没做', '没来'].map(function (a, i) {
+      var on = goA ? goA === a : !!r && (r.status === '做到' ? '第几面' : r.status) === a;
+      return '<button type="button" class="' + (on ? 'b-quiet on' + (goA ? ' going' : '') : r ? 'b-quiet' : ['b-main', 'b-sec', 'b-quiet', 'b-quiet'][i]) + '" data-a="' + a + '" aria-pressed="' + on + '"' + ((!p && i < 3) || hold || busy[key] ? ' disabled' : '') + '>' + a + (on && !goA ? TICK('ck') : '') + '</button>';
+    }).join('');
+    var left = !busy[key] && openUndo(f) ? act('放弃', '放弃剩下的') : !busy[key] && !hold && ((undo && undo.key === key && mine(undo.job)) || (f && !f.job.undo)) ? act('撤回', '撤回') : slot('撤回');
+    var right = f && !busy[key] ? (f.check === 'fail' ? act('核对', '再核对') : f.check === 'wait' ? slot('再存一次') : act('再存', '再存一次')) : v.adding ? act('先不记', '先不记') : r ? act('清掉', armed === key ? '再按一次清掉' : TRASH + '清掉记录', 'b-clr' + (armed === key ? ' arm' : '')) : slot('清掉记录', 'b-clr');
+    return '<div class="r1"><span class="nm">' + esc(v.k.name) + '</span><span class="st ' + tag[0] + '">' + tag[1] + '</span></div>' +
+      '<div class="r2"><span class="pw"><span class="pn"><span>' + esc(p ? p.short : '还没有卷') + '</span>' + v.P.concat(p || []).map(function (x) { return '<span class="gh" aria-hidden="true">' + esc(x.short) + '</span>'; }).join('') + '</span><span class="pf' + (f && !busy[key] && f.check !== 'wait' ? ' bad' : '') + '">' + (esc(line) || '&nbsp;') + '</span></span>' + side + '</div>' +
+      '<div class="g4">' + four + '</div><div class="r4">' + left + right + '</div>';
+  }
+  // redraws only the cards that really changed, and keeps the pressed one where it was on the screen
+  function update(key) {
+    if (!D || !Object.keys(cards).length) return;
+    var me = cards[key] && cards[key].el, top = me && me.getBoundingClientRect().top;
+    Object.keys(cards).forEach(function (k) {
+      var h = html(k), e = cards[k].el; if (h === shown[k]) return;
+      var had = e.contains(document.activeElement) && document.activeElement.getAttribute('data-a'); e.innerHTML = shown[k] = h; e.setAttribute('aria-busy', String(!!busy[k]));
+      if (had) { var b = e.querySelector('[data-a="' + had + '"]'); if (b) b.focus({ preventScroll: true }); }
+    });
+    if (me) { var d = me.getBoundingClientRect().top - top; if (Math.abs(d) > 0.5) window.scrollBy(0, d); }
+    head();
+  }
+
+  /* 撤回: the last change only, 6 seconds */
+  function endUndo(except) { if (undo && undo.key !== except) { clearTimeout(undoTimer); undo = null; } }
+  function setUndo(key, job) { clearTimeout(undoTimer); undo = { key: key, job: job }; undoTimer = setTimeout(function () { undo = null; update(); }, 6000); }
+  var armedAt = null;
+  function disarm() { clearTimeout(armTimer); armed = ''; armedAt = null; }
+  // 第二十轮（小V V-027）：撤回要放回的卷，现在卷单上的面数跟当时记的不一样 → 一笔都不送，列出卷名（不替老师把 3 改成 4）
+  function moved(L, key) { var out = [], nm = function (r, p) { var x = cards[key] ? view(key).find(r.paper_id) : null; return (x && x.full) || r.paper || p.name || r.paper_id; }; (L || []).forEach(function (r) { if (r.status !== '做到' || !r.paper_id) return; var p = (D.papers || []).filter(function (x) { return x.id === r.paper_id; })[0]; if (!p) return; var k = +p.faces || 0, was = +r.faces || 0;
+    if (k && k !== was) out.push('「' + nm(r, p) + '」原来' + (was ? ' ' + was + ' 面' : '没写面数') + '，现在 ' + k + ' 面'); }); return out; }
+  // the presses that bring Drive back to `was` after `rec`: only what that press changed. The old lines stay in the file, the last one counts.
+  function backTo(k, was, rec) {
+    var one = function (st, id, r) { return { date: k.day, cls: k.c.id, name: k.name, status: st, paper_id: id || '', paper: r ? r.paper : '', faces: r ? r.faces : 0, face: r ? r.face || 0 : 0, by: me, undo: true, req: newReq(), door: '旧页', gate: g0 }; }, g0 = gateOf(k.c.id);
+    if (was.absent) return [one('没来')];
+    if (!rec.paper_id) { var ids = Object.keys(was.papers).sort(function (a, b) { return was.papers[a].at < was.papers[b].at ? -1 : 1; }); return ids.length ? ids.map(function (id) { return one(was.papers[id].status, id, was.papers[id]); }) : [one('清掉')]; }
+    var r = was.papers[rec.paper_id]; return [r ? one(r.status, rec.paper_id, r) : one('清掉', rec.paper_id, rec)];
+  }
+  // 撤回 only takes back MY press: its first line carries that press's own number, each next line the number of the line before it.
+  // Anyone else's press in between makes the trial server refuse it, and the page reads back (小V 30-Dec ④).
+  function chain(L, rec) { L.forEach(function (x, i) { x.base = i ? L[i - 1].req : rec.req; }); return L; }
+  function versions() { return !!D && D.pv !== undefined; }   // an older server sends no numbers: then 撤回 works as before
+  function mine(u) { return !u || u.local || !versions() || tok(u.rec.date, u.rec.cls, u.rec.name) === u.rec.req; }
+  // sends the lines one by one; what Drive answered is what the card shows. A line that failed keeps its number, so sending it again never makes two.
+  function run(key, job) {
+    if (busy[key]) return;
+    var mine = ++turn, p = pin, g = gen, next = function () { if (job.undo && job.recs.length && D && (D.can || []).indexOf('undo') >= 0) return call('undo', [job.recs.slice()], p).then(function (v) { take(v); job.recs.splice(0); saveWait(); });   // 第二十一轮（小V V-028）：撤回整批一次送，服务器全查完，全写或一笔不写
+      return job.recs.length ? call('press', [job.recs[0]], p).then(function (v) { take(v); job.recs.shift(); saveWait(); return next(); }) : null; };
+    delete bad[key]; busy[key] = true; sending[key] = job; if (job.undo && (job.total || 1) > 1) going[key] = job; saveWait(); if (undo && undo.key === key) endUndo(); update(key);
+    Promise.resolve(next()).then(function () {
+      if (job.pick) pick[key] = job.pick; else delete pick[key];
+      say(key, ''); if (!job.undo && mine === turn) setUndo(key, job);
+    }, function (e) {
+      if (!e.said || e.unsure) { bad[key] = { job: job, check: 'wait', since: ++seq, why: e.said ? e.message : '' }; return recheck(key); }   // 第二十七轮：服务器讲「还不确定」的原因（暂停、名单刚改、卷单读不到……）留着给老师看   // no answer, the line broke after it left, or Drive failed after writing: it may be there
+      if (e.message === '记录已经改过。') { bad[key] = { job: job, check: 'wait', since: ++seq, refused: true }; return recheck(key); }
+      if (job.undo && /撤回一笔都没写/.test(e.message)) { say(key, labK(key) + '：' + e.message + '请看卡片。', null, true); return load(); }   // 第二十一轮：服务器讲明一笔都没写（面数改了），不留着再送
+      if (e.message === '这位学生不在这一班。') { var nm = labK(key); var note = nm + '：名单刚刚改过，这一位已经不在这一班。刚才那一下没存。'; say(key, note); return load(); }   // another phone took the pupil off this class (第九轮)   // not taken: the record changed first (a later press, another phone); read it and say what it is
+      if (/不再收|还没开好/.test(e.message)) { if (D) D.stop = e.message.replace(/，这里不再收.*|，这一下没存.*/, ''); say(key, labK(key) + '：没保存到：' + e.message, null, true); return load(); }   // 第二十六轮（小V V-039 六）：服务器停写：整页停
+      var whole = job.undo && D && (D.can || []).indexOf('undo') >= 0;   // 整批撤回（服务器一次全写或一笔不写）；一笔一笔送的旧式撤回照旧
+      if (e.message !== '密码不对。' && (whole || /10 分钟以前|网页问过|太旧|时间跟服务器/.test(e.message))) { var part = job.undo && !whole && (job.total || 1) > job.recs.length; say(key, labK(key) + '：' + (whole ? '撤回没做到：' : part ? '撤回只做了一部分（已恢复 ' + ((job.total || 1) - job.recs.length) + '/' + job.total + '），剩下的没有再送：' : job.undo ? '撤回没做到：' : '没保存到：') + e.message + (job.undo ? '请看卡片，要的话重新撤回。' : ''), null, true); return load(); }   // 第二十六轮：服务器不收的撤回、过期 / 作废的编号，不留着用旧编号再送
+      bad[key] = { job: job, said: true }; if (e.message === '密码不对。') { bad[key].old = true; if (!stale(g, p)) lock(e.message, p); } else if (D) say(key, '没保存到：' + e.message, null, true); })
+      .then(function () { delete busy[key]; delete sending[key]; delete going[key]; saveWait(); if (D && people() !== drawn) draw(key); else update(key); });
+  }
+  // 40 s without an answer is not "no network": Drive may have saved it. Read the records again and say what they hold now; never send the change again by itself (小V 30-Dec)
+  function tok(d, c, n) { return (((D && D.state[d]) || {})[c + '|' + n] || {}).v || ''; }   // the press that made this record what it is (trial server, 30-Dec)
+  function stateOf(r) { return (D.state[r.date] || {})[r.cls + '|' + r.name] || { absent: false, papers: {} }; }
+  function landed(r) { var s = stateOf(r), x = s.papers[r.paper_id];
+    if (r.status === '没来') return !!s.absent; if (r.status === '清掉') return r.paper_id ? !x : !s.absent;
+    return !s.absent && !!x && x.status === r.status && (r.status !== '做到' || +x.face === +r.face); }
+  function elseSaid(r) { var s = stateOf(r); if (s.absent || s.papers[r.paper_id]) return ''; var o = Object.keys(s.papers).filter(function (id) { return id !== r.paper_id; }).map(function (id) { return s.papers[id]; }).sort(function (a, b) { return (a.at || '') < (b.at || '') ? 1 : -1; })[0]; return o ? '另一份「' + (o.paper || '另一份卷') + '」现在是「' + said(o) + '」，' : ''; }
+  function nowSaid(r) { var s = stateOf(r), x = s.papers[r.paper_id]; return s.absent ? '没来' : x ? said(x) : '还没记'; }
+  /* 第十八轮（小V）：两班有同名的学生时，提示带班名 */
+  function lab(cid, n) { if (!D) return n; var dup = D.classes.some(function (c) { return c.id !== cid && (D.people[c.id] || []).indexOf(n) >= 0; }), c = dup && D.classes.filter(function (x) { return x.id === cid; })[0]; return n + (c ? '（' + c.name + '）' : ''); }
+  function labK(key) { var k = cards[key]; return k ? lab(k.c.id, k.name) : String(key).split('|').pop(); }
+  function whom(r) { return (r.date !== day ? dm(r.date) + ' ' : '') + lab(r.cls, r.name); }   // another day on the screen: say which day
+  /* 未确认 (小V 30-Dec): a change that left this phone and got no clear answer. It ends only when the records are read back by a read that started
+     after it went 未确认 (f.since < its number), or when Drive itself says no. Every read has its own number, so an older answer never decides a newer state.
+     Ways out: the read comes back; 40 s → 还没确认 + 再核对; the network comes back; a password asked again → the read made by 进去 decides it. */
+  var seq = 0;
+  function unsure(f) { return !!f && (f.check === 'wait' || f.check === 'fail'); }
+  /* 第十五轮（小V）：先分「服务器明讲不收」和「没收到确认」。服务器会给编号时，只有读回看到自己这一笔的编号，才算存到；
+     卡上的结果一样、编号不一样（另一部手机记了一样的），只讲「结果一样，这一下还没收到确认」。旧的服务器没有编号，才照结果一样来判。 */
+  function hasTok() { return !!D && D.pv !== undefined; }
+  /* 第十六轮（小V）：分几笔送的撤回（一个学生有两份卷，误按「没来」再撤回）。还没送完的部分一直留着：
+     读回看到哪一笔的编号，就算到哪一笔；还差的显示「已恢复 1/2」，老师按「再存一次」送完（同一个编号再送，服务器不会记两次）。
+     中间有人改过（读回的编号不是我这一串的），就停下，讲只做了一部分，不再送，不盖掉别人的。
+     手机关掉、刷新、换日子、重打密码都不会忘：没做完的撤回存在这部手机上，下次打开读回再算。 */
+  var WAITK = 'jrTrialWait', going = {}, restored = false;
+  /* 第二十六轮（小V V-039 六）：「还没收到确认」的那几下也存在这部手机上（关掉、刷新再开都记得），打开以后照样问服务器是哪一种。只存编号和提示，不存密码。 */
+  var PENDK = 'jrTrialPend', whoGo = {};
+  function savePend() { try { var o = {}; Object.keys(pend).forEach(function (k) { if (pend[k] && pend[k].req) o[k] = { w: pend[k], t: notes[k] || '' }; });
+    Object.keys(bad).forEach(function (k) { var f = bad[k]; if (!unsure(f) || many(f) || o[k]) return; var r = f.rec || (f.job && f.job.recs[f.job.recs.length - 1]); if (!r || !r.req) return;
+      o[k] = { w: f.rec ? { cls: r.cls, req: r.req, n: r.name } : { d: r.date, c: r.cls, n: r.name, req: r.req }, t: (f.rec ? r.name : whom(r)) + '：刚才那一下还没收到确认。请看' + (f.rec ? '名单' : '卡片') + '。' }; });
+    Object.keys(sending).forEach(function (k) { var j = sending[k], r = j && j.recs && j.recs[j.recs.length - 1]; if (o[k] || !r || !r.req || (j.undo && (j.total || 1) > 1)) return; o[k] = { w: { d: r.date, c: r.cls, n: r.name, req: r.req }, t: whom(r) + '：刚才那一下还没收到确认。请看卡片。' }; });   // 第二十七轮（小V V-040 七）：送出去、还没回音的也先记在手机上：按了马上关掉，重开也会问
+    Object.keys(whoGo).forEach(function (k) { var r = whoGo[k]; if (o[k] || !r || !r.req) return; o[k] = { w: { cls: r.cls, req: r.req, n: r.name }, t: r.name + '：刚才那一下还没收到确认。请看名单。' }; });
+    var t = Object.keys(o).length ? JSON.stringify(o) : ''; if (t) localStorage.setItem(PENDK, t); else localStorage.removeItem(PENDK); } catch (e) {} }
+  function restorePend() { var o = {}; try { o = JSON.parse(localStorage.getItem(PENDK) || '{}') || {}; } catch (e) { o = {}; }
+    Object.keys(o).forEach(function (k) { var x = o[k]; if (!x || !x.w || !x.w.req || pend[k] || bad[k] || notes[k]) return; pend[k] = x.w; notes[k] = x.t || '刚才那一下还没收到确认。请看卡片。'; }); }
+  function many(f) { return !!f && !!f.job && !!f.job.undo && (f.job.total || 1) > 1; }
+  function doneOf(f) { return (f.job.total || 1) - f.job.recs.length; }
+  function saveWait() { savePend(); try { var o = {}; Object.keys(going).forEach(function (k) { if (going[k].recs.length) o[k] = going[k]; }); Object.keys(bad).forEach(function (k) { if (many(bad[k]) && bad[k].job.recs.length && !o[k]) o[k] = bad[k].job; });
+    var t = Object.keys(o).length ? JSON.stringify(o) : ''; if (t) localStorage.setItem(WAITK, t); else localStorage.removeItem(WAITK); } catch (e) {} }
+  function restoreWait() { if (restored) return; restored = true; var o = {}; try { o = JSON.parse(localStorage.getItem(WAITK) || '{}') || {}; } catch (e) { o = {}; try { localStorage.setItem(WAITK + 'Bad', localStorage.getItem(WAITK) || ''); } catch (x) {} msg((gmsg ? gmsg + ' ' : '') + '这部手机存着的「还没做完的撤回」读不到了（存的资料坏了）。请看各张卡片。'); }   // 第二十轮：读不到 ≠ 没有
+    Object.keys(o).forEach(function (k) { var j = o[k]; if (!j || !j.recs || !j.recs.length || bad[k] || busy[k]) return; bad[k] = { job: { undo: true, recs: j.recs, total: j.total || j.recs.length, pick: j.pick || '' }, check: '', rest: true, since: ++seq }; }); }
+  function advance(k, f) {
+    var L = f.job.recs, r = L[0], now = tok(r.date, r.cls, r.name), n = 0, t;
+    L.forEach(function (x, i) { if (now === x.req) n = i + 1; }); if (n) L.splice(0, n);
+    if (!L.length) { delete bad[k]; if (f.job.pick) pick[k] = f.job.pick; else delete pick[k]; return say(k, r.date !== day ? whom(r) + '：撤回已经做完。' : ''); }
+    if (now !== L[0].base) { delete bad[k]; return say(k, whom(r) + '：撤回只做了一部分（已恢复 ' + doneOf(f) + '/' + f.job.total + '），记录有变动，剩下的没有再送。请看卡片。'); }
+    f.check = ''; f.rest = true; t = whom(r) + '：撤回还没做完（已恢复 ' + doneOf(f) + '/' + f.job.total + '）。请看卡片。';
+    if (f.told !== t) { f.told = t; say(k, t); }
+  }
+  function judge(key, f) {
+    if (key.indexOf('who|') === 0) { var inNow = (D.people[f.rec.cls] || []).indexOf(f.rec.name) >= 0, act = '刚才' + (f.rec.on ? '加上' : '拿掉') + '这一位'; delete bad[key];
+      if (f.refused) return say(key, f.rec.name + '：' + act + '没存，名单有变动。请看名单。', null, true);
+      var aw = (D.asked || {})[f.rec.req];   // 第二十五轮：服务器讲这一下是哪一种
+      if (aw === 'saved') return say(key, ''); if (aw === 'changed') return say(key, f.rec.name + '：' + act + '已经存到，后来名单又有人改过。请看名单。'); if (aw === 'no') return say(key, f.rec.name + '：' + act + '没有存到。请看名单，要的话再按一次。', null, true);
+      if (hasTok() ? ((D.pv || {})[f.rec.cls] || '') === f.rec.req : inNow === f.rec.on) return say(key, '');
+      return say(key, f.rec.name + '：' + act + (inNow === f.rec.on ? '，名单的结果一样，但这一下还没收到确认。' : '还没收到确认。') + (f.why ? '服务器讲：' + f.why + ' ' : '') + '请看名单。', { cls: f.rec.cls, req: f.rec.req }); }
+    var r = f.job.recs[0], what = '刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + (f.job.undo ? '撤回' : said(r)) + '」';
+    if (f.refused) { delete bad[key]; if (f.job.undo) return say(key, whom(r) + '：' + (f.job.recs.length < (f.job.total || 1) ? '撤回只做了一部分' + (many(f) ? '（已恢复 ' + doneOf(f) + '/' + f.job.total + '）' : '') : '撤回没做到') + '，记录有变动。请看卡片。');
+      return say(key, whom(r) + '：' + what + '没存，记录有变动。请看卡片。', null, true); }   // 不讲核对时的值、不叫再按（小V 二：照着再按会盖掉另一部刚记的）
+    if (many(f) && hasTok()) return advance(key, f);
+    var aj = (D.asked || {})[f.job.recs[f.job.recs.length - 1].req];   // 第二十五轮：服务器讲这一下是哪一种（整批撤回 = 一行，看最后一笔）
+    if (aj === 'changed') { delete bad[key]; return say(key, whom(r) + '：' + what + '已经存到，后来又有人改过。请看卡片。'); }
+    if (aj === 'no') { delete bad[key]; return say(key, whom(r) + '：' + what + '没有存到。请看卡片，要的话再按一次。', null, true); }
+    var n = 0; if (aj === 'saved') n = f.job.recs.length; else if (hasTok()) { f.job.recs.forEach(function (x, i) { if (tok(x.date, x.cls, x.name) === x.req) n = i + 1; }); } else { while (n < f.job.recs.length && landed(f.job.recs[n])) n++; }
+    if (n) { f.job.recs.splice(0, n); if (f.job.recs.length) { f.check = ''; f.rest = true; return; } delete bad[key]; if (f.job.pick) pick[key] = f.job.pick; else delete pick[key]; return say(key, r.date !== day ? whom(r) + '：「' + said(r) + '」已经存到。' : ''); }
+    delete bad[key]; say(key, whom(r) + '：' + what + (landed(r) ? '，卡上的结果一样，但这一下还没收到确认。' : '还没收到确认。') + (f.why ? '服务器讲：' + f.why + ' ' : '') + '请看卡片。', { d: r.date, c: r.cls, n: r.name, req: r.req });   // 没回音 ≠ 没存：之后读到同一个编号就自己收起（seen）
+  }
+  function settle(my) { if (!D) return false; var did = false; Object.keys(bad).forEach(function (k) { var f = bad[k]; if (unsure(f) && f.since < my) { judge(k, f); did = true; } else if (many(f) && f.rest && !busy[k] && hasTok()) { advance(k, f); did = true; } }); saveWait(); return did; }
+  function redraw(key) { if (!D) return; if (people() !== drawn || String(key).indexOf('who|') === 0 || Object.keys(whoOpen).length) draw(key); else update(key); }
+  function again() { var k = Object.keys(bad).filter(function (x) { return bad[x].check === 'wait' && !bad[x].reading; })[0]; if (k) recheck(k); }
+  /* 第十七轮（小V ①）：「再存一次」也要对画面。没存的那一下是哪份卷，跟卡上现在的不一样（卷单换了、老师换了卷），就不送，
+     讲清楚哪一份没存，把那一下拿掉，老师照卡上现在的重新按。分几笔的撤回照旧靠一笔接一笔的编号。 */
+  function resave(key) {
+    var f = bad[key]; if (!f || !f.job) return update(key); if (newDay()) return;
+    if (!f.job.undo && f.job.seen) { var r = f.job.recs[0], why = gate(f.job.seen, { anyPin: true, face: r.status === '做到' ? r.face : 0 });   // 第十九轮（小V V-022）：做到第几面的，再存前也查面数（3 面变 2 面不送第 3 面）；第十八轮：跟别的按键过同一个关卡；密码换过不算（重打密码后再存是对的，旧编号服务器会挡）
+      if (why) { delete bad[key]; say(key, whom(r) + '：刚才按的' + (r.paper ? '「' + r.paper + '」' : '') + '「' + said(r) + '」没存，' + why + '。请看卡片。', null, true); return draw(); } }
+    var hw = heldWhy(f.job.undo ? '撤回' : (f.job.recs[0] || {}).status, (f.job.recs[0] || {}).cls); if (hw) { say(key, whom(f.job.recs[0]) + '：' + hw + '，没有再送。请看卡片。', null, true); return draw(); }   // 第二十一轮
+    if (f.job.undo) { var mv = moved(f.job.recs, key), r0 = f.job.recs[0]; if (mv.length) { delete bad[key]; saveWait(); say(key, whom(r0) + '：撤回没做完' + (many(f) ? '（已恢复 ' + doneOf(f) + '/' + f.job.total + '）' : '') + '，' + mv.join('、') + '，剩下的没有再送。请看卡片。', null, true); return draw(); } }   // 第二十轮：撤回半路再存，也先查面数（原样再送一定被挡）
+    run(key, f.job);
+  }
+  /* 第十八轮（小V ④）：撤回没做完（已恢复 0/2、1/2）时，这张卡只能按「再存一次」或「放弃剩下的」；别的键不能把没恢复的那一份静静丢掉。 */
+  function openUndo(f) { return !!f && !!f.job && !!f.job.undo && !f.check; }
+  function giveUp(key) {
+    var f = bad[key]; if (!openUndo(f)) return update(key); var L = f.job.recs, r = L[0];
+    var v = cards[key] ? view(key) : null, what = L.map(function (x) { var q = v && x.paper_id && v.find(x.paper_id); return x.status === '没来' ? '「没来」' : q && q.full ? '「' + q.full + '」' : x.paper ? '「' + x.paper + '」' : '「' + said(x) + '」'; }).join('、');
+    delete bad[key]; saveWait(); say(key, whom(r) + '：撤回没做完，放弃了。还没恢复的：' + what + '。请看卡片。', null, true); draw();
+  }
+  function recheck(key) {
+    var f = bad[key]; if (!unsure(f)) { if (D) redraw(key); return; } /* 已经核对完（读回已经处理掉）：只把卡画回来，不再锁住（小V ②） */ if (!D || !pin) { f.check = 'wait'; f.reading = 0; return; }   // locked: 进去 reads and decides it
+    var p = pin, g = gen, my = ++seq, n0 = D.n; f.check = 'wait'; f.reading = my; redraw(key);
+    call('load', [asks()], p).then(function (v) { if (stale(g, p) || !D) return; if (my < readAt) { if (bad[key] === f && f.reading === my) { f.check = 'fail'; redraw(key); } return; } readAt = my;
+      if (v.busy) { if (bad[key] === f && f.reading === my) { f.reading = 0; setTimeout(function () { if (bad[key] === f) recheck(key); }, 3000); } return; }   // 第二十六轮（小V V-039 三）：刚好有人在存，这一次读不准：不当真，过三秒再读
+      D.stop = v.stop || '';
+      if (v.n < n0 || v.bad_lines || v.log_off) {   /* 第二十四轮：换了日子也照查；封条对不上也一样 */ if (v.n < n0 && !shrunk) shrunk = { less: n0 - v.n, bad: v.bad_lines || 0 }; if (v.bad_lines) D.bad_lines = v.bad_lines; if (v.log_off) D.log_off = true; if (bad[key] === f && f.reading === my) f.check = 'fail'; msg(heldNote()); shownHeld = true; redraw(key); return; }   // 第二十三轮（小V V-033）：断线后的核对也要看资料全不全：少了几行 / 有读不懂的 → 留旧卡、这一下还没确认、全部先停
+      take(v); D.bad_lines = v.bad_lines || 0; D.log_off = !!v.log_off; var ln2 = lateNote(v); if (ln2) msg(ln2); applyAsked(); if ('list_bad' in v) { keepList(v); D.list_bad = !!v.list_bad; if (!v.list_bad) { D.papers = v.papers; D.list_at = v.list_at; D.names = v.names; } } if (shrunk && v.n >= n0) shrunk = null; var hn = heldNote(); if (hn || shownHeld) { msg(hn); shownHeld = !!hn; } settle(my); redraw(key); },
+      function (e) { if (stale(g, p)) return; if (e.message === '密码不对。') return lock(e.message, p);   // the password changed: ask it again, keep the change waiting
+        if (bad[key] === f && f.reading === my) { f.check = 'fail'; var r = f.job && f.job.recs[0]; if (r && r.date !== day) say(key, whom(r) + '：「' + said(r) + '」还没确认有没有存到。请看 ' + dm(r.date) + ' 的卡片。'); redraw(key); } });
+  }
+  /* 一条规则：要按多过一下、或打开了再选的动作（第几面、清掉、换卷、再记一份、改名单、先选谁在按），在开始那一刻记住：哪一天、哪一班、哪个学生、哪份卷、
+     那一格的编号、有没有记没来、用的是哪个密码。送出前全部对一次；有一样不同就不送，讲清楚变了什么，请老师重选。没变就用开始时记住的卷和编号送出，
+     所以连还没回到这部手机的改动，服务器也会挡住。只按一下的（做完、没做、没来）在按下那一刻就是开始。 */
+  function snap(key) { var v = view(key); return { key: key, day: v.k.day, cls: v.k.c.id, name: v.k.name, paper: v.p ? v.p.id : '', v: tok(v.k.day, v.k.c.id, v.k.name), absent: !!v.s.absent, said: v.r ? (v.s.absent ? '没来' : said(v.r)) : '还没记', faces: v.p ? +v.p.faces || 0 : 0, lab: lab(v.k.c.id, v.k.name), pin: pin, gen: gen, gate: gateOf(v.k.c.id) }; }
+  /* 第十八轮（小V + 总指挥）：一个总关卡。每一个会送出、再送、或改卡的动作（做完 / 没做 / 没来、第几面、清掉、换卷、再记一份、再存一次、撤回），
+     动手前都先过这里：日子、密码、这一班还有没有这个学生、卡上的卷、这一格的编号、没来、面数、选的那一份还在不在卷单上。
+     有一样跟开始时不一样就不送，提示只讲事实（没送出、哪里变了、请看卡片），不教老师下一步按什么，因为那一句会过时。 */
+  function choices(key, kind) { var v = view(key), p = v.p; if (!p) return []; return v.P.concat(v.ids.filter(function (id) { return !v.P.some(function (x) { return x.id === id; }); }).map(v.find)).filter(function (x) { return kind === 'more' ? x.id !== p.id : !v.s.papers[x.id]; }); }
+  function gate(s, act) {
+    act = act || {};
+    if (!D || (!act.anyPin && (s.pin !== pin || s.gen !== gen))) return '密码换过了';
+    if (s.day !== day) return '日子换了';
+    if (!cards[s.key]) return '名单刚刚改过，这一位已经不在这一班';
+    var v = view(s.key);
+    if (!act.anyPaper && (v.p ? v.p.id : '') !== s.paper) return '这一格的卷刚刚换了';
+    if (tok(s.day, s.cls, s.name) !== s.v || !!v.s.absent !== s.absent) return '这一格刚刚被改过（另一部手机，或刚才的另一下）';
+    if (act.face) { if ((v.p ? +v.p.faces || 0 : 0) !== s.faces) return '这份卷的面数刚刚改了'; if (s.faces && +act.face > s.faces) return '这份卷没有第 ' + act.face + ' 面'; }
+    if (act.id && !choices(s.key, act.kind).some(function (x) { return x.id === act.id; })) { var x = v.find(act.id) || (D.papers.filter(function (q) { return q.id === act.id; })[0]); return '选的' + (x && x.full ? '「' + x.full + '」' : act.name ? '「' + act.name + '」' : '那一份') + '刚刚从卷单拿掉了，卷没有换'; }
+    return '';
+  }
+  function changed(s) { return gate(s); }
+  function stop(s, why) { closeOver(); disarm(); say(s.key, (s.lab || s.name) + '：' + why + '，刚才那一下没有送出。请看卡片。', null, true); if (D) draw(); }
+  function press(key, st, face, s) {
+    if (newDay()) return; if (!s) s = seenOf(key);
+    var hw = heldWhy(st, s.cls); if (hw) return stop(s, hw);   // 第二十一轮
+    if (!me) return askMe(function () { press(key, st, face, s); });
+    var why = changed(s); if (why) return stop(s, why);
+    var v = view(key), k = v.k, p = st === '没来' || v.s.absent && st === '清掉' ? null : v.p;
+    var rec = { date: k.day, cls: k.c.id, name: k.name, status: st, paper_id: p ? p.id : '', paper: p ? p.full : '', faces: p ? p.faces : 0, face: face || 0, by: me, req: newReq(), base: s.v, door: '旧页', gate: s.gate };   // 第二十三轮：哪一页按的、按的那一刻看到的批次（排队、再存一次都用这一个）
+    run(key, { recs: [rec], rec: rec, seen: s, was: JSON.parse(JSON.stringify(v.s)), wasPick: pick[key], pick: v.p ? v.p.id : '' });
+  }
+  function takeBack(key) {
+    if (bad[key] && !(undo && undo.key === key)) { var f = bad[key]; if (f.check || f.job.undo) return; delete bad[key]; if (f.job.wasPick) pick[key] = f.job.wasPick; else delete pick[key]; say(key, ''); update(key); return; }
+    var u = undo && undo.key === key ? undo.job : null; if (!u) return; endUndo(); if (!u.local && newDay()) return;
+    if (u.local) { if (u.wasPick) pick[key] = u.wasPick; else delete pick[key]; update(key); return; }
+    var hw = heldWhy('撤回', cards[key] ? view(key).k.c.id : ''); if (hw) { say(key, labK(key) + '：' + hw + '，撤回没有送出。请看卡片。', null, true); update(key); return; }   // 第二十一轮
+    if (!mine(u)) { say(key, labK(key) + '：撤回没做到（在那之后有人改过）。请看卡片。'); update(key); return; }
+    var L = chain(backTo(cards[key], u.was, u.rec), u.rec), mv = moved(L, key); if (mv.length) { say(key, labK(key) + '：撤回没有送出，' + mv.join('、') + '。请看卡片。', null, true); update(key); return; }   // 第二十轮：先一次过查完才送
+    run(key, { undo: true, recs: L, total: L.length, pick: u.wasPick });
+  }
+
+  /* the card in the middle */
+  // Pictures. The top of page 1 of all papers comes in ONE answer (tops, small server of 27-Dec). A paper that is not in it, or an older small server: its old small pictures (thumbs),
+  // three papers at a time, the open card first; one takes several seconds. A cell always says which it is: 加载中 · 没有图 · 没加载到 (JR 26-Dec 23:09: it was only blank).
+  // 做到第几面 (JR 27-Dec 09:26「一样看不清楚」): the titles of all faces are ONE tall picture, <paper>-cells (make_pics.py); without it the old small pictures, cut at the top.
+  var CELL = 363 / 240, strips = {}, tops = {}, topNow = {}, bigs = {}, xs = {}, picQ = [], picNow = {}, picBad = {};
+  var ZM = '<span class="zm" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg></span>';
+  function topOf(id) { return tops[id] || (pics[id] || {})[1] || ''; }
+  function state(id, face) {
+    if (face && strips[id]) return 'ok'; if (face && D.version && strips[id] === undefined) return picBad[id + '-cells'] ? 'bad' : 'wait';
+    return (face ? (pics[id] || {})[1] : topOf(id)) ? 'ok' : pics[id] ? 'none' : picBad[id] ? 'bad' : 'wait';
+  }
+  var SAY = { none: '没有图', bad: '没加载到', wait: '加载中…' };
+  function faceBox(id, n, N) {
+    var s = state(id, true), old = (pics[id] || {})[n], at = '" data-pic="' + esc(id + '/' + n + '/' + N) + '"'; if (s === 'none' || (s === 'ok' && !strips[id] && !old)) return '<span class="fpb none' + at + '><span class="fp">没有图</span></span>';
+    return '<button type="button" class="fpb' + at + ' data-lookf="' + n + '" aria-label="看大图：第 ' + n + ' 面"><span class="fp">' + (s !== 'ok' ? SAY[s] : strips[id] ? '<img alt="" src="' + strips[id] + '" style="height:' + N * 100 + '%;top:-' + (n - 1) * 100 + '%">' : '<img class="old" alt="" src="' + old + '">') + '</span></button>';
+  }
+  function topBox(x) {
+    var s = state(x.id), at = '" data-top="' + esc(x.id) + '"'; if (s === 'none') return '<span class="pgb none' + at + '><span>没有图</span></span>';
+    return '<button type="button" class="pgb' + at + ' data-look="' + esc(x.id) + '" aria-label="看大图：' + esc(x.short) + '"><span>' + (s === 'ok' ? '<img alt="" src="' + topOf(x.id) + '">' : SAY[s]) + '</span>' + ZM + '</button>';
+  }
+  function picNote() {
+    var N = over.need, F = over.kind === 'face', has = function (s) { return N.filter(function (id) { return state(id, F) === s; }); }, bads = has('bad'), wait = has('wait').length;
+    return bads.length ? '<span>' + (F ? '图' : bads.length + ' 份的图') + '没加载到：' + esc(picBad[bads[0]] || picBad[bads[0] + '-cells']) + '。照样可以选。</span><button type="button" class="b-act" data-again="1">再加载一次</button>'
+      : wait ? '<span>图片加载中' + (N.length > 1 ? '（还有 ' + wait + ' 份）' : '') + '。不用等，可以先选。</span>' : has('none').length === N.length ? (F ? '<span>选最后做完的那一面。</span>' : '') : F ? '<span>选最后做完的那一面。按图看大的，再按两下放大。</span>' : '<span>按图看大的；按卷名就选那一份。</span>';
+  }
+  function paintPics(id) {
+    if (!over || !over.need) return; var ph = over.el.querySelector('.ph'); if (ph) ph.innerHTML = picNote();
+    over.el.querySelectorAll('[data-pic]').forEach(function (e) { var a = e.getAttribute('data-pic').split('/'); if (a[0] === id) e.outerHTML = faceBox(id, +a[1], +a[2]); });
+    over.el.querySelectorAll('[data-top]').forEach(function (e) { var x = over.list[e.getAttribute('data-top')]; if (x.id === id) e.outerHTML = topBox(x); });
+  }
+  function askTops(ids, first) {
+    ids = ids.filter(function (id, i) { return !topOf(id) && !topNow[id] && ids.indexOf(id) === i && !(pics[id] && !Object.keys(pics[id]).length); });
+    if (!D.version) return askPics(ids, first);
+    if (!ids.length) return; ids.forEach(function (id) { topNow[id] = true; delete picBad[id]; });
+    call('tops', [ids]).then(function (x) { ids.forEach(function (id) { if (x[id]) tops[id] = x[id]; }); }, function () {}).then(function () { ids.forEach(function (id) { delete topNow[id]; paintPics(id); }); askPics(ids.filter(function (id) { return !tops[id]; }), first); });
+  }
+  function askPics(ids, first) {
+    ids = ids.filter(function (id, i) { return (/-cells$/.test(id) ? strips[id.slice(0, -6)] === undefined : !pics[id]) && !picNow[id] && ids.indexOf(id) === i; }); ids.forEach(function (id) { delete picBad[id]; });
+    var rest = picQ.filter(function (id) { return ids.indexOf(id) < 0; }); picQ = first ? ids.concat(rest) : rest.concat(ids);
+    while (Object.keys(picNow).length < 3 && picQ.length) getPic(picQ.shift());
+  }
+  function picWhy(e) { return e.name === 'AbortError' ? '等了 40 秒还没到' : why(e); }
+  // one more try by itself when the line broke; not when the small server said no, not after 40 seconds
+  function twice(fn, a) { return call(fn, a).catch(function (e) { if (e.said || e.name === 'AbortError') throw e; return new Promise(function (r) { setTimeout(r, 800); }).then(function () { return call(fn, a); }); }); }
+  function askFaces(ids, first) { askPics(ids.filter(function (id) { return !strips[id]; }).map(function (id) { return D.version && strips[id] === undefined && !(pics[id] && !Object.keys(pics[id]).length) ? id + '-cells' : id; }), first); }
+  // the tall picture must hold as many faces as the list says; a paper printed anew with other faces falls back to the old pictures
+  function fits(u, id) {
+    var p = D.papers.filter(function (x) { return x.id === id; })[0]; if (!u || !p) return Promise.resolve(false);
+    return new Promise(function (r) { var i = new Image(); i.onload = function () { r(Math.abs(i.naturalHeight / i.naturalWidth * CELL - p.faces) < 0.1); }; i.onerror = function () { r(false); }; i.src = u; });
+  }
+  function getPic(id) {
+    picNow[id] = true; var base = id.slice(0, -6), more = [];
+    if (/-cells$/.test(id)) return void twice('big', [id]).then(function (u) { return fits(u, base).then(function (y) { strips[base] = y ? u : ''; if (!y) more = [base]; }); }, function (e) { picBad[id] = picWhy(e); }).then(function () { delete picNow[id]; paintPics(base); askPics(more, true); });
+    twice('thumbs', [id]).then(function (x) { pics[id] = x; }, function (e) { picBad[id] = picWhy(e); }).then(function () { delete picNow[id]; paintPics(id); askPics([]); });
+  }
+  // on opening the page or another day: the top of every paper the cards can hold (older small server: the first three of a class), and all the faces of the paper on each card
+  function earlyPics() {
+    D.papers.forEach(function (p) { if (!p.faces && !pics[p.id]) pics[p.id] = {}; });   // no faces in the list = the program made no pictures (复习卷)
+    var a = [], b = []; Object.keys(cards).forEach(function (k) { var v = view(k); if (v.p) a.push(v.p.id); (D.version ? v.P : v.P.slice(0, 3)).forEach(function (p) { b.push(p.id); }); }); askFaces(a.filter(function (id) { return !pics[id]; })); askTops(a.concat(b));
+  }
+
+  /* the pages of a paper, large. From 做到第几面 (n): all faces, swipe or ‹ ›; from 换卷: page 1 only. Only looking: nothing is recorded; only the yellow button records, and it always says which face. */
+  function closeBig() { if (big) { big.el.remove(); big = null; } }
+  function picOf(k) { return k > 1 ? big.x.id + '-p' + k : big.x.id; }
+  function slide(k) {
+    var id = big.x.id, u = bigs[picOf(k)], old = u === '' ? (pics[id] || {})[k] : '', bad = big.bad[k];
+    return u || old ? (u ? '' : '<p class="sub">这是旧的小图，清楚的那张还没有。</p>') + '<img alt="第 ' + k + ' 面" src="' + (u || old) + '">'
+      : '<div class="bigpg">' + (bad === undefined ? '大图加载中…' : '<span>大图没加载到' + (bad ? '：' + esc(bad) : '') + '</span><button type="button" class="b-act" data-bigagain="' + k + '">再加载一次</button>') + '</div>';
+  }
+  // only the face on the screen and the ones beside it are kept as pictures: twelve large ones are too much for a phone
+  function drawBig() {
+    if (!big) return; big.el.querySelectorAll('.sl').forEach(function (e, i) { var h = Math.abs(i + 1 - big.n) < 2 ? slide(i + 1) : '<div class="bigpg"></div>'; if (e.was !== h) { e.innerHTML = h; e.was = h; } });
+    var q = function (s) { return big.el.querySelector(s); }; if (!big.face) return; q('.bigh b').textContent = '第 ' + big.n + ' 面（共 ' + big.N + ' 面）';
+    q('[data-take]').textContent = '做到第 ' + big.n + ' 面'; var to = big.want || big.n; q('[data-go="-1"]').disabled = to < 2; q('[data-go="1"]').disabled = to >= big.N;
+  }
+  function getBig(k, again) {
+    var mine = big, id = big.x.id, pic = picOf(k); if (k < 1 || k > big.N || big.now[k] || bigs[pic] || (big.bad[k] !== undefined && !again)) return Promise.resolve();
+    delete big.bad[k]; big.now[k] = true; drawBig();
+    var old = function () { return pics[id] ? null : twice('thumbs', [id]).then(function (x) { pics[id] = x; paintPics(id); }); };
+    return (D.version ? twice('big', [pic]) : Promise.resolve('')).then(function (u) { bigs[pic] = u; return u ? null : old(); }).then(function () { if (!bigs[pic] && !(pics[id] || {})[k]) mine.bad[k] = ''; }, function (e) { mine.bad[k] = picWhy(e); }).then(function () { delete mine.now[k]; if (big === mine) drawBig(); });
+  }
+  function showBig(k) { var mine = big; if (k !== big.n) big.zoom(1); big.n = k; drawBig(); getBig(k).then(function () { if (big === mine && big.n === k) { getBig(k + 1); getBig(k - 1); } }); }
+  function openBig(x, choose, n) {
+    closeBig(); var e = document.createElement('div'), N = n ? x.faces : 1, s = '', go = function (d, t, a) { return '<button type="button" data-go="' + d + '" aria-label="' + a + '">' + t + '</button>'; }; e.className = 'ov2'; for (var i = 0; i < N; i++) s += '<div class="sl"></div>';
+    e.innerHTML = '<div class="bigv" role="dialog" aria-modal="true" aria-label="大图">' + (n ? '<div class="bigh">' + go(-1, '‹', '上一面') + '<h3><small>' + esc(x.short) + '</small><b></b></h3>' + go(1, '›', '下一面') + '</div>' : '<h3>' + esc(x.short) + ' · 第 1 面</h3>') + '<div class="bigsc">' + s + '</div><div class="bigrow"><button type="button" class="b-act" data-back="1">回去</button><button type="button" class="b-main" data-take="1">选这份</button></div></div>';
+    document.body.appendChild(e); big = { x: x, el: e, face: !!n, N: N, n: n || 1, bad: {}, now: {}, want: 0, z: 1, zoom: function () {} }; var sc = e.querySelector('.bigsc'), take = e.querySelector('[data-take]'), finger = false, timer = 0, since = 0;
+    // off(k): how far face k is from its place on the screen, in pixels. The yellow button is locked from the first touch or ‹ › until the pages lie still with one face exactly in place, and the press looks once more:
+    // the face on the screen = the face on the button = the face that is recorded (小V 27-Dec: pressed in the first 2 pixels, face 1 was recorded instead of 2)
+    var off = function (k) { return sc.children[k - 1].getBoundingClientRect().left - sc.getBoundingClientRect().left; };
+    var near = function () { var b = 1; for (var k = 2; k <= N; k++) if (Math.abs(off(k)) < Math.abs(off(b))) b = k; return b; };
+    var lock = function () { if (!take.disabled) since = Date.now(); take.disabled = true; clearTimeout(timer); timer = setTimeout(rest, 180); };
+    var rest = function () {
+      if (!big || big.el !== e || finger) return; var k = near(), late = Date.now() - since > 1500; if (k !== big.n) showBig(k);
+      if (big.want && k !== big.want) { if (!late) return lock(); k = big.want; } big.want = 0; drawBig();
+      if (Math.abs(off(k)) >= 1) { sc.scrollTo({ left: sc.scrollLeft + off(k), behavior: 'auto' }); return lock(); } take.disabled = false;
+    };
+    // larger or back: the place under the finger (x, y) stays under it. The page moves inside its slide (scrollLeft, scrollTop), so it cannot leave the paper or reach the next face
+    big.zoom = function (z, x, y, slow) {
+      var s = sc.children[big.n - 1], im = s.querySelector('img'), was = big.z; if (z < 1.15) z = 1; if (z > 3) z = 3; if (!im || z === was) return; if (was === 1) { if (Math.abs(off(big.n)) >= 1) return; sc.style.height = sc.getBoundingClientRect().height + 'px'; }
+      var r = im.getBoundingClientRect(), in1 = function (v) { return Math.min(1, Math.max(0, v || 0)); }, fx = in1((x - r.left) / r.width), fy = in1((y - r.top) / r.height); big.z = z;
+      sc.classList.toggle('zoomed', z > 1); im.style.width = z > 1 ? z * 100 + '%' : ''; if (z === 1) sc.style.height = '';
+      var b = s.getBoundingClientRect(); s.scrollLeft = z > 1 ? fx * im.offsetWidth - (x - b.left) : 0; s.scrollTop = z > 1 ? im.offsetTop - s.offsetTop + fy * im.offsetHeight - (y - b.top) : 0;
+      if (slow && im.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) im.animate([{ transform: 'scale(' + was / z + ')', transformOrigin: fx * 100 + '% ' + fy * 100 + '%' }, { transform: 'none', transformOrigin: fx * 100 + '% ' + fy * 100 + '%' }], { duration: 160, easing: 'ease-out' });
+      if (z > 1) sharp(im, picOf(big.n));
+    };
+    // the picture twice as large comes only when it is needed; until then (or when there is none) the one that is there
+    var sharp = function (im, pic) {
+      var put = function (u) { if (!u || !im.isConnected || !big || big.el !== e || big.z === 1) return; var t = new Image(); t.onload = function () { if (im.isConnected && im.getAttribute('data-x') !== '1') { im.setAttribute('data-x', '1'); im.src = u; } }; t.src = u; };
+      if (im.getAttribute('data-x') || !D.version || !bigs[pic]) return; if (xs.pic === pic) return put(xs.u); if (xs.now === pic) return; xs.now = pic;
+      twice('big', [pic + '-x']).then(function (u) { xs = { pic: pic, u: u }; put(u); }, function () { if (xs.now === pic) xs.now = ''; });
+    };
+    // One finger. Larger: we move the page ourselves. Whole: the browser swipes to the next face, but a finger that pulls where there is nothing (past the first or last face, up or down) is stopped here:
+    // left to itself the browser takes it as 上一页 or 重新整理 and leaves the page (seen in the test, 27-Dec; overscroll-behavior did not stop it).
+    var one = null, glide = 0, drag = function (ev, t) {
+      var s = sc.children[big.n - 1], dx = t.clientX - one.x, dy = t.clientY - one.y, now = Date.now();
+      if (big.z > 1) { ev.preventDefault(); s.scrollLeft -= dx; s.scrollTop -= dy; var ms = Math.max(1, now - one.at); one = { x: t.clientX, y: t.clientY, at: now, vx: dx / ms, vy: dy / ms }; return; }
+      if (one.stop === undefined && Math.hypot(dx, dy) > 1) one.stop = Math.abs(dy) > Math.abs(dx) ? s.scrollHeight <= s.clientHeight + 1 || (dy > 0 && s.scrollTop <= 0) : (dx > 0 && sc.scrollLeft <= 1) || (dx < 0 && sc.scrollLeft >= sc.scrollWidth - sc.clientWidth - 1); if (one.stop && ev.cancelable) ev.preventDefault();
+    };
+    var slide2 = function () {      // the page runs on a little when the finger leaves
+      if (!one || big.z === 1 || !one.vx && !one.vy || Date.now() - one.at > 60) return; var s = sc.children[big.n - 1], vx = one.vx, vy = one.vy, t0 = 0;
+      var go = function (t) { if (!big || big.el !== e || big.z === 1) return; var ms = t0 ? Math.min(40, t - t0) : 16; t0 = t; s.scrollLeft -= vx * ms; s.scrollTop -= vy * ms; var k = Math.pow(0.995, ms); vx *= k; vy *= k; if (Math.hypot(vx, vy) > 0.04) glide = requestAnimationFrame(go); }; glide = requestAnimationFrame(go);
+    };
+    var tap = null, two = null, gap = function (t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); };
+    // two fingers count anywhere on this screen (one of them easily lands beside the picture); one finger only on the picture
+    e.addEventListener('touchstart', function (ev) { var t = ev.touches, on = sc.contains(ev.target); cancelAnimationFrame(glide); one = on && t.length === 1 ? { x: t[0].clientX, y: t[0].clientY, at: Date.now() } : null; if (t.length === 2) { ev.preventDefault(); tap = null; two = { d: gap(t), z: big.z }; } else if (!on) tap = null; else if (t.length === 1) { var o = tap; tap = { x: t[0].clientX, y: t[0].clientY, at: Date.now() }; tap.twice = !!o && o.done && tap.at - o.done < 320 && Math.hypot(tap.x - o.x, tap.y - o.y) < 40; } }, { passive: false });
+    e.addEventListener('touchmove', function (ev) { var t = ev.touches; if (two && t.length === 2) { ev.preventDefault(); big.zoom(Math.max(1.16, two.z * gap(t) / two.d), (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); return; } if (one && t.length === 1) drag(ev, t[0]); if (tap && t.length === 1 && Math.hypot(t[0].clientX - tap.x, t[0].clientY - tap.y) > 12) tap = null; }, { passive: false });
+    e.addEventListener('touchend', function (ev) {
+      if (!ev.touches.length) { slide2(); one = null; }
+      if (two) { if (ev.touches.length < 2) { two = null; if (big.z < 1.25) big.zoom(1); } return; } if (!tap || ev.touches.length) return; if (Date.now() - tap.at > 350) { tap = null; return; }
+      if (tap.twice) { ev.preventDefault(); big.zoom(big.z > 1 ? 1 : 2.5, tap.x, tap.y, true); tap = null; } else tap.done = Date.now();
+    }, { passive: false });
+    e.addEventListener('touchcancel', function () { tap = two = one = null; }); var mouse = true; sc.addEventListener('pointerdown', function (ev) { mouse = ev.pointerType === 'mouse'; }); sc.addEventListener('dblclick', function (ev) { if (mouse) big.zoom(big.z > 1 ? 1 : 2.5, ev.clientX, ev.clientY, true); });
+    drawBig(); if (n > 1) sc.scrollLeft += off(n); showBig(big.n);
+    if (n) {
+      sc.onscroll = function () { if (!big || big.el !== e) return; lock(); var k = near(); if (k !== big.n) showBig(k); };
+      sc.ontouchstart = function () { finger = true; big.want = 0; lock(); }; e.ontouchend = e.ontouchcancel = function (ev) { if (finger) { finger = ev.touches.length > 0; lock(); } };
+    }
+    e.onclick = function (ev) {
+      if (ev.target === e || ev.target.closest('[data-back]')) return closeBig(); var a = ev.target.closest('[data-bigagain]'), g = ev.target.closest('[data-go]'); if (a) return void getBig(+a.getAttribute('data-bigagain'), true);
+      if (g) { big.zoom(1); big.want = Math.min(N, Math.max(1, (big.want || big.n) + +g.getAttribute('data-go'))); lock(); drawBig(); return sc.scrollTo({ left: sc.scrollLeft + off(big.want), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+      if (!ev.target.closest('[data-take]')) return; var k = big.n; if (n && (finger || big.want || k !== near() || Math.abs(off(k)) >= 1 || take.textContent !== '做到第 ' + k + ' 面')) return lock(); closeBig(); choose(n ? k : x.id);
+    };
+  }
+
+  /* who is pressing: asked once on this phone; a press that was waiting goes on by itself */
+  function askMe(then) {
+    closeOver(); var e = document.createElement('div'); e.className = 'ov';
+    e.innerHTML = '<div class="ovc" role="dialog" aria-modal="true" aria-label="谁在按"><h3>这部手机是谁在按？</h3><p class="sub">选一次，这部手机就会记得。</p>' + ME.map(function (m) { return '<button type="button" class="who ' + (m === me ? 'b-sec' : 'b-quiet') + '" data-me="' + m + '">' + (m === me ? '✔ ' : '') + m + '</button>'; }).join('') + (me ? '<button type="button" class="b-act big" data-x="1">回去</button>' : '') + '</div>';
+    document.body.appendChild(e); over = { el: e, kind: 'me' };
+    e.onclick = function (ev) {
+      var b = ev.target.closest('[data-me]'); if (!b) { if (me && (ev.target === e || ev.target.closest('[data-x]'))) closeOver(); return; }
+      me = b.getAttribute('data-me'); try { localStorage.setItem('jrTrialMe', me); } catch (x) {} closeOver(); draw(); if (then) then();
+    };
+  }
+  function closeOver() { closeBig(); if (over) { over.el.remove(); over = null; } }
+  function openOver(key, kind) {
+    closeOver(); var v = view(key), p = v.p, t = '', need = [], list = {};
+    if (kind === 'face') {
+      for (var n = 1; n <= (p.faces || 12); n++) { var b = '<button type="button" class="fc" data-face="' + n + '" aria-label="选第 ' + n + ' 面">' + (p.faces ? '第 ' + n + ' 面' : n) + '</button>'; t += p.faces ? '<div class="fr">' + faceBox(p.id, n, p.faces) + b + '</div>' : b; }
+      t = '<div class="fh"><h3>做到第几面？</h3><button type="button" class="b-act" data-x="1">回去</button></div>' + (p.faces ? '<p class="ph"></p><div class="fgal">' + t + '</div>' : '<p class="sub">按最后做完的那一面</p><div class="fg">' + t + '</div>'); if (p.faces) need = [p.id];
+    } else {
+      var L = v.P.concat(v.ids.filter(function (id) { return !v.P.some(function (x) { return x.id === id; }); }).map(v.find)).filter(function (x) { return kind === 'more' ? x.id !== p.id : !v.s.papers[x.id]; });
+      t = '<h3>' + (kind === 'more' ? '再记哪一份？' : '手上是哪一份？') + '</h3><p class="ph"></p>' + L.map(function (x) {
+        var r = v.s.papers[x.id], last = lastTime(v.k, x.id), notes = [x.faces ? x.faces + ' 面' : '', r ? '✔ 已记：' + said(r) + '（按了可以改）' : '', x.short.replace(/\s/g, '').indexOf(x.about.replace(/\s/g, '')) > 0 ? '' : x.about, last ? '上次 ' + last : ''].filter(Boolean); need.push(x.id); list[x.id] = x;
+        return '<div class="pick' + (x.id === p.id && !v.adding ? ' on' : '') + '">' + topBox(x) + '<button type="button" class="pkt" data-paper="' + esc(x.id) + '" aria-pressed="' + (x.id === p.id && !v.adding) + '"><b>' + esc(x.short) + '</b><small>' + esc(notes.join(' · ')) + '</small></button></div>';
+      }).join('');
+    }
+    var e = document.createElement('div'); e.className = kind === 'face' ? 'ov gal' : 'ov'; e.innerHTML = '<div class="ovc" role="dialog" aria-modal="true" aria-label="选择">' + t + (kind === 'face' ? '' : '<button type="button" class="b-act big" data-x="1">回去</button>') + '</div>';
+    document.body.appendChild(e); over = { key: key, kind: kind, el: e, need: need, list: list }; var ask = function () { (kind === 'face' ? askFaces : askTops)(need.slice(), true); need.forEach(paintPics); }; ask();
+    var started = seenOf(key);
+    var choose = function (id) { if (newDay()) return closeOver(); var why = gate(started, { kind: kind, id: id, name: (list[id] || {}).full }); if (why) return stop(started, why); closeOver(); var was = pick[key]; pick[key] = id;   /* 换卷、再记一份同一个关卡（第十八轮 小V ①） */
+      if ((view(key).p || {}).id !== id) { if (was) pick[key] = was; else delete pick[key]; return stop(started, '选的那一份现在不能选，卷没有换'); } if (kind === 'pick' && !v.adding) { turn++; setUndo(key, { local: true, wasPick: was }); } update(key); };
+    var chooseFace = function (n) { closeOver(); if (newDay()) return; var why = gate(started, { face: n }); if (why) return stop(started, why); press(key, '做到', n, started); };   /* 第十八轮：先过总关卡（卡还在、卷、编号、面数），再送 */
+    e.onclick = function (ev) {
+      if (ev.target === e || ev.target.closest('[data-x]')) return closeOver();
+      if (ev.target.closest('[data-again]')) return ask();
+      var g = ev.target.closest('[data-look]'); if (g) return openBig(list[g.getAttribute('data-look')], choose);
+      var h = ev.target.closest('[data-lookf]'); if (h) return openBig(p, chooseFace, +h.getAttribute('data-lookf'));
+      var f = ev.target.closest('[data-face]'), x = ev.target.closest('[data-paper]'); if (!f && !x) return; if (x) return choose(x.getAttribute('data-paper')); chooseFace(+f.getAttribute('data-face'));
+    };
+  }
+  $('list').onclick = function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    var w = b.getAttribute('data-who'), a = b.getAttribute('data-a');
+    if (b.hasAttribute('data-change')) return askMe();
+    if (b.hasAttribute('data-wcheck')) return recheck('who|' + b.getAttribute('data-wcheck'));
+    if (w === 'open') { var o = b.getAttribute('data-c'); whoOpen[o] = !whoOpen[o]; draw(); return; }
+    if (w !== null) { var cid = b.getAttribute('data-c'); if (w) { var nowIn = (D.people[cid] || []).indexOf(w) >= 0, sawIn = b.getAttribute('data-on') !== '1';
+        if (nowIn !== sawIn || (b.getAttribute('data-pv') || '') !== (((D.pv || {})[cid]) || '')) { say('who|' + cid, w + '：名单刚刚改过，刚才那一下没有送出。请看名单。'); return draw(); } }
+      who(cid, w, b.getAttribute('data-on') === '1', w ? null : bad['who|' + cid].rec, w ? { pin: pin, gen: gen, pv: b.getAttribute('data-pv') || '', gate: gateOf(cid) } : null); return; }
+    var box = b.closest('[data-k]'), key = box && box.getAttribute('data-k'); if (!a || !key || busy[key]) return;
+    if (bad[key] && bad[key].check && a !== '核对') return;
+    if (openUndo(bad[key]) && a !== '再存' && a !== '放弃') return;
+    endUndo(key); if (a !== '清掉' || armed !== key) disarm(); turn++;
+    if (a === '做完' || a === '没做' || a === '没来') press(key, a);
+    else if (a === '第几面') { update(key); openOver(key, 'face'); }
+    else if (a === '换卷' || a === '再记') { update(key); openOver(key, a === '换卷' ? 'pick' : 'more'); }
+    else if (a === '撤回') takeBack(key);
+    else if (a === '再存') resave(key);
+    else if (a === '放弃') giveUp(key);
+    else if (a === '核对') recheck(key);
+    else if (a === '先不记') { delete pick[key]; update(key); }
+    else if (a === '清掉') { if (armed === key) { var s0 = armedAt; disarm(); press(key, '清掉', 0, s0); } else { armed = key; armedAt = seenOf(key); armTimer = setTimeout(function () { armed = ''; update(); }, 3000); update(key); } }
+  };
+
+  /* who is in a class */
+  function who(cid, name, on, rec, s) {
+    var key = 'who|' + cid; if (busy[key] || (!rec && newDay())) return; if (!me) return askMe(function () { who(cid, name, on, rec, s); });
+    if (s && (s.pin !== pin || s.gen !== gen || (((D && D.pv) || {})[cid] || '') !== s.pv || ((D.people[cid] || []).indexOf(name) >= 0) === on)) { say(key, name + '：名单在你选谁在按的时候改过了，刚才那一下没有送出。请看名单。'); return draw(); }
+    var hw = heldWhy('名单', cid); if (hw) { say(key, name + '：' + hw + '，没有送出。'); return draw(); }   // 第二十二轮：名单也照样停；第二十三轮（小V V-033）：名单再存一次也停
+    rec = rec || { cls: cid, name: name, on: on, by: me, req: newReq(), base: s ? s.pv : ((D && D.pv) || {})[cid] || '', door: '旧页', gate: s && s.gate !== undefined ? s.gate : gateOf(cid) }; busy[key] = true; delete bad[key]; whoGo[key] = rec; savePend(); draw();
+    var p = pin, g = gen; call('who', [rec], p).then(function (v) { take(v); if (D) say(key, ''); }, function (e) { if (!e.said || e.unsure || e.message === '记录已经改过。') { bad[key] = { rec: rec, check: 'wait', since: ++seq, refused: e.message === '记录已经改过。' && !e.unsure, why: e.said && e.unsure ? e.message : '' }; return setTimeout(function () { recheck(key); }); }
+      bad[key] = { why: e.message, rec: rec }; if (e.message === '密码不对。') { bad[key].old = true; if (!stale(g, p)) lock(e.message, p); } }).then(function () { delete busy[key]; delete whoGo[key]; savePend(); draw(); });
+  }
+  function whoBox(c) {
+    var key = 'who|' + c.id, have = D.people[c.id], all = [].concat.apply([], c.grades.map(function (g) { return D.names[g] || []; })).concat(c.students).filter(function (n, i, L) { return L.indexOf(n) === i; });
+    var b = function (n, t, on) { return '<button type="button" class="who b-quiet" data-c="' + esc(c.id) + '" data-who="' + esc(n) + '" data-on="' + (on ? 1 : 0) + '" data-pv="' + esc(((D.pv || {})[c.id]) || '') + '">' + esc(t) + '</button>'; };
+    if (busy[key]) return '<div class="c"><p class="sub">保存中…</p></div>';
+    if (bad[key] && bad[key].check === 'wait') return '<div class="c"><p class="sub">还没确认有没有存到，正在核对名单…</p></div>';
+    if (bad[key] && bad[key].check === 'fail') return '<div class="c"><p class="warn">还没确认「' + esc(bad[key].rec.name) + '」有没有' + (bad[key].rec.on ? '加进' : '拿出') + '这一班：名单也还没读到。</p><button type="button" class="who b-quiet" data-wcheck="' + esc(c.id) + '">再核对</button></div>';
+    if (bad[key] && bad[key].old) return '<div class="c"><p class="warn">上一次改名单没存到（那时用的是换之前的密码）。</p>' + b('', '再存一次') + '</div>';
+    if (bad[key]) return '<div class="c"><p class="warn">没保存到（' + esc(bad[key].why) + '）</p>' + b('', '再存一次') + '</div>';
+    if (have.length && !whoOpen[c.id]) return '';
+    return '<div class="c"><p class="sub">' + (have.length ? '这一班多了谁、少了谁：点名字加上或拿掉，之后每一天都照新的名单。' : '来的是哪一位？点一次，以后会记得') + '</p>' + all.map(function (n) { var on = have.indexOf(n) >= 0; return b(n, (on ? '✔ ' : '') + n, !on); }).join('') + (all.length ? '' : '<p class="warn">名单还没读到。</p>') + '</div>';
+  }
+
+  /* the whole page: on opening, another day, another pupil in the list */
+  function today() { return D.days.filter(function (d) { return d.date === day; })[0]; }
+  // a day with its own `classes` shows only those; a class with `days` shows on no other day (JR 26-Dec: only four brothers today)
+  function classes() { var T = today(); return D.classes.filter(function (c) { return T.classes ? T.classes.indexOf(c.id) >= 0 : !c.days; }); }
+  var drawn = ''; function people() { var T = today(); return T && T.on ? JSON.stringify(classes().map(function (c) { return D.people[c.id]; })) : ''; }
+  // the line under the date: a sentence, and with a class also how many are done
+  function count(t, done, all) { $('info').textContent = t; $('bar').hidden = $('frac').hidden = !all; $('count').className = all ? 'count' : 'count say'; if (all) { $('fill').style.width = 100 * done / all + '%'; $('frac').textContent = done + '/' + all; } }
+  function head() { var K = Object.keys(cards), left = K.filter(function (k) { return !view(k).r && !view(k).ids.length; }).length; count(K.length ? (left ? '还有 ' + left + ' 位没记' : '全部记了') : '', K.length - left, K.length); }
+  function draw(key) {
+    if (!D) return;
+    var on = D.days.filter(function (d) { return d.on && d.date <= D.today; }).map(function (d) { return d.date; }), T = today(), L = $('list'), y = window.scrollY, top = cards[key] && cards[key].el.getBoundingClientRect().top;
+    $('day').textContent = show(day); $('prev').disabled = !on.some(function (d) { return d < day; }); $('next').disabled = !on.some(function (d) { return d > day; }) && day >= D.today;
+    cards = {}; shown = {}; drawn = people();
+    if (!T || !T.on) {
+      var nx = D.days.filter(function (d) { return d.on && d.date > day; })[0]; L.textContent = '';
+      count((T ? T.why : '假期班完了') + (nx ? '。下一堂 ' + show(nx.date) : '')); $('foot').textContent = on.length ? '按左上角 ‹ 可以看、补记前一堂。' : ''; return;
+    }
+    L.innerHTML = '<div class="clsh me"><span>这部手机：<b>' + (me || '还没选') + '</b></span><button type="button" class="b-act" data-change="1">' + (me ? '换人' : '选谁按') + '</button></div>' + classes().map(function (c) {
+      return '<div class="clsh"><h2>' + esc(c.name) + '</h2>' + (D.people[c.id].length ? '<button type="button" class="b-act" data-who="open" data-c="' + esc(c.id) + '">' + (whoOpen[c.id] ? '名字好了' : '改名单') + '</button>' : '') + '</div><section>' + D.people[c.id].map(function (n) { var k = day + '|' + c.id + '|' + n; cards[k] = { c: c, name: n, day: day }; return '<div class="c pupil" data-name="' + esc(n) + '" data-k="' + esc(k) + '"></div>'; }).join('') + whoBox(c) + '</section>';
+    }).join('');
+    L.querySelectorAll('[data-k]').forEach(function (e) { cards[e.getAttribute('data-k')].el = e; }); update(); head();
+    $('foot').textContent = (T.time ? '上课 ' + lesson(T.time) + '。' : '') + (D.list_at.slice(0, 10) < day ? '卷单是 ' + clock(D.list_at) + ' 的。今天的新卷可能还没进来。' : '卷单更新：' + clock(D.list_at) + '。') + (D.version ? '小程序：' + D.version + '，会记下谁按的。' : '小程序还是旧的，还不会记下谁按的。');
+    window.scrollTo(0, y); if (cards[key]) window.scrollBy(0, cards[key].el.getBoundingClientRect().top - top);
+  }
+  function go(step) {
+    var on = D.days.filter(function (d) { return d.on && d.date <= D.today; }).map(function (d) { return d.date; }).concat(D.today).filter(function (d, i, L) { return L.indexOf(d) === i; }).sort();
+    var m = step < 0 ? on.filter(function (d) { return d < day; }).pop() : on.filter(function (d) { return d > day; })[0]; if (m) { endUndo(); disarm(); day = m; msg(''); draw(); earlyPics(); window.scrollTo(0, 0); }
+  }
+  // the line beside the box says what happened to THIS try: checking · wrong · no network (JR 29-Dec 22:04)
+  function pinSay(t, how) { $('pinSay').textContent = t || ''; $('pinSay').className = 'pinsay' + (how ? ' ' + how : ''); $('pin').classList.toggle('bad', how === 'bad'); }
+  function pinBusy(on) { $('pinGo').disabled = on; $('pinGo').textContent = on ? '核对中…' : '进去'; $('pin').readOnly = on; }
+  var OLDPIN = '这部手机存的密码不对了（可能换过密码）。请打新的密码。';
+  // gen = the login round. A new round starts when the page locks or a password is typed; an answer to an older round changes nothing
+  var gen = 0, loadNow = 0, loadG = -1;
+  function stale(g, p) { return g !== gen || p !== pin; }
+  // the phone keeps only a password that just worked, never an empty one; it forgets one only if it is still the one that was refused
+  function keep(p) { if (p) try { localStorage.setItem('jrTrialPin', p); } catch (x) {} }
+  function forget(p) { try { if (p && localStorage.getItem('jrTrialPin') === p) localStorage.removeItem('jrTrialPin'); } catch (x) {} }
+  function retry(t) { $('retryBox').hidden = !t; $('retrySay').textContent = t || ''; }
+  function lock(t, p) { gen++; Object.keys(bad).forEach(function (k) { if (unsure(bad[k])) { bad[k].check = 'wait'; bad[k].reading = 0; } });   // a read sent before this lock no longer counts: 进去 reads again (小V 30-Dec ②)
+    closeOver(); endUndo(); disarm(); D = null; cards = {}; $('list').textContent = ''; count(''); $('foot').textContent = ''; retry(''); $('pinBox').hidden = false; msg('');   // 学生的提示留着：重新打密码后还在
+    if (t === '密码不对。') { p = p === undefined ? pin : p; forget(p); if (pin === p) pin = ''; pinSay(OLDPIN + (Object.keys(bad).some(function (k) { return unsure(bad[k]); }) ? '进去后会先核对刚才还没确认的那一下。' : ''), 'bad'); } else pinSay(t, t ? 'bad' : ''); }
+  function firstMe() { if (!me && !over && Object.keys(cards).length) askMe(); }
+  /* 31-Dec（Jr 两台机试）：画面开着、在前台时，每 15 秒自己读一次新的，另一部手机记的不用刷新也会出来。
+     这几种时候不读：正在送、正在核对、开着选卷 / 选面 / 名单、按了一下清掉还在等第二下、撤回那 6 秒、刚刚 15 秒内已经读过或刚存好。
+     读到的跟画面上一样就不重画；读不到也不出声（下一次再试）。按下去的那一下照旧用按下那一刻的卡和编号送，服务器会挡旧的。 */
+  /* 多快读（小V 四）：最近 10 分钟读到不是这部手机按的改动（另一部在用）→ 15 秒；不然 45 秒。连着读不到：每次加倍，最多 2 分钟。
+     这部手机按的每一下都记住编号（myReq），读回来看到的编号不是自己的，才算另一部在用。 */
+  var fresh = 0, lastSeen = '', otherAt = 0, myReq = {}, lastTok = null, failN = 0;
+  function spot(v) { var t = {}; Object.keys(v.state || {}).forEach(function (d) { Object.keys(v.state[d] || {}).forEach(function (k) { t[d + '|' + k] = v.state[d][k].v || ''; }); }); Object.keys(v.pv || {}).forEach(function (c) { t['名单|' + c] = v.pv[c] || ''; });
+    if (lastTok) Object.keys(t).forEach(function (k) { if (t[k] && t[k] !== lastTok[k] && !myReq[t[k]]) otherAt = Date.now(); }); lastTok = t; }
+  function due() { if (window.JRPOLL !== undefined && window.JRPOLL !== null) { var w = +window.JRPOLL; return w > 0 ? w : 0; }
+    var L = window.JRPOLLS || [15000, 45000], base = Date.now() - otherAt < 600000 ? L[0] : L[1]; return Math.min(base * Math.pow(2, failN), 120000); }
+  setInterval(function () { var w = due(); if (!w || document.hidden || !D || !pin || loadNow || over || armed || undo || Object.keys(busy).length || Object.keys(whoOpen).length) return;
+    if (Object.keys(bad).some(function (k) { return bad[k] && bad[k].check === 'wait'; })) return; if (Date.now() - fresh < w) return; load('', true); }, 1000);   // 只有正在核对的才挡；停在「还没确认」的不挡全页
+  function load(note, quiet) {
+    if (!pin) { lock(''); return; }
+    if (loadNow && loadG === gen) return;   // one at a time: switching back to the page twice sends one
+    var p = pin, g = gen, mine = ++turnLoad, my = ++seq, n0 = D ? D.n : 0; loadNow = mine; loadG = g; fresh = Date.now(); if (!quiet) retry('');   // n0：这一次读出去时卡上有几行（第二十二轮）。第二十三轮（小V V-033）：之前这一句注释把后面的程序吃掉了
+    if (!D) count('加载中…');
+    call('load', [asks()], p).then(function (v) { if (stale(g, p) || my < readAt) return; if (v.busy) { setTimeout(function () { load(note, quiet); }, 3000); return; } /* 第二十六轮：这一次读不准（有人在存），过三秒再读 */ readAt = my; keepList(v); var old = D && D.today; if (D && v.n < D.n) {   /* 第二十四轮（小V V-035 六）：进度档是所有日子加起来的，换了日子也不会变少，照样查 */ if (mine === turnLoad && v.n < n0 && !shrunk) { shrunk = { less: D.n - v.n, bad: v.bad_lines || 0 }; msg(heldNote()); shownHeld = true; draw(); } return; }   // 第二十二轮：比这一次读出去时卡上还少 = 档真的少了；只比后来按的少 = 迟到的回答，照旧不理
+      var wasShrunk = !!shrunk; shrunk = null;
+      failN = 0; var seen = JSON.stringify(Object.assign({}, v, { n: 0 })), same = quiet && D && seen === lastSeen && v.today === old && !wasShrunk;   /* 第二十二轮：刚修好的，要重新讲（拿掉「少了几行」） */ lastSeen = seen; fresh = Date.now(); spot(v);   // 卷单、班、日子、名字有一样变了都重画（小V 一）
+      D = v; loadedOn = phoneDate(); $('pinBox').hidden = true; if (same) { if (settle(my)) draw(); paint(); return; } /* 读回跟上次一样，但核对处理了还没确认的那一下：卡也要重画（小V ②） */
+      if (v.today !== old) { closeOver(); endUndo(); disarm(); day = v.today; pick = {}; whoOpen = {}; window.scrollTo(0, 0); var lost = Object.keys(bad).filter(function (k) { return /^\d{4}-/.test(k) && k.slice(0, 10) !== day; })[0]; note = (note || '') + (lost ? dm(lost.slice(0, 10)) + ' 还有没保存到或还没确认的，按左上角 ‹ 回去看。' : ''); }
+      Object.keys(pics).forEach(function (id) { if (!Object.keys(pics[id]).length) delete pics[id]; });   // none last time: ask again, it may have been made since
+      applyAsked(); var ln = lateNote(v); if (ln) note = (note ? note + ' ' : '') + ln;   // 第二十五轮
+      var hn = heldNote(); if (!quiet || note || hn || shownHeld) msg((note || '') + (note && hn ? ' ' : '') + hn); shownHeld = !!hn; restoreWait(); settle(my); draw(); paint(); if (!quiet) earlyPics(); firstMe(); again(); },
+      function (e) { if (stale(g, p)) return; if (e.message === '密码不对。') return lock(e.message, p);
+        if (quiet) { failN = Math.min(failN + 1, 4); return; } if (D) return msg('没加载到新的（' + why(e) + '）。画面上是刚才的。');
+        count(''); retry(e.name === 'AbortError' ? '等了 40 秒还没有回音，网络可能太慢。存着的密码还在，按「再试」。' : e.said ? '还没加载到：' + e.message + ' 按「再试」。' : '没有网络，还没加载到。存着的密码还在，网络好了按「再试」。'); })
+      .then(function () { if (loadNow === mine) loadNow = 0; });
+  }
+  var turnLoad = 0;
+  /* 31-Dec 第二轮（小V 一）：每次画好卡，就记住这张卡在画面上是哪一天、哪个学生、哪份卷、哪个编号。按下去时拿「画面上的」去送；
+     跟最新的资料不一样（卷单在背景换了、记录变了、日子换了），就停，讲清楚，重画，不替老师换卷。 */
+  var onScreen = {};
+  function seenOf(key) { return onScreen[key] || snap(key); }
+  function keepScreen() { onScreen = {}; if (!D) return; Object.keys(cards).forEach(function (k) { try { onScreen[k] = snap(k); } catch (x) {} }); }
+  /* 第十八轮：学生刚被移出这一班，卡不见了，可是这一张卡还有没存的那一下（再存一次、撤回没做完）：不留旧的那一句，换成事实 */
+  function orphans() { if (!D) return; Object.keys(bad).forEach(function (k) { var f = bad[k]; if (k.indexOf('who|') === 0 || cards[k] || busy[k] || unsure(f) || !f.job) return; var r = f.job.recs[0]; if (!r || r.date !== day) return;
+    delete bad[k]; saveWait(); say(k, whom(r) + '：名单刚刚改过，这一位已经不在这一班。' + (f.job.undo ? '撤回没做完，还没恢复的没有再送。' : '刚才的「' + said(r) + '」没存。'), null, true); }); }
+  var draw0 = draw, update0 = update; draw = function (k) { draw0(k); orphans(); keepScreen(); markMiss(); }; update = function (k) { update0(k); keepScreen(); markMiss(); };
+  $('retryGo').onclick = function () { load(); };
+  window.addEventListener('online', function () { if (!$('retryBox').hidden) return load(); var k = Object.keys(bad).filter(function (x) { return bad[x].check === 'fail'; })[0]; if (k) recheck(k); });
+  $('prev').onclick = function () { if (D) go(-1); }; $('next').onclick = function () { if (D) go(1); };
+  $('pinBox').onsubmit = function (e) {
+    e.preventDefault(); if ($('pinGo').disabled) return; var p = $('pin').value.trim();
+    if (!p) { pinSay('先打密码，再按「进去」。', 'bad'); $('pin').focus(); return; }
+    var g = ++gen, my = ++seq; pinBusy(true); pinSay('核对密码中…', 'wait');
+    call('load', [asks()], p).then(function (v) { if (g !== gen) return; pin = p; keep(p); pinBusy(false); pinSay(''); $('pin').value = ''; keepList(v); D = v; day = v.today; loadedOn = phoneDate(); $('pinBox').hidden = true; msg(heldNote()); shownHeld = !!heldNote(); settle(my); draw(); earlyPics(); firstMe(); again(); },
+      function (x) { if (g !== gen) return; pinBusy(false);
+        if (x.message === '密码不对。') { $('pin').value = ''; pinSay('密码不对，再打一次。', 'bad'); $('pin').focus(); }
+        else if (x.said) pinSay('还没进去：' + x.message, 'bad');
+        else if (x.name === 'AbortError') pinSay('等了 40 秒还没有回音，网络可能太慢。还不知道密码对不对，再按一次「进去」。', 'bad');
+        else pinSay('没有网络，还不知道密码对不对。网络好了再按一次「进去」。', 'bad'); });
+  };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !D && !$('retryBox').hidden) return load(); if (!document.hidden && D && (loadedOn !== phoneDate() || !(Object.keys(busy).length || over || undo || armed))) load(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (big) closeBig(); else if (!over || over.kind !== 'me' || me) closeOver(); } });
+  document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('button'); if (b && !b.disabled) b.classList.add('pressing'); });
+  ['pointerup', 'pointercancel', 'blur'].forEach(function (t) { window.addEventListener(t, function () { document.querySelectorAll('button.pressing').forEach(function (x) { x.classList.remove('pressing'); }); }, true); });
+  restorePend(); load();   // 第二十六轮：先把存在这部手机上「还没收到确认」的那几下放回来，第一次读就一起问
+})();
+</script></body></html>
