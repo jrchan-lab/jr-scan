@@ -27,3 +27,5 @@ body.air4{background:none}.air4::before{content:"";position:fixed;inset:0;z-inde
 a.ln{color:var(--ink)}
 /* made-up pupils on real Google: said on every page, so that nobody writes down a real class here */
 html.try::after{content:"试用，全部是假学生";position:fixed;z-index:60;left:0;right:0;top:0;padding:2px 0;text-align:center;font:700 12px/1.4 "Noto Sans SC",sans-serif;background:#ffb486;color:#2a1608;pointer-events:none}.try body{padding-top:20px}
+/* 只看: while it is not known whether it may still be looked at, nothing but this is seen (start.js) */
+#veil{display:none}html.veil,html.veil *{visibility:hidden!important}html.veil #veil,html.veil #veil *{visibility:visible!important}html.veil #veil{display:flex;position:fixed;inset:0;z-index:99;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:#14231d;color:#dfe5da;text-align:center;font:17px/1.6 "Noto Sans SC",sans-serif}#veil p{margin:0;max-width:22em}#veil button{min-height:48px;padding:0 26px;border:1px solid #6f8a7c;border-radius:16px;background:none;color:inherit;font:inherit}html.veil #veil button[hidden]{display:none}

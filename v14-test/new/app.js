@@ -460,7 +460,8 @@ function contents(s){
     h.append(lamp(state,true), el("span","n",SAYS[state])); return { title:x.name, body:[h, known && el("p",null, state==="you" ? x.need : x.now), state!=="ok" && el("p",null,x.fix || (state==="you" ? "" : "大C 会去看。要你做的时候，会出现在「今天」。")), x.stop && el("p",null,"停了的话："+x.stop), ok(x.checked) && (state!=="none" ? el("p","m",short(x.checked)+" "+clock(x.checked)+" 查的") : was && el("p","m","上次查到："+x.now+"，"+short(x.checked)+" "+clock(x.checked)))].filter(Boolean) }; }
   if (s==="asks") { const Q = decide(); if (!Q.length) return null; const b = el("div","rowsin"); Q.forEach(x=>b.append(waitRow(x,false)[1]())); return { title:"要你定", body:[b] }; }
   if (s==="more") { const F = LIST.near.concat(LIST.rest).filter(x=>FOLD.includes(x.id)), b = el("div","rowsin"), day = x => mine(x) && (away(x)!=null || x.soon), put = (h,L,make) => { if (!L.length) return; b.append(el("h3","sh",h)); L.forEach(x=>b.append(make(x))); }, w = x => waitRow(x,false)[1](); if (less && OWED.length) b.append(oweRow()[0][1]());
-    put("要你做", F.filter(day).sort(byDue), w); put("还没排日子", F.filter(x=>mine(x) && !day(x)), w); put("等妈妈", F.filter(x=>!mine(x)), w); put("正在做", LIST.work, x=>workRow(x)[1]()); const lr = lessonRow(); const shown = t => [...HOME.querySelectorAll("#rest .row,#side .row")].some(n=>n.offsetParent && n.textContent.includes(t)), nw = newsRow(true); if (nw && !shown("新闻")) b.append(nw[1]()); const no = newsOld(); if (no) b.append(no); const so = studyOld(); if (so && !shown("研究 ")) b.append(so); if (lr && !shown("这个星期的课")) b.append(lr[1]()); return { title:"另外的", body:[b] }; }
+    put("要你做", F.filter(day).sort(byDue), w); put("还没排日子", F.filter(x=>mine(x) && !day(x)), w); put("等妈妈", F.filter(x=>!mine(x)), w); put("正在做", LIST.work, x=>workRow(x)[1]()); const lr = lessonRow(); const shown = t => [...HOME.querySelectorAll("#rest .row,#side .row")].some(n=>n.offsetParent && n.textContent.includes(t)), nw = newsRow(true); if (nw && !shown("新闻")) b.append(nw[1]()); const no = newsOld(); if (no) b.append(no); const so = studyOld(); if (so && !shown("研究 ")) studyRow() ? b.prepend(so) : b.append(so); /* a new one stands first, else a short computer screen hides it (2-Jan); one he has seen goes below */
+    if (lr && !shown("这个星期的课")) b.append(lr[1]()); return { title:"另外的", body:[b] }; }
   if (s==="good") { const b = el("div","rowsin"); lamps().filter(r=>r.state==="ok").forEach(r=>{ const w = row(r.x.name, r.x.now, "", ()=>toSheet("part-"+r.x.id), "bd"); w.insertBefore(lamp("ok"), w.firstChild); b.append(w); }); return { title:"好的", body:[b] }; }
   if (s==="unseen") { const b = el("div","rowsin"); lamps().filter(r=>r.state==="none").forEach(r=>{ const w = row(r.x.name, "", "", ()=>toSheet("part-"+r.x.id), "bd"); w.insertBefore(lamp("none"), w.firstChild); b.append(w); }); return { title:"没查", body:[el("p","m","没有看，所以不知道好不好。"), b] }; }
   if (s==="install") return { title:"放上主屏幕", body:[howInstall(), el("p","m","放好以后，从主屏幕打开，再打一次密码。")], foot:[button("知道了","main",()=>{ closeInstall(); offSheet(); fit(); })] };
@@ -837,6 +838,15 @@ const NAMES = ["system","times","now","items","day","rules"], NONET = "没连上
 /* Shut: first the screen, then everything this window remembers. The new start asks the server again, for whoever is signed in by then. */
 function leave(text){ if (isShut) return; isShut = true; turn++; pin = ""; document.documentElement.hidden = true; try { sessionStorage.setItem("say", text||""); history.replaceState(null,"",location.pathname+location.search); } catch {} location.reload(); }
 /* Still the same person as when this answer was asked for? Another window may have locked, or somebody else signed in there. */
+/* 只看: how old may a screen be? Counted with two clocks, for the one of the phone can be set back */
+let tickAt = 0, dayAt = ""; const old = () => gotAt && (Date.now()-gotAt>STALE || (window.LINK && LINK.look && (performance.now()-tickAt>STALE || Date.now()<gotAt-6e4))), klDay = () => new Date(Date.now()+288e5).toISOString().slice(0,10);
+/* 只看: a name is on the screen only while the program says that it may be. The page goes out of sight: covered at once. Back again, or a new day: first the small question (LINK.still), then the cover goes. No answer: it stays, and says so (小V V-045, second round) */
+const VEIL = window.LINK && LINK.look ? (()=>{ const v = document.createElement("div"); v.id = "veil"; v.setAttribute("role","status"); v.append(document.createElement("p"), Object.assign(document.createElement("button"),{type:"button",textContent:"再试"})); document.body.append(v); v.lastChild.onclick = () => uncover(); return v; })() : null; let vturn = 0;
+function cover(t, retry){ vturn++; document.documentElement.classList.add("veil"); VEIL.firstChild.textContent = t||""; VEIL.lastChild.hidden = !retry; }
+async function uncover(){ if (isShut || document.hidden) return; if (!pin) return document.documentElement.classList.remove("veil"); if (!same() || old()) return leave(""); cover("看一下还开着没有…"); const me = vturn;
+  try { await LINK.still(); if (isShut || me!==vturn) return; dayAt = klDay(); document.documentElement.classList.remove("veil"); if (!gotAt ? !busy : Date.now()-gotAt>20000) refresh(); }
+  catch (e) { if (isShut || me!==vturn) return; if (e.said) return leave(e.message); cover("没连上网，不知道还开着没有，所以先不给看。连上了会自己出来。", true); } }
+const veiled = () => !!VEIL && document.documentElement.classList.contains("veil");
 const same = () => !store.ok || (store.get(PIN)===pin && store.get(MARK)===seal);
 function take(v){
   if (!v || !/^(Jr|妈妈)$/.test(v.who) || NAMES.some(n=>!Array.isArray(v[n]))) throw new Error("看不懂");
@@ -882,17 +892,17 @@ async function refresh(tried){
     if (gotAt && v.who!==WHO) return leave("");   // the saved password is another person's now: nothing of the last one stays
     if (tried) { pin = window.LINK ? pin||stamp() : tried; store.set(PIN,pin); seal = mark0; } $("lock").hidden = false;
     try { LASTV = v; take(joined(v)); if (RECST!=="wait") askOwed(); askDesk(); } catch (x) { console.warn(x); ["wait","rest","side","doors"].forEach(k=>$(k).replaceChildren()); $("app").classList.remove("load"); $("msg").hidden = false; $("msg").textContent = "资料有一格怪怪的，画不出来。叫大C 看。"; }
-    gotAt = Date.now(); foot(false); }
+    gotAt = Date.now(); tickAt = performance.now(); dayAt = klDay(); foot(false); }
   catch (e) { if (isShut || me!==turn) return; if (window.LINK && !e.said && tried) $("door").hidden = false;
     if (e.moved) { store.set(MARK, stamp()); return leave(e.moved); } if (e.door) return door(e.say);
     if (e.said && e.message==="密码不对。") { if (tried) door("密码不对。"); else { if (store.get(PIN)===pin) { store.del(PIN); store.set(MARK, stamp()); } leave("密码换过了，再打一次。"); } }
-    else if (gotAt) { if (e.said || Date.now()-gotAt>STALE) leave(""); else foot(true); }   // Google answers and says no: that is not a lost net
+    else if (gotAt) { if (e.said || old()) leave(""); else foot(true); }   // Google answers and says no: that is not a lost net
     else { $("app").classList.remove("load"); if (!tried) $("lock").hidden = false; $("msg").hidden = false; $("msg").textContent = e.said ? "没拿到："+e.message : tried ? "没连上网。连上了再打一次密码。" : NONET; if (tried) $("door").hidden = false; } }
   finally { if (me===turn) { busy = false; glow(false); } }
 }
 const stamp = () => Date.now().toString(36)+Math.random().toString(36).slice(2);
 /* Back on the screen, or time to look again: first whether this window may still show what it shows, then the server. */
-function look(soon){ if (isShut || !pin || document.hidden) return; if (!same() || (gotAt && Date.now()-gotAt>STALE)) return leave(""); if (!soon || Date.now()-gotAt>20000) refresh(); }
+function look(soon){ if (isShut || !pin || document.hidden) return; if (!same() || old()) return leave(""); if (veiled()) return uncover(); if (!soon || Date.now()-gotAt>20000) refresh(); }
 async function start(){
   store.del("jrOverviewLast");   // the first test version kept a copy here
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
@@ -900,12 +910,12 @@ async function start(){
   $("fresh").onclick = () => LIVE ? look() : demoAgain();
   if (!LIVE) return demo();
   addEventListener("storage", e=>{ if (e.key===null || e.key===MARK || (e.key===PIN && e.newValue!==pin)) if (pin || busy) leave(""); });
-  addEventListener("online", ()=>look()); document.addEventListener("visibilitychange", ()=>look(true)); setInterval(look, EVERY); setInterval(()=>{ if (!gotAt) look(); else if (Date.now()-gotAt>STALE) leave(""); }, 1e4);   // no list yet: try more often, for the browser does not always say that the net is back; too old: shut within ten seconds, not at the next question
+  addEventListener("online", ()=>look()); document.addEventListener("visibilitychange", ()=>{ if (!VEIL || !pin) return look(true); if (document.hidden) cover(); else uncover(); }); setInterval(look, EVERY); setInterval(()=>{ if (!gotAt) look(); else if (old()) leave(""); else if (VEIL && !document.hidden && (veiled() ? !VEIL.lastChild.hidden : klDay()!==dayAt)) uncover(); }, 1e4);   // no list yet: try more often, for the browser does not always say that the net is back; too old: shut within ten seconds, not at the next question
   $("door").onsubmit = e => { e.preventDefault(); const p = $("pin").value.trim(); if (!p) return; $("pin").value = ""; $("msg").hidden = false; $("msg").textContent = "在开…"; busy = false; refresh(p); };
   $("dooroff").onclick = () => { $("door").hidden = true; $("msg").hidden = true; fit(); };
   $("lock").onclick = lockNow;
   if (window.LINK) { LINK.sides.some(s=>s.pin) ? store.get(PIN)||store.set(PIN,stamp()) : store.del(PIN); $("doorl").textContent = "密码"; }
-  if (window.LINK) LINK.onHalt(t=>{ store.set(MARK, stamp()); leave(t); });
+  if (window.LINK) LINK.onHalt(t=>{ store.set(MARK, stamp()); leave(t); }); if (isShut) return;
   pin = store.get(PIN); seal = store.get(MARK); let say = ""; try { say = sessionStorage.getItem("say")||""; sessionStorage.removeItem("say"); } catch {}
   if (!pin) return door(say); $("app").classList.add("load"); $("msg").hidden = true; if (window.LINK && LINK.look && document.hidden) return; refresh();   // 只看 in the background reads nothing: it asks when he is back (visibilitychange)
 }
