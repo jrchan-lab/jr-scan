@@ -119,6 +119,7 @@
   function applyAsked() { if (!trusted()) return; var A = (D && D.asked) || {}; Object.keys(OPEN).forEach(function (q) { var o = OPEN[q], a = A[q], k = o.k, w = o.s, who = w.name ? w.name + '：' : ''; if (!a || a === 'unsure') return;
     if (bad[k] && unsure(bad[k])) return;   /* 卡上还在核对的，交给 judge 讲（judge 讲完才拿掉，不然下一次就不问了） */ delete OPEN[q]; if (pend[k] && pend[k].req !== q) return;   /* 这张卡后来又按了别的：只拿掉这一下，不盖掉那一条 */
     if (a === 'saved') say(k, ''); else if (a === 'changed') say(k, who + '刚才那一下已经存到，后来又有人改过。' + (o.w ? '请看名单。' : '请看卡片。')); else say(k, who + '刚才那一下没有存到。' + (o.w ? '请看名单' : '请看卡片') + '，要的话再按一次。', null, true); }); savePend(); }
+  window.__dbg = function () { return JSON.stringify({ asked: D && D.asked, open: Object.keys(OPEN), pend: pend, bad: Object.keys(bad).map(function (k) { return k + ':' + (bad[k].check || '') + ':' + bad[k].since; }), trusted: trusted(), notes: Object.keys(notes), seq: seq, readAt: readAt, n: D && D.n }); };   // 考题看里面用（假服务器的考题页才会叫）
   function trusted() { return !!D && !D.busy && !D.log_off && !D.bad_lines && !shrunk; }   /* 2-Jan-2（小V V-044 挡4）：只信这一次读得准的回答 */   // 第二十五轮：还挂着「还没收到确认」的，服务器讲清楚了就换成那一种
   var toldLate = {};
   function lateNote(v) { var L = (v && v.late || []).filter(function (x) { return x && x.req && !toldLate[x.req]; }); L.forEach(function (x) { toldLate[x.req] = 1; });
